@@ -7,7 +7,7 @@ metadata:
   author: AeonDave
   version: "1.4"
   language: asm,c,cpp,rust,go,python,csharp
-  objectives: "malware-analysis, software-protection-analysis, patch-diffing, firmware-reversing, dotnet-reversing, protocol-reversing, vulnerability-hunting, exploitability-triage, secrets-extraction, custom-vm-reversing, anti-analysis-bypass, side-channel-re, language-specific-re"
+  objectives: "malware-analysis, software-protection-analysis, patch-diffing, firmware-reversing, dotnet-reversing, protocol-reversing, vulnerability-hunting, binary-variant-querying, exploitability-triage, secrets-extraction, custom-vm-reversing, anti-analysis-bypass, side-channel-re, language-specific-re"
 ---
 
 # Reverse Engineering Technique
@@ -89,6 +89,7 @@ Quick assessment to decide approach:
 - PCAP / protobuf / gRPC / grpc-web / WebSocket frames / length-prefixed binary RPC → **Protocol reversing** (see `references/protocol-rev.md`)
 - `.crx` / `.xpi` / `manifest.json` / MV3 service worker / `content_scripts` / `externally_connectable` → **Browser extension reversing** (see `references/browser-extension-rev.md`)
 - Two binary versions for patch analysis / a single Microsoft Patch-Tuesday MSU to reconstruct / stripped library with unknown symbols → **Binary diffing / FLIRT** (see `references/binary-diffing.md`)
+- One structural question over many functions or builds: binary variants, patch presence, type layouts, build assurance → **Query decompiled code as data** (see [references/binary-query.md](references/binary-query.md))
 - Android `.apk` / `.dex` / libapp.so triage → **APK analysis** (see `references/apk-analysis.md`)
 - `.doc`/`.docx`/`.xls`/macro-enabled office files, `.js`/`.vbs`/`.hta` droppers → **Document/script analysis** (see `references/document-script-analysis.md`)
 - Behavioral analysis needed: run the binary in sandbox/VM, trace syscalls/API calls, capture network → **Dynamic analysis** (see `references/dynamic-analysis.md`)
@@ -305,6 +306,7 @@ Load [vuln-research](../../knowledge-offensive/vuln-research/SKILL.md) to organi
 - Use `checksec` (in `gdb`+`pwndbg`) to see mitigations (NX, PIE, CANARY).
 - Patch diffing helps: find recent CVE fixes → analyze vulnerability.
 - Keep one controlled input per hypothesis so crash cause and side effects stay attributable.
+- Structural question over the whole binary (variant of a known fix, missing check, size/offset pattern) → load [binary-query.md](references/binary-query.md) for extraction and calibration; establish coverage before interpreting negatives, then validate each candidate's behavior and reachability.
 - Write proof requirements early: what would count as a validated primitive vs a suspicious crash?
 
 **Tool citations:**
@@ -506,6 +508,7 @@ Each objective workflow in §1–9 plus §7b contains a full step-by-step flow. 
 - [references/protocol-rev.md](references/protocol-rev.md) — capture-first custom protocol reversing: text vs binary framing, gRPC/protobuf decoding, WebSocket/app-frame separation, and minimal parser outputs.
 - [references/browser-extension-rev.md](references/browser-extension-rev.md) — Chrome/Edge/Firefox extension workflow: MV2/MV3 entry points, permission-risk triage, content-script isolation, messaging edges, storage, and nativeMessaging.
 - [references/binary-diffing.md](references/binary-diffing.md) — binary diff workflow (radiff2, Ghidra VT, BinDiff, ghidriff), FLIRT signature generation, Ghidra FID for stripped library symbol recovery, and Windows Update MSU/CAB acquisition + `PA30` delta reconstruction for n-day patch diffing.
+- [references/binary-query.md](references/binary-query.md) — load for repeatable structural searches across functions/builds: BinQL extraction, Ghidra p-code and Binary Ninja HLIL predicates, SQL queries, calibration and coverage limits.
 - Exploitability handoff: once a primitive is confirmed, `offensive-techniques/binary-exploitation-technique` owns the chaining methodology and `offensive-ctf/pwn-ctf/references` holds the concrete recipes.
 - [references/rootkit-and-bootkit-re.md](references/rootkit-and-bootkit-re.md) — Windows/Linux kernel-mode RE, driver/module triage, bootkit workflow, hook/callback analysis, and boot-chain evidence.
 - [references/nim-rev.md](references/nim-rev.md) — Nim binary recognition, symbol recovery, GC/memory layout, decompilation patterns, stripped binary workflow.
