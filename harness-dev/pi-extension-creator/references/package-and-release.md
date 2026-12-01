@@ -38,6 +38,8 @@ pi install npm:@scope/package@1.0.0
 
 Project installs use `pi install -l` and write `.pi/settings.json`. Project-local resources load after the project is trusted.
 
+Use `pi update <source>` for one configured package, `pi update --extensions` for all packages, or `pi update` for Pi itself. A source pinned to an exact npm version, Git tag or commit stays on that ref.
+
 ## Package Layout
 
 Simple package:
@@ -69,7 +71,7 @@ my-pi-package/
     └── theme.json
 ```
 
-If no `pi` manifest exists, Pi auto-discovers conventional `extensions/`, `skills/`, `prompts/`, and `themes/` directories.
+Pi auto-discovers the conventional directories when the package declares no resource fields. A `pi` object containing only preview or changelog metadata also uses this layout.
 
 ## Manifest
 
@@ -81,7 +83,7 @@ Explicit manifest:
   "version": "0.1.0",
   "type": "module",
   "main": "src/index.ts",
-  "files": ["src", "README.md", "LICENSE"],
+  "files": ["src", "skills", "prompts", "themes", "README.md", "LICENSE"],
   "keywords": ["pi-package", "pi"],
   "pi": {
     "extensions": ["./src/index.ts"],
@@ -92,9 +94,13 @@ Explicit manifest:
 }
 ```
 
-Paths are relative to package root. Arrays may use globs and exclusions.
+Paths are relative to package root. Arrays may use globs and exclusions. List dot-prefixed or symlinked resource roots explicitly if a glob would skip them.
 
-Use `pi.image` or `pi.video` metadata only when preparing a package-gallery presentation.
+For public packages, fill in `description`, `author`, `license`, `repository` (type and clone URL), `homepage` and `bugs.url` with the project's real values. Keep these at the top level. Use `keywords` for search terms and `pi.extensions` for the entry points.
+
+The [Pi package guide](https://docs.pi.dev/latest/packages#create-a-package) documents gallery discovery for **published npm packages** carrying the `pi-package` keyword. A Git-only package is installable by repository URL. Check npm name ownership before giving an npm install command. Optional `pi.image` and `pi.video` point to public preview media.
+
+For packages that load at least one extension, ship a root `CHANGELOG.md` or set `pi.changelogPath` to an included file to show updates on the next fresh launch. Use version headings such as `## [1.2.0]` and increment the manifest version even for Git distribution. Pi records the first observed version silently; packages containing only skills, prompts or themes do not show changelogs.
 
 ## Dependencies
 
@@ -116,7 +122,7 @@ Runtime packages your extension imports belong in `dependencies`. Do not bundle 
 
 Development-only test/typecheck packages belong in `devDependencies`.
 
-When qualifying against a Pi release, keep development dependencies for the host packages you use on the same release version (for example, both `@earendil-works/pi-ai` and `@earendil-works/pi-coding-agent` at `1.3.0`). Pi pins its internal package set to exact release versions; mismatched development packages can typecheck against a different host API. Keep host-provided packages as peers in the published package, not runtime dependencies or bundled copies.
+Pin the Pi development packages you use to the same exact release as the host under test. Resolve the matching `typebox` version from that host's manifest. Verify the supported peer range separately from the development pin.
 
 To ship a third-party package that itself contributes Pi resources, add it to `dependencies` and `bundledDependencies`, then reference its resources through `node_modules/<pkg>/...` paths in the `pi` manifest:
 
@@ -197,16 +203,13 @@ For auto-discovery:
 
 For packages:
 
-1. Install locally with `pi install ./package-dir`.
-2. Confirm settings entry is correct.
-3. Start Pi from a clean shell.
-4. Confirm dependencies resolve without dev dependencies.
-5. Test project-local install with `pi install -l ./package-dir` if teams will share it.
+1. Inspect `npm pack --dry-run --json` for each declared entry point, runtime asset and unintended file. For Git distribution also check that the tag contains each required path.
+2. With Pi 1.7+, use an empty profile: `pi --agent-dir <scratch-dir> install <source>`, then `pi --agent-dir <scratch-dir> list`. Use the intended source type: a local directory can resolve dev dependencies left in its checkout.
+3. Start Pi with that profile and exercise the extension's command, tool or hook. For project-scoped packages repeat with `-l` in a temporary project.
 
 ## Release Checklist
 
-- `package.json` `name`, `version`, `description`, `license`, `repository`, `keywords`, `files`, and `pi` manifest are correct.
-- Public package includes `pi-package` keyword.
+- Identity, attribution and discovery fields match the chosen distribution channel (see [Manifest](#manifest)).
 - Imports use `@earendil-works/*` packages.
 - Runtime imports are in `dependencies` or Pi peer dependencies.
 - Pure logic has tests.

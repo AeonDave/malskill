@@ -6,6 +6,7 @@
 - [API Index](#api-index)
 - [Factory](#factory)
 - [Events](#events)
+- [Providers](#providers)
 - [Tools](#tools)
 - [Commands And Input](#commands-and-input)
 - [UI](#ui)
@@ -20,7 +21,6 @@
 ```ts
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { StringEnum } from "@earendil-works/pi-ai";
 import { Text } from "@earendil-works/pi-tui";
 ```
 
@@ -159,6 +159,8 @@ Event contracts:
 - `turn_end` and `agent_before_settle` are the actionable boundaries: a handler can chain proposed `custom`, `custom_message`, `context_edit`, or `compaction` entries and return `continue: true` for exactly one more model request. Guard the continuation condition or it loops. `agent_settled` is final and notification-only; use its `aborted` flag to distinguish cancellation. `agent_end` can precede automatic retries, compaction, or queued work.
 - `tool_execution_end.durationMs` records execution time and is absent when the tool did not run. Do not substitute wall-clock time between lifecycle events.
 - `context` transforms conversation messages without the prompt/tool system messages (Pi restores them after). Use `context_with_system` only when a request-local transform must own the complete transcript, keeping a system message at index zero.
+- In `before_provider_request`, return a replacement payload for the next handler and the transport, or `undefined` to keep it. In `before_provider_headers`, mutate `event.headers` in place. Assign a string to set a header or `null` to remove it. Scope provider-specific changes to the intended request.
+- `after_provider_response` observes HTTP attempts. A retry can emit several events for one turn, including a 429 with `event.headers["retry-after"]`. Coverage varies by transport. An error inside an established SSE stream or a WebSocket connection has no corresponding HTTP response event.
 - `provider_stream_event` fires for each parsed provider event before normalization. Treat `event.data` as read-only; it is notification-only and not persisted.
 - `mcp_servers_change` fires when registered MCP servers change; a replacement MCP extension reads the current set with `pi.getMcpServers()` on `session_start`.
 
@@ -171,13 +173,19 @@ pi.on("before_agent_start", async (event) => {
 });
 ```
 
+## Providers
+
+For static models or an endpoint override on a supported protocol, start with `models.json`. Use `pi.registerProvider(provider)` for a native provider that owns authentication or live discovery. With native `refreshModels(context)`, pass `context.signal` to I/O and install the new snapshot through `context.publish({ update })` so synchronous `getModels()` reads it.
+
+The `pi.registerProvider(name, config)` overload has a different contract. Its `refreshModels` returns the new model list. An endpoint/header override can omit `models` to preserve the built-in catalog. An explicit list replaces chat, image and classifier entries for that registration. Reuse an existing streaming API when the service implements its protocol. [Pi 1.7 provider guide](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/custom-provider.md)
+
 ## Tools
 
 Register tools with `pi.registerTool`. Tools may be registered at load time, on `session_start`, or later from commands/events.
 
 ```ts
 const Params = Type.Object({
-  action: StringEnum(["status", "run"] as const),
+  action: Type.Enum(["status", "run"], { type: "string" }),
   target: Type.Optional(Type.String({ description: "Path, command, or item to process" })),
 });
 
@@ -186,7 +194,7 @@ pi.registerTool({
   label: "Example",
   description: "Run a narrow operation. Use when the user asks for example status or execution.",
   promptSnippet: "Use example_tool for example extension status or execution.",
-  promptGuidelines: ["Call with action=status before action=run when target is unclear."],
+  promptGuidelines: ["Call example_tool with action=status before action=run when the target is unclear."],
   parameters: Params,
   async execute(toolCallId, params, signal, onUpdate, ctx) {
     onUpdate?.({ content: [{ type: "text", text: "Starting..." }], details: { params, cwd: ctx.cwd } });
@@ -209,7 +217,7 @@ Tool result rules:
 - Include compact, actionable text. Put bulky structured state in `details`.
 - Truncate large output: use `truncateHead`/`truncateTail` from `@earendil-works/pi-coding-agent` (defaults: 2000 lines / 50 KB). Save full output to a temp file and include the path in `content` when truncating.
 
-`defineTool({ ... })` from `@earendil-works/pi-coding-agent` builds a typed definition to pass to `pi.registerTool`; both are current.
+`defineTool({ ... })` from `@earendil-works/pi-coding-agent` builds a typed definition to pass to `pi.registerTool`. Import TypeBox schema builders from `typebox` to preserve argument inference in standalone `tsc`. Pi validates the resulting JSON Schema with `pi-schema`, including coercion such as numeric strings to numbers. Implement refinements or custom decoding in `execute()`: TypeBox-only refinements, codecs and user-registered formats do not run during tool validation. [Tool parameter schemas](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/extensions.md#tool-parameter-schemas-and-typebox)
 
 ### Structured output, exposure, and nested calls
 
@@ -425,15 +433,15 @@ Mode behavior:
 | JSON stream | `json` | `false` | No prompts; return text decisions |
 | Print | `print` | `false` | No prompts; avoid UI-only flows |
 
-Guard mode-specific code explicitly.
+SDK hosts using `createAgentSessionServices()` should report the returned `services.diagnostics`, which includes warnings such as an invalid `models.json`. With `AgentSessionRuntime`, drain `takeUnreportedDiagnostics()` at startup and after replacing the session so each diagnostic is reported once.
 
 ## Additional API
 
 These are available from `ExtensionAPI` (the `pi` object) and are not covered in earlier sections.
 
 ```ts
-// Run a shell command (non-interactive, captures output)
-const { stdout, stderr, code } = await pi.exec("git", ["status"], { signal, timeout: 5000 });
+// maxBuffer bounds stdout and stderr together. Check truncated before parsing output.
+const { stdout, stderr, code, truncated } = await pi.exec("git", ["status"], { signal, timeout: 5000, maxBuffer: 64 * 1024 });
 
 // Keyboard shortcuts
 pi.registerShortcut("ctrl+shift+p", {
@@ -503,18 +511,16 @@ Command handlers receive `ExtensionCommandContext`, which extends `ExtensionCont
 
 ```ts
 pi.registerCommand("my-cmd", {
-  handler: async (_args, ctx) => {
-    await ctx.waitForIdle();               // wait for agent to finish
-    await ctx.reload();                    // hot-reload extensions; treat as terminal for handler
-    const opts = ctx.getSystemPromptOptions(); // structured system-prompt inputs
-
-    // Session replacement — use only the ctx passed to withSession
+  handler: async (args, ctx) => {
+    await ctx.waitForIdle();
+    if (args === "reload") {
+      await ctx.reload();
+      return;
+    }
+    // Continue only in the new session context after replacement.
     await ctx.newSession({
       withSession: async (ctx) => { await ctx.sendUserMessage("Continue."); },
     });
-    await ctx.fork(entryId, { position: "before" });
-    await ctx.switchSession("/path/to/session.jsonl");
-    await ctx.navigateTree(entryId, { summarize: true });
   },
 });
 ```

@@ -4,7 +4,7 @@ description: "Create or revise Pi extensions, plugins, and themes. Use for exten
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.6"
+  version: "1.7"
 ---
 
 # Pi Extension Creator
@@ -22,7 +22,7 @@ import { Type } from "typebox";
 
 ## Capabilities
 
-Target the installed Pi release's extension contracts: check `pi --version` and verify the matching exported declarations in that installation's `dist/core/extensions/types.d.ts` before coding. For a source checkout, use the declarations from that same version or commit rather than an unreleased `main` branch. Load only the reference for the capability being implemented.
+This guide targets [Pi 1.7.0](https://github.com/earendil-works/pi/releases/tag/v1.7.0). Check `pi --version` for the actual host. On upgrades, compare the released package's `CHANGELOG.md`, `docs/` and `dist/core/extensions/types.d.ts` with the contracts your extension uses. Load the reference for that capability.
 
 | Capability | Load | Pi doc |
 |---|---|---|
@@ -75,6 +75,7 @@ The [API Index](references/api-surface.md#api-index) separates `pi`, event/tool/
    - Put reconstructable state in tool result `details` when it affects future behavior.
    - Rebuild in-memory state from `ctx.sessionManager.getBranch()` on `session_start`.
    - Use `pi.appendEntry()` for custom persistent entries that are not natural tool results.
+   - Resolve per-profile files with `getAgentDir()` when needed; do not cache it at module load. Pi applies `--agent-dir <dir>` after loading modules. It takes precedence over `PI_CODING_AGENT_DIR` and selects settings, auth, resources and default session storage.
 6. Test pure logic outside Pi.
    - Move parsing, settings resolution, command construction, and policy decisions into plain modules.
    - Unit-test those modules with `node --test`, `tsx --test`, or the project toolchain.
@@ -120,7 +121,7 @@ Use these defaults:
 ## Design Rules
 
 - Give tools narrow names, explicit parameter descriptions, and strong `description` text that tells the model when to use them.
-- Prefer `StringEnum([...])` from `@earendil-works/pi-ai` for enum-like string parameters when Google-compatible schemas matter.
+- For string choices, use a schema that emits a string `enum` and preserves the parameter type in `execute`. See [Tools](references/api-surface.md#tools).
 - Return actionable error content with `isError: true`; throw only when the tool execution itself should be reported as a failed tool call.
 - Use `signal` and pass it to subprocesses, fetches, timers, and long work.
 - Stream progress through `onUpdate` only for meaningful state changes.
@@ -155,7 +156,7 @@ Load [references/virtual-models.md](references/virtual-models.md) when the reque
 
 ## Packaging
 
-Load [references/package-and-release.md](references/package-and-release.md) before publishing, installing, adding dependencies, or wiring a repo as a Pi package.
+Load [references/package-and-release.md](references/package-and-release.md) for package attribution, gallery discovery, dependency declarations and Git/npm installation checks.
 
 Minimum package manifest:
 
@@ -187,7 +188,7 @@ Use peer dependencies for Pi-provided packages and runtime dependencies for ever
 
 ### scripts/
 
-- [scripts/init_pi_extension.py](scripts/init_pi_extension.py) - Copy the basic template into a target directory and rename package identifiers. Run when starting a new Pi extension package.
+- [scripts/init_pi_extension.py](scripts/init_pi_extension.py) - Start a typed package with `python scripts/init_pi_extension.py <target> --name <package-name>` from the skill directory. Supply the project's public metadata with `--author`, `--repository`, `--homepage` and `--bugs-url`.
 
 ### assets/
 

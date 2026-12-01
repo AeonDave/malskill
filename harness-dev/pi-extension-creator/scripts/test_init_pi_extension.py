@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +41,26 @@ class InitPiExtensionTests(unittest.TestCase):
         self.assertEqual(keep.read_text(encoding="utf-8"), "keep")
         self.assertIn('@scope/test', (target / "package.json").read_text(encoding="utf-8"))
         self.assertEqual((target / "src" / "index.ts").read_text(encoding="utf-8"), "@scope/test\n")
+
+    def test_cli_writes_only_supplied_publication_metadata(self) -> None:
+        target = self.root / "public"
+        subprocess.run(
+            [sys.executable, str(SCRIPT), str(target), "--name", "@team/pi-demo",
+             "--author", 'Marta "MJ" Díaz', "--repository", "git+https://git.example/team/pi-demo.git",
+             "--homepage", "https://demo.example/docs", "--bugs-url", "https://bugs.example/pi"],
+            check=True, capture_output=True,
+        )
+        manifest = json.loads((target / "package.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["name"], "@team/pi-demo")
+        self.assertEqual(manifest["author"], 'Marta "MJ" Díaz')
+        self.assertEqual(manifest["repository"], {"type": "git", "url": "git+https://git.example/team/pi-demo.git"})
+        self.assertEqual(manifest["homepage"], "https://demo.example/docs")
+        self.assertEqual(manifest["bugs"], {"url": "https://bugs.example/pi"})
+
+        local = self.root / "local"
+        subprocess.run([sys.executable, str(SCRIPT), str(local)], check=True, capture_output=True)
+        local_manifest = json.loads((local / "package.json").read_text(encoding="utf-8"))
+        self.assertFalse({"author", "repository", "homepage", "bugs"} & local_manifest.keys())
 
     def test_existing_target_requires_force(self) -> None:
         target = self.root / "target"

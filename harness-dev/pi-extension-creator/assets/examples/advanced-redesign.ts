@@ -37,7 +37,7 @@ class RedesignFooter implements Component {
 
   invalidate(): void {}
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     const model = this.ctx.model?.id ?? "no-model";
     const usage = this.ctx.getContextUsage();
     const usageText =
@@ -96,8 +96,6 @@ export default function advancedRedesign(pi: ExtensionAPI) {
     ctx.ui.setWorkingVisible(true);
     ctx.ui.setHiddenThinkingLabel();
     ctx.ui.setFooter(undefined);
-    ctx.ui.setHeader(undefined);
-    ctx.ui.setEditorComponent(undefined);
   }
 
   pi.on("session_start", (_event, ctx) => {

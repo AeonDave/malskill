@@ -97,7 +97,7 @@ Modes exposed by the official example:
 ## Workflow Presets
 
 - Package repeatable flows as prompt templates (`prompts/*.md`) that expand to slash commands and drive the subagent tool in sequence (for example `/implement` = scout -> planner -> worker).
-- Prompt-template frontmatter: `description` (required for discovery), `argument-hint` (optional). The body expands arguments with `$1`, `$@` or `$ARGUMENTS`, and `${1:-default}`.
+- The prompt filename defines the slash command. Completion uses the frontmatter `description` or the first non-empty line. Add `argument-hint` when the command takes arguments. The body expands `$1`, `$@` or `$ARGUMENTS`, and `${1:-default}`.
 
 ## Design Rules
 

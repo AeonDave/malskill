@@ -85,7 +85,7 @@ Use this split:
 
 Keep TUI components deterministic:
 
-- Implement `render(width): string[]`.
+- Implement `render(width): readonly string[]`. Pi reuses cached arrays from components such as `Container`. To decorate a child's output, copy it first (`const lines = [...child.render(width)]`). Return a different array whenever the lines change so the parent redraws them.
 - Truncate with `truncateToWidth`.
 - Measure styled strings with `visibleWidth`.
 - Store async data in cache fields.
@@ -137,7 +137,7 @@ ctx.ui.setFooter((tui, theme, footerData) => {
   return {
     dispose: unsub,
     invalidate() {},
-    render(width: number): string[] {
+    render(width: number): readonly string[] {
       const branch = footerData.getGitBranch();
       const left = theme.fg("accent", ctx.model?.id ?? "no-model");
       const right = theme.fg("dim", branch ? `git:${branch}` : ctx.cwd);
@@ -226,7 +226,7 @@ Rules:
 
 - Guard with `ctx.mode === "tui"`.
 - Use the injected `keybindings` argument.
-- Return `done(result)` on completion.
+- Call `done(result)` to resolve the custom screen and dispose it. For a prompt, pass `blocked: { kind: "question", message: "Choose a profile" }` in the options. An inline screen reports this while visible. A blocking overlay reports it until `done()`, including while hidden. For native `select`, `confirm`, and `input` dialogs, the corresponding option is `blockedKind` (`"question"`, `"permission"`, or `"auth"`).
 - Use `{ overlay: true }` only when the component should render over existing content.
 - Provide a non-TUI fallback for required decisions.
 
@@ -292,7 +292,7 @@ pi -e .
 Manual redesign checks:
 
 - Start in TUI mode and verify no overlapping text at narrow and wide terminal widths.
-- Toggle the redesign off and confirm default footer/header/editor/working row return.
+- Toggle the redesign off and confirm it restores only the chrome it changed, leaving other extensions' header/editor customizations intact.
 - Run a tool while streaming and confirm progress remains visible if the working row is hidden.
 - Trigger `/reload` and confirm timers/subscriptions are not duplicated.
 - Test `--mode rpc`, `--mode json`, or `-p` when the package may run outside TUI.
@@ -306,7 +306,7 @@ Use these as implementation anchors:
 
 - Pi extension docs: https://pi.dev/docs/latest/extensions
 - Pi theme docs: https://pi.dev/docs/latest/themes
-- Pi TUI component docs: https://pi.dev/docs/latest/tui
+- [Pi 1.7 TUI component contracts and examples](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/tui.md)
 - Pi RPC docs: https://pi.dev/docs/latest/rpc
 - Official extension examples: https://github.com/earendil-works/pi/tree/main/packages/coding-agent/examples/extensions
 

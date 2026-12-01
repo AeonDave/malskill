@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 from pathlib import Path
 
@@ -17,7 +18,11 @@ def is_link(path: Path) -> bool:
     return path.is_symlink() or (junction_check is not None and junction_check())
 
 
-def copy_template(template: Path, target: Path, package: str, *, force: bool) -> None:
+def copy_template(
+    template: Path, target: Path, package: str, *, force: bool,
+    author: str | None = None, repository: str | None = None,
+    homepage: str | None = None, bugs_url: str | None = None,
+) -> None:
     """Create or update only template paths, preserving unrelated files."""
     if is_link(template) or not template.is_dir():
         raise ValueError("template must be a real directory")
@@ -62,8 +67,19 @@ def copy_template(template: Path, target: Path, package: str, *, force: bool) ->
     target.mkdir(parents=True, exist_ok=True)
     for source, destination in destinations:
         destination.parent.mkdir(parents=True, exist_ok=True)
-        text = source.read_text(encoding="utf-8")
-        destination.write_text(text.replace(TOKEN, package), encoding="utf-8", newline="\n")
+        text = source.read_text(encoding="utf-8").replace(TOKEN, package)
+        if source == template / "package.json":
+            manifest = json.loads(text)
+            if author:
+                manifest["author"] = author
+            if repository:
+                manifest["repository"] = {"type": "git", "url": repository}
+            if homepage:
+                manifest["homepage"] = homepage
+            if bugs_url:
+                manifest["bugs"] = {"url": bugs_url}
+            text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+        destination.write_text(text, encoding="utf-8", newline="\n")
 
 
 def package_name(value: str) -> str:
@@ -76,6 +92,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path, help="Directory to create")
     parser.add_argument("--name", type=package_name, default="my-pi-extension", help="package.json name")
+    parser.add_argument("--author", help="public author name for package.json")
+    parser.add_argument("--repository", help="public Git clone URL")
+    parser.add_argument("--homepage", help="project homepage URL")
+    parser.add_argument("--bugs-url", help="issue tracker URL")
     parser.add_argument("--force", action="store_true", help="overwrite template files in an existing target directory")
     args = parser.parse_args()
 
@@ -90,7 +110,8 @@ def main() -> int:
     target = target_arg.resolve()
 
     try:
-        copy_template(template, target, args.name, force=args.force)
+        copy_template(template, target, args.name, force=args.force, author=args.author,
+                      repository=args.repository, homepage=args.homepage, bugs_url=args.bugs_url)
     except (FileExistsError, ValueError) as exc:
         parser.error(str(exc))
 

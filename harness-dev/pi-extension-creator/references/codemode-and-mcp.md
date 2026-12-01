@@ -29,13 +29,13 @@ The built-in extensions are `codemode`, `tool-search`, `mcp`, and `llama.cpp`. T
 
 | `exposure` | Declared to model | Callable | Notes |
 |---|---|---|---|
-| `direct` (default) | while active | while active | Normal tool. Registering activates it. |
-| `model-only` | while active | never | For tools that orchestrate other tools or ask the user. Registering activates it. |
+| `direct` (default) | while active | while active | Activated on registration unless `defaultActive: false`. |
+| `model-only` | while active | never | For orchestration or dialogs. Also honors `defaultActive: false`. |
 | `codemode` | only if activated | whenever registered | Listed by the `codemode` tool. Not activated on registration. |
 | `deferred` | only if activated | whenever registered | Like `codemode`, but codemode tools do not list it; `tool_search` can find and activate it. |
 | `hidden` | never | never | Registered but unreachable. Re-register a tool with `exposure: "hidden"` to withdraw it (tools cannot be unregistered). |
 
-- The active set is the tools declared to the model: `pi.getActiveTools()` / `pi.setActiveTools(names)`. Unknown names are ignored.
+- Read or replace the active set with `pi.getActiveTools()` / `pi.setActiveTools(names)`. An active tool's declaration can be hidden by `prepareLoadout`. Unknown names are ignored.
 - `pi.getAllTools()` returns each tool's `exposure`, `namespace`, `annotations`, and `reachesTools`.
 - `namespace: { name, aliases, description, instructions }` groups related tools, as MCP servers do. Codemode lists a namespace under one heading with its `description`; `instructions` is longer guidance that is not listed and is read by scripts with `describeNamespace(name)`. `aliases` let scripts look up the namespace by another name; MCP namespaces accept the server name as an alias.
 - `annotations` are unverified MCP-style hints — `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`. Missing hints take MCP defaults (not read-only, possibly destructive, open world). Permission gates can read them from `pi.getAllTools()` to decide which calls to confirm.
@@ -82,17 +82,18 @@ Scripts call tools and emit output:
 
 Tool discovery inside scripts:
 
-- The `codemode` description lists ordinary callable tools as TypeScript declarations grouped by namespace, under a 3000-token budget (`codemode.inlineBudget`). MCP tools are listed by server namespace and description rather than individual declarations. `deferred` tools are omitted from the inline tool list; discover them with `searchTools()` or `tool_search`.
+- The `codemode` description inlines ordinary callable tool declarations within `codemode.inlineBudget` (default 3000 estimated tokens). Discover deferred tools with `searchTools()` or `tool_search`. For MCP servers see [Exposure](#exposure).
 - `await searchTools(query, { limit, namespace })` ranks tools with BM25; `await describeTool(name)` returns one; filter `ALL_TOOLS` directly.
 - `await describeNamespace(name)` returns a namespace's description, its instructions (an MCP server's instructions), and its tool names. For MCP use `describeNamespace("mcp__<server>")` or the server name; aliases also work with `searchTools(query, { namespace: alias })`.
 
 Structured results in scripts:
 
-- Tools with an `outputSchema` resolve to structured values: `bash` to `{ output, truncated, full_output_path?, exit_code, wall_time_seconds }` (also for non-zero exit), MCP tools to their `CallToolResult`. Others resolve to text.
+- With an `outputSchema`, a call that returns `structuredContent` resolves to that value even on a reported error. Inspect `isError` on MCP `CallToolResult` and `exit_code` on `bash` results. A blocked or invalid call without structured output rejects.
 - `tools.read()` returns text for text files and an image block for image files; pass that block to `image()` or an image-capable classifier.
-- The `bash` `output` holds up to 1 MiB (not the model-facing 2000 lines / 50 KB); longer output keeps its first and last 512 KiB with `truncated` set.
+- The structured `bash` output holds up to 1 MiB. On truncation, read `full_output_path` for the whole output. If saving failed, `full_output_error` explains why and only the retained tail is available.
 - `store(key, value)` and `load(key)` keep JSON values across `codemode` calls; a storing script appends a `codemode-store` entry, so values survive resume and are branch-scoped. One value holds at most 262144 characters of JSON, all values at most 1048576.
-- `models.getModelsOfType`, `getAvailableOfType`, and `getModelOfType` list the catalog; `models.classify(model, context)` runs a classifier and `models.generateImages(model, context)` runs an image model, both with the session's credentials (at most four such calls concurrent per script). Check `stopReason` and `errorMessage`: provider errors are returned rather than thrown. `classify()` accepts `images` only for models whose `input` includes `"image"`. Show generated image blocks with `image()`. Usage is added to the codemode tool result and session cost.
+- Select a credentialed model with `await models.getAvailableOfType("classifier")` or `"image"`. Call `models.classify(model, context)` for typed decisions. Image input requires a classifier whose `input` includes `"image"`.
+- Call `models.generateImages(model, { input }, { aspectRatio: "16:9", size: "1K" })`. The third argument is optional. Use a provider-supported aspect ratio and resolution tier (such as `"1K"`, `"2K"`, `"4K"`), not pixel dimensions. For both APIs inspect `stopReason` and `errorMessage` before consuming answers or output. Emit image blocks with `image(block)`. [Pi 1.7 codemode model contracts](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/codemode.md#models)
 
 ## Tool search
 
@@ -123,7 +124,7 @@ User servers live in `~/.pi/agent/mcp.json`, project servers in `.pi/mcp.json` (
 - stdio uses `command`, `args`, `env`, `cwd`; HTTP uses `url`, `headers`, `oauth`. Both support `timeout` (seconds, default 60), `enabled: false`, `exposure`, `toolExposure`, and `description`.
 - Server names allow only letters, digits, `_`, and `-`; names differing only in `-` versus `_` collide. Tool-name punctuation becomes `_`; colliding tool names receive hash suffixes. `type` is optional (`command` selects stdio, `url` selects HTTP).
 - `env` and `headers` values accept `${VAR}` or a whole-value `!command` (for example `"!echo Bearer $(gh auth token)"`).
-- `description` is shown next to the server in the `codemode` and `tool_search` descriptions, so the model knows what to search for.
+- Use a concise `description` containing terms that identify the server's task. Tool search uses it in ranking and `describeNamespace()` returns it.
 
 ### CLI and session commands
 
@@ -132,11 +133,11 @@ In Pi 1.2+, `pi mcp list --json` reports `resources: true` when a server offers 
 - Shell (no session, no extensions loaded): `pi mcp add|remove|list|login|logout`. `pi mcp add <server> [--env K=V] [--cwd dir] [--exposure mode] [--description text] [-l] -- <command> [args...]` for stdio; `--url`, `--header K=V`, `--bearer-token-env-var NAME`, and `--oauth-*` for HTTP. `pi mcp list` connects to every enabled server and exits 1 on an invalid entry or a failed connection.
 - In session: `/mcp` inspects connections, signs in, reconnects, changes exposure, and enables/disables servers. Run `/reload` after editing `mcp.json` outside the session.
 - `--no-mcp` disables built-in MCP for one run; it does not disable an extension that replaces that support. `--tools` keeps MCP tools callable unless a selector starts with `mcp__`; use `--exclude-tools 'mcp__*'` to remove them by pattern.
-- OAuth tokens are stored in `~/.pi/agent/mcp-auth.json`; `oauth` accepts `clientId`, `clientSecret`, `callbackPort`, `callbackUrl`, `scope`, `clientName`, and `clientRegistration`. `clientRegistration: "cimd"` requires server support, a loopback `callbackUrl` with path `/callback`, and no `clientId` or `clientName`.
+- OAuth tokens are stored under the active agent directory in `mcp-auth.json`. Pi chooses CIMD or dynamic client registration with `clientRegistration: "auto"`. For a known incorrect authorization-server discovery result, `oauth.authServerMetadataUrl` can point at the trusted provider's metadata document. [Pi 1.7 MCP authentication](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/mcp.md#authenticate-with-oauth)
 
 ### Exposure
 
-A server's `exposure` uses the same model as [tool exposure](#tool-exposure): `codemode` (default — callable from codemode scripts, server listed with its `description`), `deferred` (declared only after `tool_search` loads a match), `direct` (declared like a built-in and callable from codemode), or `hidden`. `toolExposure` overrides per tool with exact names or `*` patterns (exact wins; among patterns, first match wins):
+For an MCP server, `codemode` (the default) activates codemode and registers the server's tools with deferred tool exposure. Scripts find them via the discovery APIs. Server exposure `deferred` instead activates `tool_search`. Both kinds of server appear in the system prompt's `mcp_servers` section. Their tools stay out of codemode's inline list as servers connect. Use `direct` for immediately declared tools or `hidden` to withdraw access. Override per tool with `toolExposure`: exact names win over `*` patterns, and the first matching pattern wins. [Pi 1.7 MCP exposure](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/mcp.md#control-tool-exposure)
 
 ```json
 {
