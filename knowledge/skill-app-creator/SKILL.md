@@ -4,7 +4,7 @@ description: "Create or evolve skill-apps: Agent Skills with executable workflow
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Skill App Creator
@@ -41,7 +41,7 @@ Proceed with reasonable defaults from the request. Ask only for missing facts th
 
 Load [references/runtime.md](references/runtime.md) when implementing helpers, doctor checks, sessions, integrations, or a UI. Use only sections for selected components. A CLI, document, spreadsheet, or directory of artifacts can be the complete interface.
 
-Load [references/browser-viewers.md](references/browser-viewers.md) when the selected interface is a browser-based evidence viewer or dashboard: native controls, browser support, accessible interaction, and measured responsiveness.
+Load [references/browser-viewers.md](references/browser-viewers.md) when building, reviewing, or refining a browser evidence viewer or dashboard. It covers visual hierarchy, evidence and action states, accessible controls, browser support, and measured responsiveness.
 
 ## Build one complete path first
 

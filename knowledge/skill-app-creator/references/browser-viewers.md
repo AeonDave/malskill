@@ -21,6 +21,18 @@ Load when implementing or reviewing a skill-app's browser viewer or dashboard. K
 
 Check keyboard-only use, focus after filtering/removing rows, zoom/reflow, reduced-motion behavior when animation exists, and the intended assistive technology. Native controls reduce custom behavior but still need application-level checks. See [dialog and popover behavior](https://web.dev/articles/baseline-in-action-dialog-popover) and [WAI form notifications](https://www.w3.org/WAI/tutorials/forms/notifications/).
 
+## Refine the visual hierarchy
+
+Inspect a rendered task with representative evidence. For each issue, name the component, the operator decision it obscures, and the smallest correction. Choose local polish or broader restructuring from those findings; leave effective areas intact and preserve working interactions and product identity.
+
+- **Legibility:** group by task, align comparable values, and allow wrapping where evidence needs it. Keep full identifiers available for inspection and copying when truncating their display. Measure actual foreground/background pairs, including muted metadata and selected rows. [WCAG 2.2 Level AA](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) requires at least 4.5:1 for normal-size informational text and 3:1 for large text, subject to the criterion's exceptions.
+- **States:** distinguish loading, partial, failed and stale data from a completed check with no findings. A filter with no matching rows describes the current view. Label missing values as unavailable and reserve zero for measured zeros. Keep severity separate from confidence and keyboard focus separate from selection. Pair meaningful colors with text or another visible cue, following [WAI use-of-color guidance](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).
+- **Data:** label filtered counts and totals, assessed coverage and intended scope. Show units, time zone and result freshness where they change interpretation. Use charts for operator questions and label any baseline or denominator used to interpret the values. Keep the underlying values available and mark sample data visibly.
+- **Actions:** use verb-and-object labels and show the affected targets. Distinguish inspection from actions that run checks or alter evidence. If filtering hides retained selections, show how many are hidden and whether the bulk action includes them. Keep unavailable-action reasons readable.
+- **Order:** settle labels, grouping and evidence density before decorative styling or motion. Use suitable project tokens for task-appropriate spacing, typography and color.
+
+The review method adapts [Unslop](https://github.com/heydamir/unslop/blob/620163eedb3529d9cd23a3994ed8d287d06f760d/skills/unslop/SKILL.md) by Damir Sokolovsky under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for security-tool viewers.
+
 ## Improve the measured slow path
 
 Reproduce a slow import, filter, navigation or render with representative artifact sizes. Distinguish JavaScript processing, DOM/layout, paint and resource loading before changing code. Compare the same workload and preserve correctness, cancellation and evidence ordering; an API change alone is not a speedup.
@@ -39,6 +51,7 @@ Select checks for the implemented behavior:
 - Keyboard, focus, error announcement, narrow layout and zoom on the supported host.
 - Representative large input, repeated filtering, cancellation and stale-result suppression.
 - Correct visible values and ordering against persisted evidence; rendering optimizations must not omit records from exports or searches that promise full coverage.
+- For visual revisions, compare before/after renders at the same viewport, dataset, filters and selection. Exercise the affected states and actions. If a selection can survive filtering, verify that the IDs affected by a bulk action agree with its displayed scope. Label screenshot-only reconstructions as mockups until behavior is verified.
 - Final export reopened from its delivered location, with network disabled when offline operation is promised.
 
 Report actual browser/build and tested paths. Static HTML inspection, a mock DOM, an accessibility scan or an HTTP success response cannot alone establish interactive correctness or cross-browser support.
