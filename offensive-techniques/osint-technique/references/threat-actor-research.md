@@ -17,17 +17,17 @@ Threat actor OSINT maps infrastructure, capability profiles, and attribution for
 ### C2 Domain → Related Infrastructure
 
 1. **Known C2 domain** (e.g., `c2.evil.com`).
-2. **Certificate Transparency** (crt.sh): Find all subdomains, SANs.
+2. **Certificate Transparency** (crt.sh): Find candidate names in indexed certificates and precertificates.
 3. **Passive DNS** (SecurityTrails): Historical IPs for domain.
-4. **Reverse IP**: Find all domains hosted on each IP.
+4. **Reverse IP**: Retrieve candidate domain associations within the provider's recorded coverage.
 5. **Whois/Registrant**: If registrant email/phone leaked, find other domains under same registrant.
 6. **Nameserver reuse**: Threat actors often use custom nameservers; find other domains using same NS.
 7. **ASN lookup**: IP → ASN; find other IPs in same ASN (suggests hosting provider preference).
 
 ### Infrastructure Clustering
 
-- **Favicon hash**: Identical favicons across multiple sites → likely same operator.
-- **SSL certificate reuse**: Same cert (issuer + serial) across domains → same operator.
+- **Favicon hash**: A clustering lead; inspect copied templates and shared assets using [favicon analysis](domain-and-infrastructure-research.md#favicon-hash-mmh3).
+- **SSL certificate reuse**: A shared artifact; apply [certificate reuse limits](domain-and-infrastructure-research.md#certificate-reuse-pivots) before inferring an operator.
 - **Shared registrants**: WHOIS contact info (name, email, phone) reveals other domains.
 - **Hosting provider patterns**: Threat actors favor certain bulletproof hosting providers.
 
@@ -69,17 +69,16 @@ Threat actor OSINT maps infrastructure, capability profiles, and attribution for
 - **Sponsorship**: Which country/organization backs them?
 - **Danger**: Confusing these leads to false attribution.
 
-### Rule-of-Three
+### Establish the specific link
 
-- Require at least **three independent weak signals** OR **one strong + one weak** signal before asserting linkage.
-- **Weak signal**: Shared hosting provider, use of common tool (Cobalt Strike).
-- **Strong signal**: Unique code-signing cert, custom malware family, registrar account reuse.
+- Use the [claim and evidence contract](recon-operations-playbook.md#claim-and-evidence-contract). Shared hosting, tooling or certificate reuse can support clustering without identifying an operator or sponsor.
+- Check whether apparent corroboration derives from one campaign report or configuration. Compare competing explanations such as shared services, copied tooling and compromised credentials before asserting common control.
 
 ### Durable Pivots (Prefer These)
 
-- **Code-signing certificates**: Expensive; reuse suggests same organization.
+- **Code-signing certificates**: Record fingerprint, validity and provenance; reuse supports a shared signing artifact, not necessarily the same operator.
 - **Registrar accounts**: More stable than individual domains; pattern of domains under same registrant.
-- **PDB paths**: Embedded compiler paths (e.g., `C:\Users\Admin\Projects\malware.pdb`) are hard to fake.
+- **PDB paths**: Group artifacts by embedded build paths, then corroborate any operator inference; a path alone is not identity evidence.
 - **Malware family**: Custom packers, encryption routines specific to one actor.
 
 ### Ephemeral Pivots (Weak)
@@ -169,7 +168,7 @@ Threat actor OSINT maps infrastructure, capability profiles, and attribution for
 8. **MISP/CTI feeds**: Compare against known APT campaigns.
 9. **TTPs**: Map to MITRE ATT&CK; compare with known actor playbooks.
 10. **Social/procurement**: GitHub handles, job posts, academic papers → capability hints.
-11. **Attribution assertion**: Require rule-of-three; document confidence + alternatives.
+11. **Attribution assertion**: Apply the [claim and evidence contract](recon-operations-playbook.md#claim-and-evidence-contract); document independent provenance, confidence and competing explanations.
 12. **Report**: IOC list, infrastructure map, TTPs, confidence, citations.
 
 ---

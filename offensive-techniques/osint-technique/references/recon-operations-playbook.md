@@ -1,31 +1,36 @@
 # Recon Operations Playbook
 
-Operational add-on for `osint-technique`: confidence upgrades, detectability-aware probing, time budgeting, and asset-graph discipline.
+Load when deciding whether an OSINT relationship is established, choosing the next discriminating check, or closing a bounded investigation. Use [evidence-before-claims](../../../behaviours/evidence-before-claims/SKILL.md) for the general claim workflow; apply the source and relationship checks below to OSINT records.
 
 ---
 
-## 1) Confidence Levels (Operational)
+## Claim and evidence contract
 
-Use three levels on every claim:
+Keep one evidence row per consequential claim in the existing report, table or graph:
 
-- **TENTATIVE**: plausible from indirect evidence, not directly verified.
-- **FIRM**: directly observed once, not yet corroborated.
-- **CONFIRMED**: independently corroborated or directly validated.
+`subject + relationship + object | observed record/field | source locator + collection time + effective time | supported conclusion | uncertainty/alternative | next check`
 
-Attribution floor:
+- Bind the record to the exact subject, relationship and period. An API request succeeding, a file existing, or a tool reporting a match does not establish that its contents support this claim. Retain the relevant raw field or excerpt; inspect it before upgrading the conclusion.
+- Separate what the record says from the interpretation. A source's organization label, a user's lead or a model ranking starts a candidate; it cannot establish ownership, employment or current service use by itself.
+- Trace independent provenance. Two aggregators copying one registry entry remain one underlying record. Repeated matches or different record types do not create independent support when the same controller or configuration explains them. For consequential attribution, seek corroboration from a genuinely independent origin addressing the same relationship and period; explain when it remains unavailable.
+- Before pursuing a favored candidate, name a plausible alternative and the observation that would distinguish it. Verify the distinguishing condition itself before excluding a candidate. If all candidates fail, revisit that condition and the source coverage.
+- Keep `not checked`, retrieval failure, no match within checked coverage, and contradictory evidence distinct. Restrict a negative conclusion to the queried identifiers, sources and time interval.
+- When an empty response is unexpected or a source/parser may have changed, inspect the raw response and use an available bounded known-answer control. A failed control leaves a collection gap; a passing one validates that path, not complete target coverage.
+- If a supporting artifact becomes unavailable, preserve any retained evidence and narrow the claim to what remains inspectable. When new evidence changes the conclusion, retain the earlier assessment and the reason for the change.
 
-- Use **rule-of-three** for weak signals: at least 3 independent weak signals, or 1 strong + 1 weak.
-- Never claim ownership/control from single-source coincidence.
+Use the following evidence states, or the project's equivalent labels:
 
-Upgrade workflow examples:
+| State | Requirement |
+|---|---|
+| **TENTATIVE** | Indirect evidence or an unresolved premise; name the missing check. |
+| **FIRM** | The bounded observation is established from an inspected source or artifact; a further identity/control inference can remain tentative. |
+| **CONFIRMED** | Evidence directly validates or independently corroborates this exact claim, with material contradictions resolved and scope/time retained. |
 
-- `subdomain`: TENTATIVE (single passive source) -> FIRM (DNS resolves) -> CONFIRMED (serves + cert/banner ties to org).
-- `email`: TENTATIVE (pattern inference) -> FIRM (listed in independent source) -> CONFIRMED (passive validator corroboration).
-- `secret`: TENTATIVE (regex hit) -> CONFIRMED only after read-only validator succeeds.
+No fixed count of signals grants confirmation. A confirmed DNS answer can coexist with unresolved legal ownership. Explain confidence in the inference separately from whether the underlying observation was verified. See [ICD 203 analytic standards](https://archive.dni.gov/files/documents/ICD/ICD-203.pdf) for source quality, assumptions, uncertainty and competing explanations.
 
 ---
 
-## 2) Detectability Tags and Back-Off Ladder
+## Detectability and back-off
 
 Tag each operation before running it:
 
@@ -42,26 +47,19 @@ Back-off ladder when detection signs appear (`429`, captcha, sudden `403`, WAF p
 
 ---
 
-## 3) Time Budget Profiles
+## Choose the next check and stop
 
-Use engagement profile to avoid over-collection:
+- List the few unresolved claims that can change the requested decision. Start with the check that best separates their plausible explanations; cost and available coverage break ties. Once an exact identifier resolves an ambiguity, follow it instead of returning to broad name searches.
+- Expand only when a possible result could change the conclusion, confidence or supported scope. A larger corpus, repeated query or additional tool is not progress unless it addresses a remaining uncertainty.
+- Stop when the requested decision is supported, an explicit operator limit is reached, or no feasible discriminating check remains. Report the supported level, unresolved alternatives and missing evidence; do not promote the strongest remaining candidate just to finish.
 
-- **1h rapid**: passive seed + high-signal leaks + top-risk summary.
-- **4h focused**: rapid + identity fabric + top external exposures.
-- **1d standard**: full staged recon with scoring and remediation notes.
-- **1w deep**: standard + deep archival/JS/package/tenant correlation.
-
-Abort/pivot conditions:
-
-- scope mismatch found;
-- low signal after seed/expansion;
-- repeated detection triggers from medium/high operations.
+For costly or consequential attribution, give an independent reviewer the evidence and proposed relationship; ask for the strongest supported counterexample or missing premise. Resolve a substantive challenge or lower the conclusion. Reviewer agreement is not a new primary source.
 
 ---
 
-## 4) Asset-Graph Discipline (Minimum Set)
+## Asset-graph discipline
 
-Store discoveries as typed nodes + typed edges, not free text.
+For repeated pivots, use typed nodes and relationships in the existing table or graph. A short investigation does not need a graph engine.
 
 Recommended node types:
 
@@ -77,18 +75,16 @@ Recommended edge types:
 - `hosts` (`domain -> webapp`)
 - `uses_cert` (`webapp -> certificate`)
 - `mentions` (`repo -> secret`)
-- `belongs_to` (`email/person -> org`)
+- `owns`, `operates`, `uses_service`, `employs` (state the exact relationship; do not collapse them into `belongs_to`)
 
-Why this matters:
+Attach each asserted relationship to its evidence row and validity period. Keep separate nodes for unresolved identities; a merge requires evidence of the same entity, not a shared name or provider.
 
-- prevents duplicate findings,
-- makes confidence upgrades auditable,
-- speeds pivoting (`secret -> repo -> org -> exposed endpoint`).
+Keep rejected matches and irrelevant collector hits in the evidence record with the exclusion reason; omit them from the active relationship view. Recollection alone does not reverse an exclusion: reconsider its reason before restoring the item.
 
 ---
 
-## 5) Reporting Guardrails
+## Report the supported result
 
-- Include confidence + detectability tag on each finding.
-- Distinguish clearly: **correlation** vs **control**.
-- For sensitive claims, include exact corroboration path (source A + source B + verification step).
+- Lead with the answer at the supported scope, then the evidence rows that establish it.
+- Include collection coverage and source failures once; give each unresolved relationship its next useful check.
+- Keep observations, inferences and recommendations distinct. A relationship shown on a diagram must not imply a stronger conclusion than its evidence row.

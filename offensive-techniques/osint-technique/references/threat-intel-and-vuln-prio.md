@@ -42,7 +42,7 @@ Load for threat-intel feeds, CTI/PIR assessment, bulk CVE prioritization, or dis
 
 | Source | URL | Signal |
 |---|---|---|
-| NVD | https://services.nvd.nist.gov/rest/json/cves/2.0 | CVE catalog + CVSS v2/v3 |
+| NVD | https://services.nvd.nist.gov/rest/json/cves/2.0 | CVE records, affected configurations and attributed severity metrics |
 | EPSS | https://api.first.org/data/v1/epss / CSV: https://epss.cyentia.com/epss_scores-current.csv.gz | 0.0-1.0 prob exploit in 30 days, daily update |
 | CISA KEV | https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json | Proven exploited + federal due dates |
 | Vulncheck KEV | https://vulncheck.com/kev | Expanded KEV (more than CISA) |
@@ -56,53 +56,79 @@ Load for threat-intel feeds, CTI/PIR assessment, bulk CVE prioritization, or dis
 | Tenable Research | https://www.tenable.com/research | Vendor enrichment |
 | Qualys ThreatPROTECT | https://threatprotect.qualys.com/ | Vendor enrichment |
 
-### 3.1 Per-CVE lookup
+### 3.1 Select CVEs
+
+For applicability, support status, KEV/ransomware interpretation and asset priority, load [cve-search](../../../knowledge-offensive/cve-search/SKILL.md). Scanner output supplies candidates, not an applicability verdict; retain the original asset/template evidence.
+
+Choose one input:
+
 ```bash
-CVE="CVE-2024-3400"
-# EPSS
-curl -sk "https://api.first.org/data/v1/epss?cve=$CVE" | jq '.data[0]'
-# KEV
-curl -sk https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json | \
-  jq --arg c "$CVE" '.vulnerabilities[] | select(.cveID == $c)'
-# ExploitDB
-searchsploit cve $CVE
-# Metasploit
-msfconsole -q -x "search cve:$CVE; exit"
+printf '%s\n' CVE-2024-3400 > cves.txt
 ```
 
-### 3.2 Bulk prioritization (from nuclei output)
 ```bash
-jq -r '.info.classification.["cve-id"][]?' nuclei.json | sort -u > cves.txt
+jq -rs '[.[] | .info.classification["cve-id"][]? | strings | ascii_upcase] | unique[]' nuclei.jsonl > cves.txt
+```
 
-KEV_JSON=$(curl -sk https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json)
+### 3.2 Enrich a small batch
 
+Use Bash, curl and jq. Run in a fresh output directory to retain response bodies and retrieval times. HTTP, TLS and malformed-response failures produce `source_error`; a valid empty lookup remains distinct. This is enrichment, not a risk-sorted remediation queue.
+
+```bash
+set -euo pipefail
+mkdir -p intel
+fetch_json() {
+  printf '%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$1" "$2.raw" >> intel/sources.tsv
+  if curl -fLsS --connect-timeout 10 --max-time 60 "$1" -o "$2.raw" &&
+     jq -es "length == 1 and (.[0] | ($3))" "$2.raw" >/dev/null; then
+    cp "$2.raw" "$2"
+  else
+    printf 'source_error: %s\n' "$1" >&2
+    printf 'null\n' > "$2"
+  fi
+}
+fetch_json 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json' intel/kev.json \
+  '(.vulnerabilities | type == "array") and (.count == (.vulnerabilities | length)) and
+   all(.vulnerabilities[]; (.cveID | type == "string") and (.cveID | test("^CVE-[0-9]{4}-[0-9]{4,19}$")))'
+: > intel/enriched.jsonl
 while IFS= read -r CVE; do
-  EPSS=$(curl -sk "https://api.first.org/data/v1/epss?cve=$CVE" | jq -r '.data[0].epss // "N/A"')
-  KEV=$(echo "$KEV_JSON" | jq -r --arg c "$CVE" '.vulnerabilities[] | select(.cveID == $c) | "KEV"' | head -1)
-  printf "%s | EPSS:%s | %s\n" "$CVE" "$EPSS" "${KEV:-}"
-done < cves.txt | sort -t: -k2 -nr
+  CVE=${CVE%$'\r'}
+  [[ "$CVE" =~ ^CVE-[0-9]{4}-[0-9]{4,19}$ ]] || { printf 'Invalid CVE: %s\n' "$CVE" >&2; exit 1; }
+  fetch_json "https://api.first.org/data/v1/epss?cve=$CVE" "intel/$CVE.json" \
+    '.status == "OK" and (.data | type == "array") and .offset == 0 and (.total == (.data | length)) and
+     all(.data[]; (.cve | type == "string") and (.date | type == "string") and
+         ((.epss | tonumber) >= 0) and ((.epss | tonumber) <= 1))'
+  jq -nc --arg c "$CVE" --slurpfile k intel/kev.json --slurpfile e "intel/$CVE.json" '
+    $k[0] as $k | $e[0] as $e |
+    ([$k.vulnerabilities[]? | select(.cveID == $c)][0]) as $hit |
+    ([$e.data[]? | select(.cve == $c)][0]) as $score |
+    {cve: $c,
+     kev: (if $k == null then "source_error" elif $hit == null then "not_listed" else "listed" end),
+     ransomware: $hit.knownRansomwareCampaignUse,
+     kev_date_added: $hit.dateAdded, required_action: $hit.requiredAction, due_date: $hit.dueDate,
+     epss_status: (if $e == null then "source_error" elif $score == null then "not_scored" else "scored" end),
+     epss: (if $score == null then null else ($score.epss | tonumber) end), epss_date: $score.date}' \
+    >> intel/enriched.jsonl
+done < cves.txt
 ```
 
-### 3.3 Prioritization heuristic
-1. **KEV-flagged** → patch first regardless of score. The KEV field `knownRansomwareCampaignUse` (`Known` or `Unknown`) ranks a `Known` entry higher still.
-2. **EPSS ≥ 0.5** → high near-term exploit probability.
-3. **CVSS ≥ 9.0 + public PoC (Trickest/ExploitDB/Metasploit)** → operator-ready exploit, escalate.
-4. **EPSS 0.1–0.5 + targetable from internet** → MEDIUM-HIGH.
-5. **Internal-only + no PoC + CVSS < 7** → noise; defer.
+For large inventories, join CVE IDs against one dated [EPSS daily CSV](https://www.first.org/epss/data) and one KEV snapshot; the [EPSS API](https://api.first.org/epss) is for individual lookups or small batches. Keep missing enrichment and source errors visible for follow-up. Preserve KEV and ransomware fields when building a queue, then apply the asset decisions in `cve-search`; sorting only EPSS discards known-exploitation evidence.
 
-Cache CSV daily for offline ops:
+### 3.3 Product lifecycle lookup
+
+The [endoflife.date v1 API](https://endoflife.date/docs/api/v1/) exposes `GET https://endoflife.date/api/v1/products/<product>/`. Preserve `generated_at`/`last_modified` and read `result.labels` and `result.links.releasePolicy` before interpreting its release fields. Vendor confirmation and asset/cycle matching follow `cve-search` above.
+
 ```bash
-curl -sk -o /tmp/epss-$(date +%F).csv.gz https://epss.cyentia.com/epss_scores-current.csv.gz
-gunzip -f /tmp/epss-$(date +%F).csv.gz
+set -euo pipefail
+curl -fLsS --connect-timeout 10 --max-time 60 https://endoflife.date/api/v1/products/python/ -o python-lifecycle.json
+jq -es 'length == 1 and (.[0].result.releases | type == "array")' python-lifecycle.json >/dev/null
+jq '{generated_at, last_modified, product: .result.name, labels: .result.labels,
+     release_policy: .result.links.releasePolicy,
+     releases: [.result.releases[] | {name, releaseDate, isEol, eolFrom,
+                isEoas, eoasFrom, isEoes, eoesFrom, isMaintained, latest}]}' python-lifecycle.json
 ```
 
-### 3.4 End-of-life software
-
-Support status is independent of CVEs: after the end date no fixes arrive. `https://endoflife.date/api/<product>.json` (no key) returns one object per release cycle with `cycle`, `releaseDate`, `eol`, `latest` and `lts`; `support` and `extendedSupport` appear on some products. `eol` is a date string, or `false` while no end date is announced.
-
-- Match the version to its cycle (`3.14` for `3.14.10`).
-- List end-of-life findings beside the CVE ranking, not inside it.
-- A version read from a banner is unconfirmed: vendors backport fixes without changing it.
+`name` identifies the cycle; `latest` is an object. Keep status booleans (`isEol`, `isEoas`, optional `isEoes`) separate from dates (`eolFrom`, `eoasFrom`, `eoesFrom`); missing/null dates or fields do not establish support. `isMaintained` describes the catalog's cycle, not this installation's entitlement or patch state.
 
 ---
 

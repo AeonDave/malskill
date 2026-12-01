@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Online research; any OS with browser; No live network scanning - passive sources only."
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.2"
 ---
 
 # OSINT Technique
@@ -43,7 +43,7 @@ When this technique is active:
 3. **Select online tools & APIs**: Not all tools apply to every domain. Shodan searches infrastructure; Hunter.io finds emails; crt.sh tracks certificate history; breach databases index leaked credentials. Prefer APIs and web interfaces over downloadable tools (offensive-tools/osint/ handles tool manuals).
 4. **Execute research systematically**: Follow the OSINT Lifecycle. Document each step: tool used, query, timestamp, findings. Archive evidence (screenshots, URLs, timestamps, SHA-256 hashes).
 5. **Validate & synthesize**: Cross-check findings with independent sources. Separate weak signals (timing coincidence) from strong signals (account name + email + domain registration). Map relationships visually if possible.
-6. **Report with confidence levels**: Mark low/medium/high confidence for each assertion. Distinguish *correlation* (two things co-occur) from *control* (one caused the other).
+6. **Report the supported relationship**: Separate observed records from identity, ownership, operation or service-use inferences; state confidence and its basis. Load [recon-operations-playbook.md](references/recon-operations-playbook.md#claim-and-evidence-contract) when deciding whether evidence establishes a relationship, selecting the next check or closing an unresolved investigation.
 
 ---
 
@@ -118,9 +118,9 @@ Different target types benefit from different online tool families and research 
 
 Before concluding an OSINT investigation:
 
-1. **Pivot Rule-of-Three**: Require at least three independent weak signals, or one strong + one weak, before asserting a link.
-2. **Durable vs. Ephemeral Pivots**: Prefer registrar account reuse, code-signing certs, PDB paths (durable) over IP addresses (ephemeral, often shared hosting).
-3. **Source Independence**: Cross-check with alternative tools/sources. Avoid single-source attribution.
+1. **Claim-specific support**: Apply the [claim and evidence contract](references/recon-operations-playbook.md#claim-and-evidence-contract); signal counts alone never establish an identity or relationship.
+2. **Pivot validity**: Check source control, reuse and dates before treating a registrar record, certificate, build path or address as an identity signal.
+3. **Source Independence**: Trace the underlying evidence and its controller; different tools can repeat one source or configuration.
 4. **Confidence Labeling**: Mark each finding low/medium/high; document reasoning.
 5. **Archive Everything**: Timestamp, URL, screenshot/WARC archive, SHA-256 hash of downloads. Enable reproducibility.
 6. **OpSec Check**: Use separate identities (sock puppets) where appropriate.
@@ -168,9 +168,9 @@ Reference tool `SKILL.md` files for flags and workflows; use this technique for 
 ## References
 
 - [person-and-identity-research.md](references/person-and-identity-research.md) — Email pivots, social media profiling, people-search APIs, facial search, username enumeration.
-- [company-and-organization-research.md](references/company-and-organization-research.md) — Registries, employee records, financial filings, leaked documents, compliance checks.
+- [company-and-organization-research.md](references/company-and-organization-research.md) — load to resolve legal entities and GLEIF/Wikidata relationships, or research registries, employee records, financial filings and compliance.
 - [domain-and-infrastructure-research.md](references/domain-and-infrastructure-research.md) — Certificate Transparency, passive DNS, host enumeration, BGP/ASN, service discovery.
-- [dns-vendor-fingerprints.md](references/dns-vendor-fingerprints.md) — load to name the mail, DNS, CDN, cloud, identity and SaaS vendors behind a domain from MX/NS/SPF/CNAME/TXT/ASN, and to handle edge-fronted hosts.
+- [dns-vendor-fingerprints.md](references/dns-vendor-fingerprints.md) — load to interpret DNS/network service indicators, distinguish configuration from current use, or assess edge and origin candidates.
 - [breach-and-leak-research.md](references/breach-and-leak-research.md) — Breach aggregators, credential search, infostealer databases, dark web indices.
 - [image-and-geospatial-osint.md](references/image-and-geospatial-osint.md) — Reverse image search, geolocation techniques, EXIF analysis, satellite imagery, chronolocation.
 - [proximity-and-trilateration-osint.md](references/proximity-and-trilateration-osint.md) — Location inference from distance-only apps (dating, social discovery, fitness, BLE proximity): weighted LS trilateration, GDOP, quantization noise, RANSAC behavioral clustering, sun-orientation closure.
@@ -179,12 +179,12 @@ Reference tool `SKILL.md` files for flags and workflows; use this technique for 
 - [ct-phishing-and-attribution.md](references/ct-phishing-and-attribution.md) — CT monitoring for lookalikes, phishing infrastructure enrichment, and cautious attribution methodology.
 - [ransomware-payment-tracking.md](references/ransomware-payment-tracking.md) — Cryptocurrency flow tracking, service/mixer/bridge identification, cluster confidence, and traceability limits.
 - [operational-security-and-evidence.md](references/operational-security-and-evidence.md) — Sock puppets, browser isolation, evidence archival, chain of custody, reproducibility logging.
-- [recon-operations-playbook.md](references/recon-operations-playbook.md) — Operational framework for confidence upgrades (tentative/firm/confirmed), detectability tags + back-off ladder, time-budget profiles (1h/4h/1d/1w), and minimal asset-graph discipline.
+- [recon-operations-playbook.md](references/recon-operations-playbook.md) — load for claim-specific evidence, independent corroboration, discriminating checks, stopping criteria and relationships in an asset graph.
 - [identity-fabric-enumeration.md](references/identity-fabric-enumeration.md) — Microsoft Entra/Okta/ADFS/Google Workspace/generic OIDC tenant discovery, IP-based Microsoft IDP correlation, GetCredentialType deep-mode, M365 federation (Teams, SharePoint, OneDrive personal-site, OAuth client_id, device-code phishing, Power Platform), GraphQL field-suggestion enum and bypasses.
 - [secret-patterns-and-validators.md](references/secret-patterns-and-validators.md) — 48-pattern secret regex catalog (AWS, GCP, GitHub, AI APIs, package registries, observability, SaaS) with severity + false-positive notes, read-only validators for 9 providers (Postman/AWS/GitHub/Slack/Anthropic/OpenAI/npm/Atlassian/DataDog), post-validation enumeration (IAM simulate, GitHub scopes, Slack workspace, JWT triage). Helper: `scripts/secret_scan.py`.
 - [attack-path-and-severity.md](references/attack-path-and-severity.md) — Endpoint interest scoring (0-100, 9 signals), mobile-app ownership confidence, attack-path hint templates for 32 trigger classes, severity decision matrix with worked examples per tier (CRITICAL → INFO).
 - [code-and-package-leaks.md](references/code-and-package-leaks.md) — 13 GitHub code-search dorks, package registry sweep workflow (npm/PyPI/RubyGems/Cargo/Packagist/NuGet/Maven/Docker Hub), version-history walk, typosquat candidate generation.
-- [threat-intel-and-vuln-prio.md](references/threat-intel-and-vuln-prio.md) — load for CTI/PIR assessment, TI feeds (CISA/MISP/Malpedia/ThreatFox/abuse.ch), sandbox + sample triage, bulk CVE prioritization with EPSS + CISA KEV + ExploitDB + Trickest, daily-cache workflow, or HackerOne disclosed-report mining via `scripts/h1_reference.py`.
+- [threat-intel-and-vuln-prio.md](references/threat-intel-and-vuln-prio.md) — load for CTI/PIR assessment, TI feeds, sample triage, bulk EPSS/KEV enrichment, support-lifecycle lookup or HackerOne disclosed-report mining via `scripts/h1_reference.py`.
 - [linkedin-and-tech-stack-osint.md](references/linkedin-and-tech-stack-osint.md) — LinkedIn employee enumeration (search techniques, Google dorks, free vs Sales Navigator), P0–P5 role tier rubric, sock-puppet hygiene, job-posting tech-stack extraction across 10 ATS platforms.
 - [saas-and-collaboration-osint.md](references/saas-and-collaboration-osint.md) — Postman public workspace walk, Stack Exchange code-paste sweep, public SaaS workspace dorking, and chat/community discovery.
 - [dork-corpus.md](references/dork-corpus.md) — Cross-engine reusable dork templates organized by intent for leaks, configs, admin panels, and archived content.
