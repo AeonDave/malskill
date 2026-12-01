@@ -15,6 +15,8 @@ Decompiler output reduces instruction-level variation but does not make patterns
 
 Record artifact hash/build ID, architecture, tool and extractor versions, query revision, and extraction failures. Keep a database per artifact. A failed or partial extraction must remain distinguishable from a successful query with no matches.
 
+Resolve the project's configured launcher or tool resolver before declaring an engine unavailable. A missing command on the caller's `PATH` says nothing about a configured native, container, remote or WSL runtime. Verify tool and dependency versions inside the selected runtime, and pass input, script, project and output paths as parameters mapped for that route.
+
 ## BinQL: persistent queries over Hex-Rays ctree
 
 Use [BinQL](https://github.com/thalium/binql) when IDA Pro with the target architecture's Hex-Rays license is available and the same query will run repeatedly. Check the upstream support matrix for the installed IDA/CodeQL pair. BinQL's `binary` library has its own schema; `import binary` does not provide the standard C/C++ data-flow libraries.
@@ -112,14 +114,17 @@ This PyGhidra post-script finds a **32-bit** `INT_AND` with `0xfffffffe` whose o
 ```python
 # mask_add.py
 # @category BinaryQuery
+# @runtime PyGhidra
 import json
 from ghidra.app.decompiler import DecompInterface
 from ghidra.program.model.pcode import PcodeOp
 
 def mask_add_sites(high):
     sites = set()
-    for op in high.getPcodeOps():
-        if op.isDead() or op.getOpcode() != PcodeOp.INT_AND:
+    ops = (op for block in high.getBasicBlocks() if block is not None
+           for op in block.getIterator())
+    for op in ops:
+        if op.getOpcode() != PcodeOp.INT_AND:
             continue
         if not any(v.isConstant() and v.getSize() == 4 and
                    v.getOffset() == 0xfffffffe for v in op.getInputs()):
@@ -128,7 +133,7 @@ def mask_add_sites(high):
         if output is None:
             continue
         for use in output.getDescendants():
-            if not use.isDead() and use.getOpcode() == PcodeOp.INT_ADD:
+            if use.getParent() is not None and use.getOpcode() == PcodeOp.INT_ADD:
                 sites.add(str(use.getSeqnum().getTarget()))
     return sorted(sites)
 
@@ -159,7 +164,9 @@ mkdir -p ./projects
   -import ./target -scriptPath ./scripts -postScript mask_add.py ./mask-add.jsonl
 ```
 
-Place the script in `./scripts`; use `pyghidraRun.bat` on Windows. Use a fresh output filename for each run and retain the headless log: a missing final `complete` record means the run is partial, even if the launcher exits successfully. The completion count covers enumerated functions, not undiscovered code; review every `unresolved` row. Keep the project for correcting types and rerunning against the same analysis. Launch prerequisites and `-process` reuse: [headless analysis](../../../offensive-tools/rev/ghidra/references/headless-analysis.md). The graph iterator includes dead operations; the predicate excludes them ([PcodeSyntaxTree](https://ghidra.re/ghidra_docs/api/ghidra/program/model/pcode/PcodeSyntaxTree.html), [PcodeOp](https://ghidra.re/ghidra_docs/api/ghidra/program/model/pcode/PcodeOp.html)).
+Place the script in `./scripts`; use `pyghidraRun.bat` on Windows. The explicit `@runtime PyGhidra` selects CPython when multiple Python providers are installed. Use a fresh output filename for each run and retain the headless log: a missing final `complete` record means the run is partial, even if the launcher exits successfully. The completion count covers enumerated functions, not undiscovered code; review every `unresolved` row. Keep the project for correcting types and rerunning against the same analysis. Launch prerequisites and `-process` reuse: [headless analysis](../../../offensive-tools/rev/ghidra/references/headless-analysis.md).
+
+Iterate the decoded basic blocks and check descendant block membership. Do not filter decompiler-produced operations with `isDead()`: decoding can attach an operation to a block without clearing that bookkeeping flag. Block membership establishes representation coverage, not runtime reachability ([PcodeSyntaxTree decoding](https://github.com/NationalSecurityAgency/ghidra/blob/Ghidra_11.4.2_build/Ghidra/Framework/SoftwareModeling/src/main/java/ghidra/program/model/pcode/PcodeSyntaxTree.java), [PcodeBlockBasic](https://ghidra.re/ghidra_docs/api/ghidra/program/model/pcode/PcodeBlockBasic.html)).
 
 ## Binary Ninja: visit nested HLIL expressions
 
