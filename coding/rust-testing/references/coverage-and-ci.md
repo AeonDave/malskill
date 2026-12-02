@@ -6,9 +6,7 @@ Use this reference when turning Rust tests into reliable automation.
 
 - Coverage is a diagnostic tool, not the definition of quality
 - Use `cargo llvm-cov` or project-approved tooling when branch or line coverage is needed
-- `cargo llvm-cov --fail-under-lines N` (or `--fail-under-functions N`) turns coverage into a stable
-  CI gate that exits 1 below the threshold — pin important behaviors with assertions first, then a
-  threshold
+- If CI enforces a floor, use its configured `--fail-under-lines` or `--fail-under-functions` value.
 - Prefer adding assertions for important behaviors over chasing arbitrary percentages
 
 ## nextest configuration

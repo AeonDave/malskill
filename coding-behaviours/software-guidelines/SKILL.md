@@ -4,7 +4,7 @@ description: "Implement and review scoped code changes in a repository. Use for 
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Software Guidelines
@@ -14,7 +14,7 @@ Deliver a complete, reviewable change for the requested outcome. Apply this work
 ## Inspect the edit context
 
 - Read applicable instructions, inspect worktree status and relevant diffs, and examine the affected implementation before editing. Identify pre-existing changes and preserve them, including in files the task also touches. Re-read changed regions if another writer may have updated them; do not reset unrelated work.
-- Follow the affected entry point through relevant callers, state changes, side effects, and tests. Verify that APIs and dependencies used by the patch exist in the checked version; distinguish existing capabilities from interfaces being introduced.
+- Trace the affected entry point through its callers, side effects, and nearest tests. Check intent against the request or accepted decision, available APIs against the checked-out version, and execution claims against runtime evidence. Surface disagreements that change the expected result.
 - Identify the requested behavior, what must remain stable, and the smallest useful acceptance check. Use repository conventions for routine choices. If an unresolved decision changes scope, a public contract, or data integrity, use `design-before-implementation`; continue independent authorized work.
 
 ## Make the change complete and focused
@@ -30,9 +30,9 @@ Deliver a complete, reviewable change for the requested outcome. Apply this work
 
 ## Verify and review the delivered patch
 
-- Check the changed behavior and its affected consumers. Prefer an existing relevant check or reproducer; add a regression test when it protects a real behavior. Use `testing-reliability` when assertions, mocks, timing, or flaky results may mislead.
+- Start with the check that exercises the changed behavior. If it already catches the predicted failure, run it. If only the input or assertion is missing, extend it. Add a separate test for a distinct observable failure or boundary. Load [testing-reliability](../testing-reliability/SKILL.md) when deciding whether cases overlap or a passing test would miss the defect.
 - For performance work, measure the relevant workload before changing it when practical; disclose an unavailable baseline and measurement limits. Use a user or project target when one exists; otherwise report the measured change and tradeoffs without inventing an acceptance threshold.
-- Review the final diff against the requested outcome and initial worktree state. Look for missed consumers, accidental behavior changes, generated-file drift, obsolete code, and changes that belong to someone else. Keep fixes and their necessary supporting artifacts together.
+- Review the final diff against the requested outcome and initial worktree state. For a test gap, name the wrong behavior the suite would accept, the affected caller, and the observable consequence. Report each defect once, even when the cause and the misleading test are in different files.
 - Use `verification-before-completion` for required checks, evidence reuse, failed gates, and completion wording. Passing checks support only the behavior they cover. Finish the requested implementation rather than stopping after a proposal or adding an approval gate for routine edits.
 
 ## Load deeper guidance when needed

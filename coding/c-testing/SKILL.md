@@ -72,7 +72,7 @@ Pragmatic workflow for reliable C tests and bug-finding.
 - [ ] Single failing test reproduced in isolation.
 - [ ] Failure reproduced under sanitizer build (if memory/UB suspected).
 - [ ] Backtrace/symbolization points to root cause function.
-- [ ] Regression test added for the fixed bug.
+- [ ] The affected harness detects the original failure and passes after the fix. For input-specific bugs, retain the triggering input in the existing case table or replay corpus.
 - [ ] Full suite rerun (or label-targeted suite if justified) with no new failures.
 
 ---

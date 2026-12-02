@@ -27,7 +27,6 @@ High-signal guidance for writing tests that are **deterministic**, **readable**,
 - Tests are deterministic and pass reliably in CI.
 - Coverage is meaningful; assertions test behavior, not implementation details.
 - Flaky tests are rare and quickly diagnosed (fixtures, mocking, timing).
-- New developers can understand test intent within 30 seconds of reading.
 
 ---
 
@@ -40,7 +39,7 @@ Use [test-driven-development](../../coding-behaviours/test-driven-development/SK
 1. Check for shared state (mocks, fixtures, filesystem).
 2. Check for timing assumptions (avoid `sleep`, use synchronization).
 3. Check mock patch targets (patch as used, not where defined).
-4. Isolate to minimal reproduction in separate test.
+4. Isolate the failure with a pytest node ID or a minimal reproducer. Preserve the failing order when the symptom requires another test.
 
 ---
 

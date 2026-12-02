@@ -8,7 +8,7 @@ Load when adding, migrating, or fixing screenshot coverage. Guides framework cho
 |-----------|---------|-------------|-------|
 | **Roborazzi** | JVM (Robolectric) | Robolectric graphics + `captureRoboImage` | Fast, works with existing Compose/Espresso tests. Diff PNGs on disk. Recommended primary. |
 | **Paparazzi** | JVM (no Robolectric) | Android LayoutLib | Faster than Robolectric but incompatible with Robolectric-hosted tests; can't run Compose+Robolectric mixed. Older Compose support caveats. |
-| **Compose Preview Screenshot Testing** | JVM (AGP task) | Compose renderer | AGP 8.5+ experimental. Renders every `@Preview` to PNG via `./gradlew validateReleaseScreenshotTest`. Zero test code required. |
+| **Compose Preview Screenshot Testing** | Host Gradle task | Compose preview renderer | Select preview cases with `@PreviewTest`. Use the module's configured screenshot suite. |
 | **Dropshots** | Device / emulator | Real Android rendering | For real-system scenarios (edge-to-edge with system bars, IME, notification shade, PiP). Slow, needs device. |
 
 Pick **one** primary local framework per module. Add Dropshots on top only for scenarios that require the real system UI. Do not run Roborazzi and Paparazzi in the same module — their setup conflicts.
@@ -18,13 +18,13 @@ Pick **one** primary local framework per module. Add Dropshots on top only for s
 - Reference PNGs live under `src/test/screenshots/` (Roborazzi), `src/test/snapshots/` (Paparazzi), or the framework-specific directory.
 - **Commit baselines to the repo.** A repo without stored baselines cannot regress.
 - Store framework version and rendering settings in `AGENTS.md`/`docs/testing.md` — updating Compose UI or LayoutLib can shift pixels.
-- Diff tolerance: keep it strict (0 or 1-pixel default). Non-zero tolerance silently accepts real regressions.
+- Start with an exact comparison on a pinned renderer. If unavoidable rendering noise needs a tolerance, verify it still flags a representative visual defect.
 
 ## Rendering determinism
 
-Screenshot diffs must be byte-stable across runs. Sources of noise:
+Control rendering noise before relaxing the comparison:
 
-- **Fonts**: baseline OS font metrics differ between Linux CI, macOS, Windows dev machines. **Standardize CI on Linux**; do not commit baselines produced on macOS/Windows dev boxes.
+- **Fonts**: record and compare baselines in the same rendering environment with the same fonts.
 - **GPU vs CPU rendering**: Robolectric uses CPU. Do not mix baselines from device (Dropshots) with local frameworks.
 - **Animation state**: freeze animations. Set `compose.mainClock.autoAdvance = false` and advance to a stable frame before capture; disable indeterminate progress and shimmer effects with a test flag.
 - **Time-based rendering**: relative timestamps ("2 min ago") render differently. Inject a `FakeClock` or pass fixed timestamps.
@@ -33,20 +33,9 @@ Screenshot diffs must be byte-stable across runs. Sources of noise:
 
 ## Matrix design
 
-### Screen-level (per screen)
-
-Baseline 9 shots: widths `{400, 610, 900}` dp × heights `{400, 500, 1000}` dp.
-
-Extra shots on the compact-mobile size (400 × 500):
-
-- Alternate themes (dark/light, high-contrast if you ship one).
-- Font scale `1.5` (accessibility).
-- RTL locale if supported.
-- Loading / empty / error states (inject via fake state).
-
-### Component-level (per public composable)
-
-Theme × font-scale matrix. Skip if the component has no theme-varying visual (text-only labels).
+- Capture the layout where it changes. For a list that switches to two panes at a breakpoint, use a representative width on either side. Add a height variant if it can change placement or clipping.
+- Cover a shared component's own rendering once. Add a screen baseline when composition can introduce a different defect, such as a parent cropping that component.
+- Combine dimensions when they interact. For a known clipping bug with enlarged text in a compact dialog, capture that pair. A theme variant merits its own image when it exercises a distinct contrast, asset or layout risk. [Android screenshot case selection](https://developer.android.com/training/testing/ui-tests/screenshot)
 
 ## Roborazzi baseline test
 
@@ -71,20 +60,9 @@ class ProfileScreenshotTest {
 }
 ```
 
-## Compose Preview Screenshot Testing (AGP experimental)
+## Compose Preview Screenshot Testing
 
-- Enable in `gradle.properties`:
-  ```
-  android.experimental.enableScreenshotTest=true
-  ```
-- Enable in module:
-  ```kotlin
-  android {
-      experimentalProperties["android.experimental.enableScreenshotTest"] = true
-  }
-  ```
-- Every `@Preview` in `src/screenshotTest/` becomes a snapshot. Run `./gradlew :module:validateDebugScreenshotTest`; baseline via `./gradlew :module:updateDebugScreenshotTest`.
-- Best for design-system component libraries: any new `@Preview` is auto-covered without writing test code.
+Mark selected composable previews with `@PreviewTest` in the screenshot test source set. Run the module's validation task and inspect the visual diff before updating its reference. Task names and configuration depend on the Android Gradle Plugin and screenshot suite. [Android setup and IDE integration](https://developer.android.com/studio/preview/compose-screenshot-testing)
 
 ## Dropshots (on-device)
 
@@ -99,18 +77,16 @@ class ProfileScreenshotTest {
 - Golden-update commands:
   - Roborazzi: `./gradlew recordRoborazziDebug`.
   - Paparazzi: `./gradlew recordPaparazziDebug`.
-  - Compose Preview Screenshot: `./gradlew updateDebugScreenshotTest`.
+  - Compose Preview Screenshot: run the update task for the configured suite.
 - Update baselines in a separate PR when the change spans many screens; makes review tractable.
 
 ## CI integration
 
 - Screenshot artifacts (diff PNGs) must be uploaded on failure — otherwise a red build is undiagnosable.
 - Cache the framework's rendering cache (Robolectric JAR, Paparazzi native libs) between runs to reduce cold-start cost.
-- Fail the build on any pixel diff — non-zero tolerance is a slow drift into no-coverage.
 
 ## Anti-patterns
 
-- Non-zero pixel tolerance ("only 200 pixels different") → accepts real regressions.
 - Recording baselines on a dev machine and committing to a CI that renders differently → perma-red or perma-updated baselines.
 - Screenshotting scrollable content without deterministic scroll position.
 - Testing behavior via screenshot ("clicking should highlight"). Use behavior tests for behavior; screenshots for visuals.

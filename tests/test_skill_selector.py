@@ -223,7 +223,6 @@ class TerminalContractTests(unittest.TestCase):
                     result = selector.main(["--skills-file", str(filename)])
                 self.assertEqual(result, expected_code)
                 self.assertEqual(stdout.getvalue(), expected_output)
-                self.assertNotIn("\x1b", stdout.getvalue())
             with patch.object(selector, "run_selector", side_effect=selector.TerminalError("attached terminal required")), contextlib.redirect_stdout(stdout := io.StringIO()), contextlib.redirect_stderr(stderr := io.StringIO()):
                 result = selector.main(["--skills-file", str(filename)])
             self.assertEqual(result, 2)
@@ -249,10 +248,10 @@ class TerminalContractTests(unittest.TestCase):
                     "skill_selector.run_selector = lambda root, title: sorted(root.skill_paths()); "
                     "sys.exit(skill_selector.main(['--skills-file', sys.argv[2]]))")
             result = subprocess.run([sys.executable, "-c", code, str(SCRIPT.parent), str(filename)],
-                                    capture_output=True, timeout=5)
+                                    capture_output=True, timeout=5,
+                                    env={**os.environ, "PYTHONIOENCODING": "latin-1"})
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "coding/caf\u00e9\nstandalone\n".encode("utf-8"))
-        self.assertNotIn(b"\r", result.stdout)
         self.assertEqual(result.stderr, b"")
 
     @unittest.skipIf(os.name == "nt", "POSIX controlling-terminal integration")

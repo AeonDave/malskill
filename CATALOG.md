@@ -90,7 +90,7 @@ Cross-cutting software-engineering stances that shape *how* code work is done, i
 | [`software-architecture`](coding-behaviours/software-architecture/SKILL.md) | Boundaries, contracts, state, failure recovery, delivery, and simplification for small tools through larger systems |
 | [`software-guidelines`](coding-behaviours/software-guidelines/SKILL.md) | Complete, scoped repository edits and their affected consumers |
 | [`test-driven-development`](coding-behaviours/test-driven-development/SKILL.md) | Test-first implementation |
-| [`testing-reliability`](coding-behaviours/testing-reliability/SKILL.md) | Trustworthy assertions, doubles, fixtures, and mutation-result triage |
+| [`testing-reliability`](coding-behaviours/testing-reliability/SKILL.md) | Test value and redundancy, trustworthy assertions and doubles, flake and mutation triage |
 | [`systematic-debugging`](coding-behaviours/systematic-debugging/SKILL.md) | Root-cause failure diagnosis |
 | [`dependency-discipline`](coding-behaviours/dependency-discipline/SKILL.md) | Evaluate, pin, hash-verify, and audit dependencies at adoption/upgrade time; incident response |
 | [`secure-tooling-implementation`](coding-behaviours/secure-tooling-implementation/SKILL.md) | Write offensive tooling that is not itself the vulnerability: trust boundaries, subprocess/path/TLS/secrets discipline, safe browser output and messages |

@@ -42,7 +42,7 @@ Coverage does not prove correctness. Add assertions for:
 
 ## Mutation results
 
-Use a focused mutation run when important behavior has weak test evidence or the repository already requires it. Start from a passing baseline, a supported tool, and a bounded set of changed or high-risk code; avoid making every small edit depend on a full mutation campaign.
+Use a focused mutation when important behavior has weak test evidence or the repository requires it. A regression that already fails for the intended reason on the broken revision supplies that evidence. Where doubt remains, vary one plausible fault in an isolated copy, check which assertion fails, then confirm the unmodified baseline. Select by changed contract and risk.
 
 | Finding | Action |
 |---|---|

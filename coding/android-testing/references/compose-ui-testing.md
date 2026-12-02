@@ -101,13 +101,13 @@ compose.onNodeWithText("Hi").assertExists()
 
 ```kotlin
 val restore = StateRestorationTester(compose)
-restore.setContent { FeedScreen(vm) }
+restore.setContent { ExpandableCard() }  // owns its expanded flag in rememberSaveable
 compose.onNodeWithTag("expand").performClick()
 restore.emulateSavedInstanceStateRestore()
 compose.onNodeWithTag("expanded").assertExists()   // survives restore?
 ```
 
-Every screen with `rememberSaveable` or a `SavedStateHandle`-backed VM should have at least one restoration test.
+Exercise the saved value at its owner. `StateRestorationTester` checks Compose's local save/restore across a disposed and recreated composition. A reused ViewModel can preserve the value in memory and mask a missing save. For ViewModel-owned state, construct a fresh instance with restored handle data and assert the recovered value. Test Android lifecycle wiring separately when the claim depends on it. [StateRestorationTester](https://developer.android.com/reference/kotlin/androidx/compose/ui/test/junit4/StateRestorationTester)
 
 ## Device configuration overrides
 

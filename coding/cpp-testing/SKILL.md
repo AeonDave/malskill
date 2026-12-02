@@ -59,7 +59,7 @@ High-signal workflow for writing and maintaining reliable C++ tests.
 2. Capture failure class: assertion mismatch, crash, timeout, data race, UB.
 3. Narrow input/state until minimal failing case is obtained.
 4. Fix production code first (or fixture isolation), then harden test.
-5. Re-run focused + full suite + sanitizer build.
+5. Rerun the failing GoogleTest or CTest selection and required CI checks. Use the relevant sanitizer build when the failure suggests a memory error, undefined behavior or a race.
 
 ---
 

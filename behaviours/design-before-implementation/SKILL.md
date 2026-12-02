@@ -15,7 +15,7 @@ Identify the decisions that could cause rework before implementing them. Match t
 ## Establish the contract
 
 - Inspect the current implementation, applicable instructions, and relevant tests before proposing a replacement.
-- State the requested outcome, affected interfaces, constraints, and how completion will be checked.
+- State the outcome in the affected user's or consumer's terms. For an ambiguous requirement, give one concrete situation, the action, and a result that distinguishes the possible readings. Leave the test layer and private API open until they affect feasibility.
 - Separate independent deliverables only when that clarifies ownership, dependencies, or validation.
 - Ask about missing information only when it materially changes scope, authorization, data integrity, or a costly design choice. Continue independent work while waiting.
 

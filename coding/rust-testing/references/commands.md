@@ -20,7 +20,7 @@ Use these commands as a starting point; select the smallest command that proves 
 - `cargo nextest run` — faster parallel test runner (`--profile ci` to use repo config)
 - `cargo nextest run --retries 2` — retry flaky tests without editing config
 - `cargo llvm-cov` — collect coverage with LLVM-based tooling
-- `cargo llvm-cov --fail-under-lines 80` — coverage gate as a CI exit condition
+- `cargo llvm-cov --fail-under-lines <project-floor>` — enforce the project's configured line-coverage floor in CI
 - `cargo mutants` — mutation testing; run when hunting untested logic paths
 - `cargo insta review` — review pending snapshot changes when using `insta`
 

@@ -112,7 +112,7 @@ Telemetry must answer what happened, for whom or which operation, where, and why
 
 ## Testing and delivery
 
-Use a test portfolio that matches boundaries:
+Select the level that observes the failure. Add another level when it exercises a dependency, representation, or lifecycle the first one cannot see.
 
 - Domain/unit tests for invariants and deterministic rules.
 - Application tests for use-case orchestration and error decisions.

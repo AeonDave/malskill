@@ -1,25 +1,22 @@
 ---
 name: testing-reliability
-description: "Diagnose flaky tests, misleading mocks or fakes, sleep-based waits, brittle fixtures, test-only production hooks, weak assertions, and mutation-testing gaps. Use when CI behavior differs, tests hide defects, or coverage creates false confidence."
+description: "Review redundant tests, weak assertions, misleading doubles, and mutation results. Use when deciding which tests to keep or combine, diagnosing flaky CI and brittle fixtures, or checking whether a green suite can detect a specific defect."
 license: MIT
 compatibility: "Language-agnostic testing guidance. Pair with python-testing, c-testing, cpp-testing, golang-testing, rust-testing, or asm-testing for concrete commands."
 metadata:
   author: AeonDave
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Testing Reliability
 
 Make tests detect the behavior they claim to cover and make failures attributable. Use this skill to repair the test signal; `test-driven-development` owns the test-first implementation loop.
 
-## When to activate
+## Review the value of a test
 
-- Flaky, timing-sensitive, or order-dependent tests.
-- Heavy mocks, unclear patch targets, or fakes that do not match real behavior.
-- Production code changed only to make tests easier.
-- Coverage increased without stronger assertions.
-- Surviving or uncovered mutants in behavior that matters.
-- CI failures that cannot be reproduced locally.
+- Name the contract and a plausible violation. Trace the fixture far enough to reach that decision. Derive the expected outcome from the contract or independent evidence. For example, malformed YAML cannot establish whether a validator rejects a **valid YAML list** in a string field.
+- Compare the nearest existing case: input, observation, and boundary. Share a table when setup and assertion are the same and rows distinguish meaningful inputs. Keep separate cases when the failure needs different evidence, such as bytes emitted by a subprocess versus text captured in memory.
+- Before pruning, identify the surviving check that catches the same failure at the required boundary, or establish that the behavior is obsolete. An old build passing is expected for compatibility and characterization tests. If the unique protection is unclear, try one relevant fault in isolation and compare the results.
 
 ## Reliability workflow
 

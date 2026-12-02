@@ -1,32 +1,10 @@
 # Coverage and CI
 
-## Coverage (pytest-cov)
+Run against the changed package and use the missed branches to identify untested outcomes:
 
 ```bash
-pytest --cov=mypkg --cov-report=term-missing --cov-report=html
+pytest --cov=mypkg --cov-branch --cov-report=term-missing
 ```
 
-## Guidance
-
-- Treat coverage as a signal.
-- Avoid excluding code unless you have a clear policy.
-- Prefer testing critical behavior over chasing percentages.
-
-## Coverage hygiene
-
-- Use `# pragma: no cover` sparingly (only for unreachable code).
-- Aim for >80% coverage on public APIs; relax on internal utilities.
-- Coverage is a signal, not a goal; write meaningful assertions, not line-hit chasing.
-
-## CI quality gates
-
-1. **Lint & format**: `ruff check && ruff format --check` (must pass before tests)
-2. **Type check**: `mypy --strict` on public APIs
-3. **Tests**: `pytest --cov=<pkg> --cov-report=term --cov-report=html`
-4. **Coverage floor**: Fail if coverage drops below baseline (usually 80%)
-5. **No uncommitted tool changes**: After running ruff/mypy, assert no diff
-
-## References
-
-- https://coverage.readthedocs.io/
-- https://pytest-cov.readthedocs.io/
+- For a missing branch that can affect a caller, extend a test with an input that reaches it and assert the resulting value, error or state. A covered branch can still have a weak assertion.
+- Use the repository's configured coverage floor, exclusions and CI checks. Review the reason for an exclusion before changing the denominator or threshold. [pytest-cov configuration](https://pytest-cov.readthedocs.io/en/latest/config.html)

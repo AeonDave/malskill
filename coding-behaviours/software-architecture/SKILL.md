@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Language-agnostic. Pair with the relevant language, testing, debugging, security, and performance skills for concrete implementation and verification."
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Software Architecture
@@ -26,7 +26,7 @@ The workflow below supplies decisions to make, not mandatory documents for every
 
 ## Operating rules
 
-- Inspect the repository, build system, tests, runtime, deployment model, and existing conventions before proposing structure.
+- Trace the affected contract through its consumer and owner. Inspect build, runtime, and deployment settings when they constrain that decision.
 - State assumptions and unknowns. Do not invent requirements, scale, availability targets, or domain boundaries.
 - Start with the simplest design that satisfies current requirements and has a credible path for known change. Add complexity only for a named constraint.
 - Treat every boundary as a cost: serialization, network failure, deployment, versioning, monitoring, and cognitive load must have a reason.
@@ -34,7 +34,6 @@ The workflow below supplies decisions to make, not mandatory documents for every
 - Keep business rules independent from frameworks and infrastructure when that isolation buys testability or protects a volatile dependency; do not create interfaces and layers mechanically.
 - Preserve existing behavior during refactors. Separate behavior changes from structural changes when possible.
 - Use established libraries and managed services after checking fit, maintenance, security, license, and operational cost. Do not rebuild commodity capabilities without a concrete reason.
-- Do not claim an architecture or refactor is complete until focused tests, relevant broader checks, static checks, and the final diff have been reviewed.
 
 ## Workflow
 
@@ -64,7 +63,7 @@ Load [references/boundaries-and-patterns.md](references/boundaries-and-patterns.
 
 ### 3. Select the smallest fitting topology
 
-Compare at least the current simplest option with the proposed alternative. Record the driver, rejected alternatives, trade-offs, and a verification plan.
+When changing topology, compare keeping the current design with the proposed alternative against the constraint that prompted the change.
 
 - **Simple module or layered monolith:** default for a small or cohesive problem.
 - **Modular monolith:** default when multiple business capabilities need isolation but independent deployment is not yet a proven requirement.
@@ -98,8 +97,7 @@ Load [references/production-quality.md](references/production-quality.md) when d
 - Build a thin vertical slice that proves the riskiest boundary or quality attribute early.
 - Map modules/files to responsibilities and permitted dependencies before a structural change; keep each unit cohesive without forcing a universal folder tree.
 - Keep modules cohesive and APIs small. Use early returns and explicit control flow when they improve readability; do not chase arbitrary line-count limits.
-- For persistent code, write a test, reproducer, contract, or other verification gate before implementation when practical. Pair with `test-driven-development` and the language-specific testing skill.
-- Run formatter, compiler/type checker, linter, focused tests, and integration/contract checks at the smallest useful cadence.
+- Verify each contract where a violation is observable. A domain test can cover a rounding rule. A persistence round trip adds evidence if storage precision can change the result. Reuse an existing check wherever it exercises the risk.
 - Make migrations backward-compatible where rolling deployment or rollback requires it. Release schema, code, and consumers in a safe order.
 
 ### 7. Simplify before handing off
@@ -115,12 +113,10 @@ Load [references/simplification-and-review.md](references/simplification-and-rev
 
 ### 8. Verify and document
 
-Before completion, verify:
-
-- Requirements and quality-attribute targets are mapped to implementation and tests.
+- Requirements and material quality targets have an observable check. One representative journey can verify several outcomes when a failure remains attributable.
 - Dependency and data ownership rules are enforced or explicitly accepted.
 - Error, security, migration, observability, and recovery behavior are covered at relevant boundaries.
-- Focused tests pass, then relevant broader tests, static checks, builds, and architecture/contract checks pass.
+- Run the repository's required gates. Expand focused checks when the change crosses consumers, runtime boundaries, or deployment paths that those checks do not exercise.
 - The diff contains no speculative or orthogonal edits, and documentation matches the implementation.
 - Each consequential decision has a short ADR or equivalent record. Supersede changed decisions; do not silently rewrite history.
 
@@ -135,4 +131,4 @@ Load only the reference needed for the current subtask:
 | [references/production-quality.md](references/production-quality.md) | Designing contracts, concurrent state, input trust, replay/crash recovery, observability, tests, or delivery. |
 | [references/simplification-and-review.md](references/simplification-and-review.md) | Reviewing abstractions, duplication, or complexity findings while preserving behavior and scope. |
 
-Pair this skill with `software-guidelines` for agent discipline, `test-driven-development` for persistent changes, `testing-reliability` for test trustworthiness, and the relevant language-specific pattern/testing skill for syntax and tooling.
+Use `software-guidelines` for patch scope, `test-driven-development` for test-first work, and `testing-reliability` when a test's sensitivity or added value is uncertain.

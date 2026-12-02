@@ -186,7 +186,7 @@ Then `./gradlew pixel8api34DebugAndroidTest`. AGP provisions, boots, runs, and d
 
 ## End-to-end journey design
 
-- One journey per critical flow (login, purchase, primary content view). Aim for roughly 5% of total test count.
+- Exercise the boundary end to end. For example, launch an external deep link and assert the resulting destination and back stack. Check malformed route arguments in the existing navigation tests unless delivery by the OS changes their interpretation.
 - Prefer Compose Test / Espresso for in-app steps; hand off to UI Automator only for cross-app boundaries.
 - Use Test Orchestrator + `clearPackageData` between journeys to avoid state leaks.
 - Fail loudly on flakes — a single retry masks real issues. Investigate every intermittent failure before adding `@RetryRule` or `@FlakyTest`.

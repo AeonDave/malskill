@@ -32,13 +32,15 @@ class QuickValidateTypesTests(unittest.TestCase):
         self.assertTrue(ok)
 
     def test_required_and_compatibility_values_must_be_strings(self):
-        for field, value in (("name", "null"), ("description", "false"),
-                             ("compatibility", "[]")):
-            text = VALID.replace(f"{field}: " + ("demo-skill" if field == "name" else
-                                                   "A useful demo skill." if field == "description" else ""),
-                                 f"{field}: {value}")
-            ok, message = self.validate(text)
-            self.assertFalse(ok, (field, message))
+        for field, original, invalid in (("name", "demo-skill", "null"),
+                                         ("description", "A useful demo skill.", "false"),
+                                         ("compatibility", "Python 3", "[]")):
+            with self.subTest(field=field):
+                text = VALID.replace(f"{field}: {original}", f"{field}: {invalid}")
+                ok, message = self.validate(text)
+                self.assertFalse(ok, message)
+                self.assertIn(field, message)
+                self.assertIn("string", message.lower())
 
     def test_metadata_must_be_string_map(self):
         for value in ("null", "[]", "{author: [test]}", "{author: null}"):

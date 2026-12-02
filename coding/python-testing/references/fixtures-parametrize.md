@@ -29,11 +29,11 @@ def tmp_file(tmp_path):
 
 ```python
 @pytest.mark.parametrize(
-    "text,want",
-    [("a", "A"), ("hello", "HELLO")],
+    "attempts,want",
+    [pytest.param(2, True, id="final-retry"), pytest.param(3, False, id="exhausted")],
 )
-def test_upper(text, want):
-    assert text.upper() == want
+def test_retry_limit(attempts, want):
+    assert should_retry(attempts=attempts, limit=3) is want
 ```
 
 ## Fixture scope rules
@@ -44,7 +44,7 @@ def test_upper(text, want):
 
 ## Anti-patterns
 
-- **Over-parameterization**: If you have >10 parameter combinations, consider a builder pattern or helper.
+- **Cartesian products**: Stacked `parametrize` decorators run every combination. Use explicit rows for meaningful pairs and name edge cases with `pytest.param(..., id="...")`. Cross dimensions when their interaction can change the outcome.
 - **Fixture interdependencies**: Fixtures that depend on other fixtures can create hidden coupling.
 - **Mixing test setup and fixture setup**: Use fixtures for dependencies; test code for scenario setup.
 

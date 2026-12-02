@@ -26,16 +26,15 @@ Test infrastructure and strategy for native Android apps. Pair with `kotlin-patt
 
 - **Match the existing test stack** — do not silently swap JUnit4 for JUnit5, or Mockito for MockK, in a codebase committed to the other. Migrate deliberately.
 - **Push tests down**. Prefer JVM unit tests (`src/test/`) with fakes; use Robolectric only when the code under test genuinely needs Android framework classes; use instrumented tests (`src/androidTest/`) only for on-device concerns (Room migrations, `WorkManager`, biometric, camera, notifications, IME).
-- **Coroutines**: inject dispatchers; use `runTest { }` (not `runBlocking`) with `MainDispatcherRule` (or `Dispatchers.setMain(StandardTestDispatcher())` in `@Before`/`@After`).
+- **Coroutines**: use `runTest` with injected test dispatchers. In a local JVM test, replace `Dispatchers.Main` when the exercised code uses it, including through `viewModelScope`.
 - **Fakes over mocks** when the collaborator has behavior; mocks only for boundary interfaces you cannot re-implement cheaply. Mocking a DAO with 30 methods is a smell.
-- **Compose UI tests run under Robolectric** (`RobolectricTestRunner` + `AndroidJUnit4`) for speed; run on-device only when validating system UI (edge-to-edge, notifications, IME insets, IPC dialogs).
 - **Never `Thread.sleep` in a test.** Use `IdlingResource`, `composeTestRule.waitUntil { }`, `advanceTimeBy(...)`, or `Turbine.awaitItem()`.
 
 ---
 
 ## Setup baseline
 
-If no framework is chosen, install:
+Start with the module's test runner. Add the dependencies below when a selected test needs their APIs:
 
 - **JUnit4** (`junit:junit`) — still the standard for AndroidX Test/Espresso/Compose; JUnit5 requires the `de.mannodermaus.gradle.plugins.android-junit5` plugin and does not work for instrumented tests.
 - **AndroidX Test** (`androidx.test:core`, `androidx.test:runner`, `androidx.test:rules`, `androidx.test.ext:junit`).
@@ -56,7 +55,7 @@ Optional based on need:
   - **Compose Preview Screenshot Testing** — AGP-version split: AGP 9.5.0-alpha03+ configures it natively via `testOptions { screenshotTests { create(...) } }` (test suites); older AGP needs the legacy standalone plugin `com.android.compose.screenshot`, which is deprecated. Never mix both setups in one module.
   - **Dropshots** (`com.dropbox.dropshots:dropshots`) — on-device screenshots for scenarios that require real system UI.
 
-Add the AndroidX test instrumentation runner to the module `build.gradle.kts`:
+For instrumented tests, configure the AndroidX runner in the module's `build.gradle.kts`:
 
 ```kotlin
 android {
@@ -64,12 +63,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // With Hilt: "com.example.HiltTestRunner"
     }
-    testOptions {
-        unitTests.isIncludeAndroidResources = true   // required for Robolectric to read res/
-        unitTests.isReturnDefaultValues = true       // avoid throwing on unmocked Android calls in pure JVM tests
-    }
 }
 ```
+
+For Robolectric tests that read app resources, set `android.testOptions.unitTests.isIncludeAndroidResources = true`.
 
 ---
 
@@ -91,7 +88,7 @@ AGP 9.0 changes defaults and DSL in ways that touch test wiring:
 | `src/androidTest/` | Device / emulator | Room DB (real SQLite), `WorkManager`, biometric, camera, notifications, IME insets, edge-to-edge, cross-app IPC (`UI Automator`) |
 | `src/testFixtures/` | Both | Shared test doubles (fakes, factories) usable from `test` and `androidTest` |
 
-- Do not place Espresso or Compose UI tests in `androidTest/` by default — run them under Robolectric in `test/` for speed unless a real device concern is being validated.
+- Run isolated Compose or Espresso interactions on Robolectric when it models the behavior under test. Choose an emulator or device for system UI, unsupported APIs, or device-specific rendering. [Android testing guidance](https://developer.android.com/training/testing/local-tests/robolectric)
 
 ---
 
@@ -150,7 +147,7 @@ class FeedScreenTest {
 
 Matcher order: semantic first (`onNodeWithText`, `onNodeWithContentDescription`, `hasSetTextAction()`). Fall back to `testTag("…")` only when three or more semantic matchers would be needed.
 
-State restoration is a common regression source. Wrap the composable in a `StateRestorationTester(compose)` and call `emulateSavedInstanceStateRestore()` in tests for screens with saved state.
+For a user-visible value that must survive recreation, test the component that owns it. See [Compose state restoration](references/compose-ui-testing.md#state-restoration) for the scope of `StateRestorationTester`.
 
 Simulate window sizes and font scale without devices via `DeviceConfigurationOverride` (Compose 1.8+): wrap the content under test with the overridden `WindowWindowSizeClass`/font-scale values instead of firing up tablet emulators.
 
@@ -169,10 +166,7 @@ Only load Espresso when the module still has XML views; do not use it in Compose
 
 ## Screenshot tests
 
-Local (fast) shape:
-
-- **Screen-level**: 9-cell grid — widths `{400, 610, 900}` dp × heights `{400, 500, 1000}` dp. One PNG per cell per screen. Add extra shots for alt themes and font scale `1.5`.
-- **Component-level**: theme × font-scale matrix per public composable.
+Choose a baseline at the level that owns the visual decision. Load [screenshot case selection](references/screenshot-testing.md#matrix-design) for layout breakpoints, shared components and interacting configurations.
 
 Roborazzi example (JVM/Robolectric):
 
@@ -224,7 +218,7 @@ Do not add production seams solely for tests; use DI to inject fakes.
 
 ## End-to-end (release-candidate) tests
 
-- Keep the count small (roughly 5% of total tests). One journey per critical flow.
+- Run a device journey when crossing real app or system boundaries can break a critical user flow. Keep input variants in the lower-level test that already exercises the decision.
 - Use Compose Test / Espresso for in-app; hand off to UI Automator for cross-app (notification panel, share sheet, system settings).
 - Prefer running on a real device profile in CI (Firebase Test Lab, Gradle-managed devices) over headless emulator for these.
 
@@ -232,14 +226,13 @@ Do not add production seams solely for tests; use DI to inject fakes.
 
 ## Quick review checklist
 
-- No `runBlocking`; every coroutine test uses `runTest` with a `MainDispatcherRule`
 - No `Thread.sleep`; every wait uses `advanceTimeBy`, `waitUntil`, `IdlingResource`, or Turbine
 - Espresso tests do not exist in Compose-only modules
 - Compose UI tests use semantic matchers first, `testTag` only when needed
 - Screenshot references are committed; baselines exist for every added test
 - Room instrumented tests use in-memory DB; migrations have explicit tests
 - Hilt tests use `HiltTestApplication` via a custom runner; `@BindValue` swaps are scoped
-- CI runs `-race`-equivalent invariants: `./gradlew test` and `connectedDebugAndroidTest` (or Gradle-managed device tasks) both green
+- Run the module's required CI tasks. Check the affected device configuration when platform behavior is part of the change.
 
 ---
 
