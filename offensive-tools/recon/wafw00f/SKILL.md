@@ -41,7 +41,7 @@ wafw00f -v https://target.com
 [-] No WAF detected by the generic detection
 ```
 
-No detection does not mean no WAF — some WAFs are passive (log-only) or use custom signatures not in wafw00f's database.
+No detection does not mean no WAF — some WAFs are passive (log-only) or use custom signatures not in wafw00f's database. A block can also arrive as HTTP 200: F5 BIG-IP ASM serves a "Request Rejected" page with a support ID, so judge by body, not status.
 
 ## Integration in workflow
 

@@ -68,6 +68,8 @@ Zero direct contact with target infrastructure. All data from public or archived
 - Note explicit out-of-scope assets.
 - Treat the in-scope set as an explicit allowlist and match each target against it before any active request — not once per engagement. Enforce deny-wins: out-of-scope beats in-scope on overlap (a carve-out like `admin.acme.com` stays off even under an in-scope `*.acme.com`), and an empty or unparseable scope denies everything. A deterministic scope check is cheaper than an out-of-scope finding.
 
+- A wildcard such as `*.example.com` does not cover the apex. A redirect from an in-scope host to the apex (or any out-of-scope host) leaves scope: read `Location` and stop. Resolve CNAME targets before probing: SaaS-hosted names (marketing automation, helpdesk, docs platforms, IdP tenants) are vendor systems, and names resolving to RFC1918 addresses must not be requested.
+
 ### 1.2 Domain and subdomain discovery
 
 Use certificate transparency, passive DNS, and search engines — no direct DNS queries to target resolvers yet.

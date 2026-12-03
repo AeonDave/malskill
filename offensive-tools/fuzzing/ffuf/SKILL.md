@@ -138,6 +138,8 @@ ffuf -u https://api.target.com/v1/users -X POST \
 3. Run endpoint discovery first, then parameter/header/body fuzzing on confirmed routes.
 4. Only then enable recursion (`-recursion`) to avoid exploding false positives.
 5. In agent or CI runs, always include `-noninteractive`; if ffuf drops into interactive mode, stop it and rerun with this flag.
+6. Match WAF block pages by body, not status: some WAFs return their "Request Rejected" page with HTTP 200 (F5 ASM), so `-fc` never drops them. Add `-fr 'Request Rejected'` or `-fs <block-page-size>`.
+7. Through an intercepting proxy (`-x http://127.0.0.1:8080`) trust the proxy CA instead of `-k`: ffuf is a Go binary, so `SSL_CERT_FILE=/path/to/proxy-ca.pem ffuf ...` verifies TLS against it.
 
 ### Fast baseline profile
 

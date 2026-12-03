@@ -56,6 +56,8 @@ cat subs.txt | dnsx -a -resp
 | `-wt <n>` | Wildcard threshold (default 5) |
 | `-retry <n>` | Retry failed queries |
 
+`-resp` prints one line per record with a type tag (`host [A] [1.2.3.4]`, `host [CNAME] [target]`). Parse by tag or use `-json`: a parser that keeps the last bracketed value stores the tag `A` as the CNAME.
+
 ## Common Workflows
 
 ```bash
