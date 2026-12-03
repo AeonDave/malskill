@@ -56,7 +56,12 @@ ffuf -u https://target.com/FUZZ -w wordlist.txt -fw 42
 
 # Page says "Resource not found" → filter regex
 ffuf -u https://target.com/FUZZ -w wordlist.txt -fr "Resource not found"
+
+# WAF block page served with HTTP 200 (F5 ASM default): -fc cannot separate it from real 200s
+ffuf -u https://target.com/FUZZ -w wordlist.txt -fr "requested URL was rejected"
 ```
+
+`-fr` is matched against headers plus body. A block page that embeds a request ID can vary in size, so `-fr` is safer than `-fs` for it.
 
 ## Multiple FUZZ Patterns
 
