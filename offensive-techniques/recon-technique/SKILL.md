@@ -67,6 +67,10 @@ Zero direct contact with target infrastructure. All data from public or archived
 - Define target: root domain(s), IP ranges, organization name, known product brands.
 - Note explicit out-of-scope assets.
 - Treat the in-scope set as an explicit allowlist and match each target against it before any active request — not once per engagement. Enforce deny-wins: out-of-scope beats in-scope on overlap (a carve-out like `admin.acme.com` stays off even under an in-scope `*.acme.com`), and an empty or unparseable scope denies everything. A deterministic scope check is cheaper than an out-of-scope finding.
+- Do not assume what a wildcard covers: DNS and TLS wildcards never match the bare apex, but programs differ (Intigriti counts `*.x.com` as covering `x.com` itself and any depth; HackerOne and Bugcrowd documentation is silent). Treat the apex as in scope only if it is listed or the program text says so; otherwise ask.
+- A redirect from an in-scope host to an unlisted host leaves scope: record `Location` and run the scope check on it before any request.
+- SaaS-hosted names (marketing automation, helpdesk, docs platforms, IdP tenants) usually run on the vendor's infrastructure: confirm the program lists the tenant or allows third-party assets before sending anything beyond passive resolution. A dangling-CNAME check needs DNS only.
+- Names that resolve to private, loopback, link-local or CGNAT addresses: send no requests unless the scope lists that network (internal or VPN engagements); report the internal-IP disclosure instead.
 
 ### 1.2 Domain and subdomain discovery
 
