@@ -14,7 +14,7 @@ Claims:
     frontmatter_integrity  (proof)          every SKILL.md passes quick_validate rules
     link_integrity         (proof)          simple relative [label](path.md) links outside fences resolve
     hygiene_markers        (checked)        no placeholder markers / workstation paths
-    routing_wiring         (checked)        every references/*.md is linked from its parent SKILL.md
+    routing_wiring         (checked)        every references/*.md is linked from its parent SKILL.md; every skill scripts/ helper is named by SKILL.md or a reference
     catalog_alignment      (checked)        every category is registered in CATALOG.md; CATALOG links resolve; README commands exist
     content_currency       (evidence)       per-category attestation dates vs renewal cadence (from .assurance/claims.yaml)
 
@@ -261,20 +261,48 @@ def check_hygiene_markers(root: pathlib.Path) -> dict:
             "evidence": [], "exceptions": hits}
 
 
+# Agent-facing helper types. Tests and underscore-prefixed modules are support files, not routed entrypoints.
+_SCRIPT_SUFFIXES = {".py", ".sh", ".ps1", ".bat", ".cmd", ".js", ".mjs", ".ts", ".rb", ".pl"}
+
+
+def _is_routed_script(scripts_dir: pathlib.Path, path: pathlib.Path) -> bool:
+    if not path.is_file() or path.suffix.lower() not in _SCRIPT_SUFFIXES:
+        return False
+    parts = path.relative_to(scripts_dir).parts
+    if any(part in ("tests", "__pycache__") or part.startswith(".") for part in parts[:-1]):
+        return False
+    return not path.name.startswith(("test_", "_"))
+
+
 def check_routing_wiring(root: pathlib.Path) -> dict:
-    """checked — every references/*.md file is mentioned in its parent SKILL.md."""
+    """checked — references are mentioned in the parent SKILL.md; scripts in SKILL.md or a reference."""
     unwired = []
     for skill_dir in _iter_skill_dirs(root):
         skill_md = skill_dir / "SKILL.md"
         refs_dir = skill_dir / "references"
-        if not refs_dir.is_dir():
-            continue
+        scripts_dir = skill_dir / "scripts"
         text = skill_md.read_text(encoding="utf-8", errors="ignore")
-        for ref in sorted(refs_dir.rglob("*.md")):
-            if _skip_path(root, ref):
-                continue
+        refs = []
+        if refs_dir.is_dir():
+            refs = [ref for ref in sorted(refs_dir.rglob("*.md")) if not _skip_path(root, ref)]
+        for ref in refs:
             if ref.relative_to(skill_dir).as_posix() not in text:
                 unwired.append(f"{_rel(root, ref)} not referenced from {_rel(root, skill_md)}")
+        if not scripts_dir.is_dir():
+            continue
+        # A helper may be invoked from the reference that owns its subtask.
+        instructions = (text + "".join(
+            ref.read_text(encoding="utf-8", errors="ignore") for ref in refs
+        )).replace("\\", "/")
+        for script in sorted(scripts_dir.rglob("*")):
+            if _skip_path(root, script) or not _is_routed_script(scripts_dir, script):
+                continue
+            # Boundary: scripts/scan.py must not be satisfied by scripts/scan.pyc or scan.py.bak.
+            path_re = re.escape(script.relative_to(skill_dir).as_posix()) + r"(?![\w.-]*\w)"
+            if not re.search(path_re, instructions):
+                unwired.append(
+                    f"{_rel(root, script)} not referenced from {_rel(root, skill_md)} or its references"
+                )
     status = "checked" if not unwired else "failed"
     return {"claim_id": "routing_wiring", "method": "policy-as-code", "status": status,
             "evidence": [], "exceptions": unwired}

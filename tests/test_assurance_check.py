@@ -88,6 +88,68 @@ class AssuranceCheckTests(unittest.TestCase):
             (skill_dir / "references" / "deep.md").write_text("# Deep\n", encoding="utf-8")
             self.assertEqual(check_routing_wiring(root)["status"], "checked")
 
+    def test_unwired_script_fails_routing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill_dir = _make_skill(root, "cat", "alpha", body="Run the scan helper.\n")
+            (skill_dir / "scripts").mkdir()
+            (skill_dir / "scripts" / "scan.py").write_text("print('scan')\n", encoding="utf-8")
+            result = check_routing_wiring(root)
+            self.assertEqual(result["status"], "failed")
+            self.assertEqual(len(result["exceptions"]), 1)
+            self.assertIn("cat/alpha/scripts/scan.py", result["exceptions"][0])
+
+    def test_script_wired_from_skill_or_reference_passes_routing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill_dir = _make_skill(
+                root, "cat", "alpha",
+                body="Run `scripts/scan.py` for a first pass. Load references/deep.md when triaging.\n",
+            )
+            (skill_dir / "references").mkdir()
+            (skill_dir / "references" / "deep.md").write_text(
+                "Run `bash ../scripts/unpack.sh <sample>` before static analysis.\n", encoding="utf-8"
+            )
+            (skill_dir / "scripts").mkdir()
+            (skill_dir / "scripts" / "scan.py").write_text("print('scan')\n", encoding="utf-8")
+            (skill_dir / "scripts" / "unpack.sh").write_text("echo unpack\n", encoding="utf-8")
+            self.assertEqual(check_routing_wiring(root)["status"], "checked")
+
+    def test_script_support_files_are_not_routed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill_dir = _make_skill(root, "cat", "alpha", body="Run `scripts/scan.py`.\n")
+            scripts = skill_dir / "scripts"
+            (scripts / "tests").mkdir(parents=True)
+            (scripts / "scan.py").write_text("print('scan')\n", encoding="utf-8")
+            (scripts / "test_scan.py").write_text("pass\n", encoding="utf-8")
+            (scripts / "_common.py").write_text("pass\n", encoding="utf-8")
+            (scripts / "tests" / "check_scan.py").write_text("pass\n", encoding="utf-8")
+            (scripts / "rules.yar").write_text("rule r { condition: true }\n", encoding="utf-8")
+            self.assertEqual(check_routing_wiring(root)["status"], "checked")
+
+    def test_script_routing_covers_script_types_and_exact_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Near-miss names and a Windows-style path: only scripts/win.ps1 is really named.
+            skill_dir = _make_skill(
+                root, "cat", "alpha",
+                body="Reads scripts/scan.json and scripts/run.sh.bak; run scripts\\win.ps1.\n",
+            )
+            scripts = skill_dir / "scripts"
+            for folder in ("lib", "__pycache__", ".hidden"):
+                (scripts / folder).mkdir(parents=True)
+            for name in ("scan.js", "run.sh", "win.ps1", "lib/tool.ts",
+                         "__pycache__/cached.py", ".hidden/private.py"):
+                (scripts / name).write_text("x\n", encoding="utf-8")
+            result = check_routing_wiring(root)
+            flagged = sorted(exc.split(" not referenced")[0] for exc in result["exceptions"])
+            self.assertEqual(flagged, [
+                "cat/alpha/scripts/lib/tool.ts",
+                "cat/alpha/scripts/run.sh",
+                "cat/alpha/scripts/scan.js",
+            ])
+
     def test_renewal_trigger_fires_on_changed_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
