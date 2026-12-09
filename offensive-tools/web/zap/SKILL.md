@@ -1,6 +1,6 @@
 ---
 name: zap
-description: "Auth/lab ref: OWASP ZAP: free open-source web application scanner and intercepting proxy."
+description: "OWASP ZAP: free open-source web application scanner and intercepting proxy."
 license: Apache-2.0
 compatibility: "Linux / macOS / Windows; Java 17+ (required since 2.16)."
 metadata:

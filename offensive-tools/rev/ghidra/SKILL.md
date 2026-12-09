@@ -1,6 +1,6 @@
 ---
 name: ghidra
-description: "Auth/lab ref: NSA's open-source reverse engineering suite with disassembler, decompiler, P-Code IL, and Ghidra/Python scripting."
+description: "NSA's open-source reverse engineering suite with disassembler, decompiler, P-Code IL, and Ghidra/Python scripting."
 license: MIT
 compatibility: "Ghidra 12.2: 64-bit JDK 25; Linux/macOS/Windows. PyGhidra: CPython 3.9–3.15; debugger support has a narrower range."
 metadata:

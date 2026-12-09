@@ -64,12 +64,10 @@ Load these when the adjacent domain appears:
 - Compiler/bytecode: metadata stripping, optimizer/via-IR bugs, version-specific behavior; EIP-1153 transient storage (`tstore`/`tload`) is per-transaction — fine as a reentrancy lock, unsafe as cross-tx or cross-fork state.
 - ZK/governance: trusted setup equality mistakes, public input mismatch, replayed proofs, missing nullifier tracking.
 
-## Safety controls
+## Broadcast and evidence
 
-- Treat mainnet-like or third-party contracts as read-only; prove exploits on a local fork or testnet.
-- Never send value-bearing transactions without confirming target, chain ID, sender, value, and expected state diff.
 - Prefer local fork reproduction before any broadcast.
-- Stop after the success oracle is proven; do not drain extra funds or continue state manipulation.
+- A broadcast transaction is irreversible: confirm target, chain ID, sender, value, and expected state diff before sending value.
 - Record exact transaction sequence, calldata, storage observations, and validation output.
 
 ## Resources

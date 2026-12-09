@@ -31,8 +31,6 @@ Pinggy quickstarts and docs cover these practical categories:
 
 ## Offensive Lab Patterns
 
-All patterns assume explicit authorization and owned lab infrastructure.
-
 ### 1. Webhook Capture and Replay
 
 1. Run the local app/API.
@@ -45,7 +43,7 @@ All patterns assume explicit authorization and owned lab infrastructure.
 
 1. Start an owned local listener on a chosen port.
 2. Start a TCP tunnel: `ssh -p 443 -R0:localhost:PORT tcp@free.pinggy.io`.
-3. Use the returned host and port as the callback destination in the authorized lab.
+3. Use the returned host and port as the callback destination.
 4. Capture local traffic with tcpdump/Wireshark and keep server-side logs.
 
 Use this for reachability and handler testing; do not use Pinggy as covert persistence.
@@ -74,7 +72,7 @@ Use this for reachability and handler testing; do not use Pinggy as covert persi
 
 - Use TCP tunnels only with throwaway data or test credentials.
 - Add IP allowlists and app/database authentication; do not rely on obscurity of random ports.
-- Pair clients with `psql`, `mysql`, `redis-cli`, `mongosh`, SQL workbenches, or security tools only in owned labs.
+- Pair clients with `psql`, `mysql`, `redis-cli`, `mongosh`, SQL workbenches, or security tools.
 
 ### 7. Kubernetes, Docker, and Reverse Proxy Workflows
 

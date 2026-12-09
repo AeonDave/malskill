@@ -1,6 +1,6 @@
 ---
 name: dex2jar
-description: "Auth/lab ref: Android DEX-to-JAR conversion toolkit for feeding Java bytecode into desktop decompilers and analysis tools."
+description: "Android DEX-to-JAR conversion toolkit for feeding Java bytecode into desktop decompilers and analysis tools."
 compatibility: "Linux, macOS, Windows; Java runtime required; shell and batch launchers included."
 metadata:
   author: AeonDave

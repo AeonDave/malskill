@@ -1,6 +1,6 @@
 ---
 name: bettercap
-description: "Auth/lab ref: Bettercap network lab tooling; Wi-Fi/BLE/HID/Ethernet modules, traffic observation, MITM simulation, auth-exposure checks."
+description: "Bettercap network lab tooling; Wi-Fi/BLE/HID/Ethernet modules, traffic observation, MITM simulation, auth-exposure checks."
 license: GPL-3.0
 compatibility: "Linux/macOS; root/sudo often required for network interfaces."
 metadata:

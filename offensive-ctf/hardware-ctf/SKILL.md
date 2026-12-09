@@ -51,9 +51,9 @@ Load these as needed:
 
 ## Safety controls
 
-- Do not recommend wiring, flashing, or probing real hardware until voltage, ground, pin role, and target ownership are explicit.
+- Do not recommend wiring, flashing, or probing real hardware until voltage, ground, and pin role are explicit.
 - Prefer offline decoding over physical interaction when artifacts are sufficient.
-- Avoid write operations through JTAG/SWD/SPI/flashrom unless an isolated lab target and recovery path are clear.
+- Avoid write operations through JTAG/SWD/SPI/flashrom unless a recovery path is clear.
 - Treat unknown pins as unsafe; identify power, ground, reset, boot, UART, and debug pins before connecting tools.
 - For RF, passive analysis and replay in shielded or simulated environments are safer defaults.
 
@@ -63,7 +63,7 @@ Load these as needed:
 - UART: test baud, parity, stop bits, inversion, and line endings before parsing text.
 - I2C/SPI: identify clock/data/chip-select, address or opcode patterns, and multi-byte endian.
 - CAN: group arbitration IDs, infer periodic frames, counters, checksums, and signal scaling.
-- JTAG/SWD: identify pins non-destructively, confirm chain/device ID, then dump or halt only in lab scope.
+- JTAG/SWD: identify pins non-destructively, confirm chain/device ID, then dump or halt.
 - Firmware: extract filesystem, identify architecture, search strings/configs, then reverse validation paths.
 - RF/SDR: identify sample format, center frequency, symbol rate, modulation, framing, whitening, and checksum.
 - Hybrid RF + web control plane: decode the burst offline first, then use UI state, session fields, or mission text as a control-plane oracle; re-decode each fresh capture instead of assuming a prior instance's exact bytes still apply.

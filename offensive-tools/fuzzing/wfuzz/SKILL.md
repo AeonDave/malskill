@@ -1,6 +1,6 @@
 ---
 name: wfuzz
-description: "Auth/lab ref: Classic web application fuzzer using FUZZ placeholders across URL, headers, forms, auth, and request components."
+description: "Classic web application fuzzer using FUZZ placeholders across URL, headers, forms, auth, and request components."
 license: GPL-2.0
 compatibility: "Python on Linux/Windows/macOS."
 metadata:

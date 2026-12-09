@@ -1,6 +1,6 @@
 ---
 name: jadx
-description: "Auth/lab ref: Android Dex-to-Java decompiler with CLI and GUI support."
+description: "Android Dex-to-Java decompiler with CLI and GUI support."
 license: Apache-2.0
 compatibility: "Linux, macOS, Windows; Java 11+ 64-bit; release zip or package manager install."
 metadata:

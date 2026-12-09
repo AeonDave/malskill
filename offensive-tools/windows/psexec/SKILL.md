@@ -1,6 +1,6 @@
 ---
 name: psexec
-description: "Auth/lab ref: Impacket psexec for remote SYSTEM-level shell execution on Windows hosts via SMB."
+description: "Impacket psexec for remote SYSTEM-level shell execution on Windows hosts via SMB."
 license: Apache-2.0
 compatibility: "Linux, macOS, Windows."
 metadata:

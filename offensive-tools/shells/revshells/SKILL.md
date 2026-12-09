@@ -1,6 +1,6 @@
 ---
 name: revshells
-description: "Auth/lab ref: callback-shell lab one-liner generator (web UI and CLI) supporting 50+ shells."
+description: "Callback-shell lab one-liner generator (web UI and CLI) supporting 50+ shells."
 license: MIT
 compatibility: "Web: revshells.com."
 metadata:

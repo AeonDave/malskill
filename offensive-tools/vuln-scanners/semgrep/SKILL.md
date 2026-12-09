@@ -1,6 +1,6 @@
 ---
 name: semgrep
-description: "Auth/lab ref: fast static analysis tool for finding security vulnerabilities, misconfigurations, and secrets in source code."
+description: "Fast static analysis tool for finding security vulnerabilities, misconfigurations, and secrets in source code."
 license: LGPL-2.1
 compatibility: "Linux / macOS / Windows."
 metadata:

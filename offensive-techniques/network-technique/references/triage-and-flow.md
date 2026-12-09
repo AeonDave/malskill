@@ -8,7 +8,7 @@ Provide a deterministic first-pass process that routes investigations to the rig
 
 - What is the objective? (exposure map, incident reconstruction, interception test, pivoting)
 - What is the evidence source? (live traffic, PCAP, sensor logs, scan output)
-- What is the time window and scope boundary?
+- What is the time window?
 - What is the risk tolerance? (safe discovery vs intrusive testing)
 
 ## 2) First-pass classification

@@ -1,6 +1,6 @@
 ---
 name: wafw00f
-description: "Auth/lab ref: WAF detection tool. Fingerprints Web Application Firewalls by analyzing HTTP responses to crafted requests."
+description: "WAF detection tool. Fingerprints Web Application Firewalls by analyzing HTTP responses to crafted requests."
 license: MIT
 compatibility: "Linux/macOS/Windows; Python 3; targets any HTTP/HTTPS service."
 metadata:

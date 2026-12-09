@@ -1,6 +1,6 @@
 ---
 name: webhook-site
-description: "Auth/lab ref: webhook.site: hosted out-of-band application security testing (OAST) collector - instantly generates a unique HTTPS URL plus DNSHook subdomain that records every HTTP request and DNS query, with a Web UI."
+description: "webhook.site: hosted out-of-band application security testing (OAST) collector - instantly generates a unique HTTPS URL plus DNSHook subdomain that records every HTTP request and DNS query, with a Web UI."
 license: "Web UI free tier; whcli MIT; commercial paid plans"
 compatibility: "Web UI in any browser; HTTP/JSON API with `Api-Key` header for programmatic access."
 metadata:
@@ -12,15 +12,15 @@ metadata:
 
 Hosted OAST collector + request inspector. Visiting [webhook.site](https://webhook.site) mints a unique token of the form `https://webhook.site/<uuid>`; every HTTP request and DNS query (via the matching `*.dnshook.site` subdomain) to that token is recorded with full headers, body, source IP, geolocation, and timing, and surfaced in a Web UI, JSON API, and (with `whcli`) a CLI stream that can forward or execute on each event.
 
-Use it as the public callback endpoint for any blind vulnerability class, OAuth/SAML round-trip inspection, webhook integration debugging, or a temporary HTTPS relay into a local service during authorized engagements.
+Use it as the public callback endpoint for any blind vulnerability class, OAuth/SAML round-trip inspection, webhook integration debugging, or a temporary HTTPS relay into a local service.
 
-## Scope Guard
+## Exposure and trust
 
-- Confirm authorization in writing before pointing any target application, OAuth flow, or callback at webhook.site. Captured requests can contain tokens, cookies, PII, and credentials.
+- Captured requests can contain tokens, cookies, PII, and credentials.
 - Treat the token URL like a secret — anyone who knows it can read every request. Use the "Protect with password" / "Login required" features on paid plans for sensitive captures.
 - For long-running or multi-operator engagements, use a paid token (persistent, higher limits) or self-host the open-source `webhook.site` server on owned infrastructure.
 - Free anonymous tokens expire after 7 days of inactivity and cap at 100 requests / 10 MB body — fine for OAST PoCs, not for sustained collection.
-- Webhook.site is third-party SaaS: the operator (Simon Fredsted / webhook.site GmbH) sees every payload. Do not route customer production traffic, regulated data, or live credentials through it without a contractual agreement.
+- Webhook.site is third-party SaaS: the operator (Simon Fredsted / webhook.site GmbH) sees every payload.
 - For DNS exfil that must not transit a third party, prefer self-hosted `interactsh` or an authoritative server you control.
 
 ## When to Pick webhook.site

@@ -1,6 +1,6 @@
 ---
 name: pinggy
-description: "Auth/lab ref: Pinggy localhost tunneling service for HTTP(S), TCP, UDP, TLS, and TLSTCP tunnels over SSH, Pinggy CLI, Docker, GUI app, Node.js SDK, or Python SDK."
+description: "Pinggy localhost tunneling service for HTTP(S), TCP, UDP, TLS, and TLSTCP tunnels over SSH, Pinggy CLI, Docker, GUI app, Node.js SDK, or Python SDK."
 license: MIT
 compatibility: "some features require Pinggy Pro or Enterprise."
 metadata:
@@ -10,13 +10,11 @@ metadata:
 
 # Pinggy
 
-Public reverse tunnels to localhost using SSH remote forwarding or the Pinggy CLI. Use for authorized dev/test ingress, webhook capture, controlled lab callbacks, and temporary remote access without router port forwarding.
+Public reverse tunnels to localhost using SSH remote forwarding or the Pinggy CLI. Use for dev/test ingress, webhook capture, controlled lab callbacks, and temporary remote access without router port forwarding.
 
-## Scope Guard
+## Exposure and trust
 
-- Confirm the exposed service, audience, time window, and authorization before creating a public URL or port.
 - Default to short-lived tunnels, strong app-layer auth, and IP allowlists for anything sensitive.
-- Do not expose admin consoles, databases, model servers, MCP tools, or shells to the internet without explicit access controls and owner approval.
 - Prefer `tls` for end-to-end encrypted HTTPS services when Pinggy must not inspect HTTP content; HTTP tunnels terminate at Pinggy to provide debugger and header features.
 
 ## Choose the Mode
@@ -153,7 +151,7 @@ Use Pinggy as the public ingress layer; pair it with specialist tools locally.
 | External service validation | Temporary public host/port for owned service | nmap, httpx, nuclei, testssl, browser devtools |
 | Header/auth edge cases | Modify `Host`, XFF, bearer/basic auth, CORS | Burp Repeater, ZAP Manual Request, mitmproxy scripts |
 | IoT and remote admin | TCP tunnel to SSH/dashboard on owned device | ssh, scp, rsync, netdata, Home Assistant |
-| Database or cache demos | TCP tunnel with allowlist to local DB | psql, mysql, redis-cli, mongosh, sqlmap only against owned labs |
+| Database or cache demos | TCP tunnel with allowlist to local DB | psql, mysql, redis-cli, mongosh, sqlmap |
 | UDP service tests | CLI/Docker UDP tunnel | WireGuard lab, game servers, VoIP/game protocol tooling |
 | Reverse proxy routing | Wildcard domain + multi-forwarding | Traefik, nginx, Kubernetes port-forward, Docker Compose |
 

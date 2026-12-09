@@ -1,6 +1,6 @@
 ---
 name: name-that-hash
-description: "Auth/lab ref: hash-identification helper for narrowing candidate algorithms before cracking."
+description: "Hash-identification helper for narrowing candidate algorithms before cracking."
 compatibility: "Linux, macOS, Windows; Python 3."
 metadata:
   author: AeonDave

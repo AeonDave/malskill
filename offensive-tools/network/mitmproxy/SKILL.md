@@ -1,6 +1,6 @@
 ---
 name: mitmproxy
-description: "Auth/lab ref: interactive TLS-capable HTTP/HTTPS proxy for intercepting, inspecting, modifying, and replaying web traffic."
+description: "Interactive TLS-capable HTTP/HTTPS proxy for intercepting, inspecting, modifying, and replaying web traffic."
 license: MIT
 compatibility: "Linux / macOS / Windows; Python 3.12+ for the Python package. Standalone binaries bundle Python."
 metadata:

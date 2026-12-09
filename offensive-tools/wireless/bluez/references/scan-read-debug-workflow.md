@@ -35,7 +35,7 @@ bluetoothctl
 [bluetooth]# connect AA:BB:CC:DD:EE:FF
 ```
 
-Use trust only where persistent access is intended and authorized.
+Use trust only where persistent access is intended.
 
 ## Monitor-First Debugging
 

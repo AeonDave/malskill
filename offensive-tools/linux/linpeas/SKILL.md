@@ -1,6 +1,6 @@
 ---
 name: linpeas
-description: "Auth/lab ref: LinPEAS Linux privilege review; weak permissions, services, env/config exposure, kernel hints, report triage."
+description: "LinPEAS Linux privilege review; weak permissions, services, env/config exposure, kernel hints, report triage."
 license: GPL-3.0
 compatibility: "Linux (any distro); Bash script; no dependencies."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: feroxbuster
-description: "Auth/lab ref: Fast, recursive web content discovery tool written in Rust."
+description: "Fast, recursive web content discovery tool written in Rust."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

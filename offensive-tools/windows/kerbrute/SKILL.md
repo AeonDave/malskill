@@ -1,6 +1,6 @@
 ---
 name: kerbrute
-description: "Auth/lab ref: Kerberos-based user enumeration and password spraying tool for Active Directory."
+description: "Kerberos-based user enumeration and password spraying tool for Active Directory."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

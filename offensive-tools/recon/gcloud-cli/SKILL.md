@@ -1,6 +1,6 @@
 ---
 name: gcloud-cli
-description: "Auth/lab ref: Google Cloud CLI for authenticating, configuring projects, and enumerating GCP resources from the terminal."
+description: "Google Cloud CLI for authenticating, configuring projects, and enumerating GCP resources from the terminal."
 compatibility: "Linux, Windows, macOS; Google Cloud CLI installed."
 metadata:
   author: AeonDave

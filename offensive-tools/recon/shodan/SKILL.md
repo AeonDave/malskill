@@ -1,6 +1,6 @@
 ---
 name: shodan
-description: "Auth/lab ref: Shodan CLI for passive internet-wide host and service discovery."
+description: "Shodan CLI for passive internet-wide host and service discovery."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

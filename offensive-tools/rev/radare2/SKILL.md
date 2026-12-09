@@ -1,6 +1,6 @@
 ---
 name: radare2
-description: "Auth/lab ref: CLI reverse engineering framework with disassembly, decompilation (r2ghidra/r2dec), debugging, ESIL emulation, scripting, and binary patching."
+description: "CLI reverse engineering framework with disassembly, decompilation (r2ghidra/r2dec), debugging, ESIL emulation, scripting, and binary patching."
 license: MIT
 compatibility: "C; Linux/macOS/Windows."
 metadata:

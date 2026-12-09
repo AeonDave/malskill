@@ -1,6 +1,6 @@
 ---
 name: testssl
-description: "Auth/lab ref: testssl.sh: broad TLS/SSL testing script checking protocol support, cipher suites, vulnerabilities (BEAST, POODLE, Heartbleed, ROBOT, DROWN, etc.), and certificate issues."
+description: "testssl.sh: broad TLS/SSL testing script checking protocol support, cipher suites, vulnerabilities (BEAST, POODLE, Heartbleed, ROBOT, DROWN, etc.), and certificate issues."
 license: GPL-2.0
 compatibility: "Linux / macOS / Windows (WSL/Cygwin); Bash 3.2+, OpenSSL or LibreSSL."
 metadata:

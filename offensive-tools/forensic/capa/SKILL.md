@@ -1,6 +1,6 @@
 ---
 name: capa
-description: "Auth/lab ref: capa capability detection; executable/sandbox triage, MITRE/MBC mapping, behavior summary, static review prioritization."
+description: "capa capability detection; executable/sandbox triage, MITRE/MBC mapping, behavior summary, static review prioritization."
 license: Apache-2.0
 compatibility: "Windows/Linux/macOS; standalone binary or Python."
 metadata:

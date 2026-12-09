@@ -1,6 +1,6 @@
 ---
 name: certipy
-description: "Auth/lab ref: Python-based AD Certificate Services testing tool."
+description: "Python-based AD Certificate Services testing tool."
 license: MIT
 compatibility: "Linux/macOS/Windows; Python 3.9+."
 metadata:

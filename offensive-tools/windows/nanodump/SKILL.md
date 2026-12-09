@@ -1,6 +1,6 @@
 ---
 name: nanodump
-description: "Auth/lab ref: NanoDump LSASS acquisition research; handle, fork, minidump, BOF/DLL formats, Windows lab validation and detection evidence."
+description: "NanoDump LSASS acquisition research; handle, fork, minidump, BOF/DLL formats, Windows lab validation and detection evidence."
 license: MIT
 compatibility: "Windows x64; EXE/BOF/DLL formats."
 metadata:

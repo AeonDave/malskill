@@ -16,7 +16,7 @@ Solve industrial-control and OT protocol lab tasks by treating traffic and proce
 
 - PCAPs, logs, register dumps, historian exports, or remote services involving PLC, HMI, RTU, engineering workstation, SCADA, or process-control wording.
 - Protocol cues: Modbus/TCP, DNP3, BACnet, S7comm, EtherNet/IP/CIP, OPC UA, MQTT, Profinet, CAN, CANopen, serial fieldbus, coils, holding registers, function codes, setpoints, or actuator state.
-- Tasks requiring traffic baselining, protocol-state reconstruction, register decoding, anomaly identification, or cautious interaction with an isolated lab service.
+- Tasks requiring traffic baselining, protocol-state reconstruction, register decoding, anomaly identification, or cautious interaction with the service.
 
 ## Operating model
 
@@ -48,17 +48,15 @@ Use tool families based on the evidence, not habit:
 - `mosquitto_pub`/`mosquitto_sub`, [`mqtt-pwn`](../../offensive-tools/network/mqtt-pwn/SKILL.md), [`mosquitto-clients`](../../offensive-tools/network/mosquitto-clients/SKILL.md), `MQTT Explorer`/`MQTTX`, Scapy MQTT layer, MQTTSA, and the Wireshark `mqtt` + `sparkplug` dissectors for topic enumeration (`#`, `$SYS/#`), retained-message inspection, Sparkplug B (Eclipse Tahu / `pysparkplug`) decoding, broker fingerprinting (Mosquitto/EMQX/HiveMQ/VerneMQ/NanoMQ) and auth probing. Always pair with the adjacent dashboard port (EMQX 18083, HiveMQ 8080, Node-RED 1880, OpenPLC 8080, Home Assistant 8123) — it is usually the real entry point.
 - `can-utils` (`candump`, `cansniffer`, `cansend`, `cangen`) for CAN bus capture, periodic-frame analysis, and replay against virtual `vcan` interfaces.
 - CyberChef, `jq`, `pandas`, and Python scripts for endian, scaling, timestamp, register-table transformations, and CSV-from-pcap decoding pipelines.
-- `nmap` OT NSE scripts (`modbus-discover`, `s7-info`, `enip-info`, `bacnet-info`, `mqtt-subscribe`, `opcua-info`) against isolated lab targets; passive PCAP analysis is preferred when artifacts are enough.
+- `nmap` OT NSE scripts (`modbus-discover`, `s7-info`, `enip-info`, `bacnet-info`, `mqtt-subscribe`, `opcua-info`) against targets; passive PCAP analysis is preferred when artifacts are enough.
 - `binwalk`, `ghidra`, `radare2`, and `strings` when the task includes PLC firmware, engineering-project exports, or custom protocol binaries.
 - `saleae-logic-2` when a capture includes serial, CAN, or fieldbus waveforms rather than decoded network traffic.
 - Known lab engineering-software (OpenPLC runtime/editor, Codesys, ScadaBR, Node-RED, ConPot honeypot, MiniCPS, ICSsim) often expose web panels and scripting hooks that pair with protocol access; treat them as separate pivot targets when ports such as 1880, 8080, 8443, 11502, or vendor-specific HTTP appear.
 
 ## Safety controls
 
-A CTF objective or maintenance window is not evidence of physical isolation. If a command could reach an actuator and the connection is unknown, use a saved trace or an offline simulator. Restoring a value does not reverse physical movement.
+A CTF objective or maintenance window is not evidence of physical isolation. If a command could reach an actuator and the connection is unknown, use a saved trace or an offline simulator. Restoring a value does not reverse physical movement. Controller reset or stop, firmware upload, and mass register writes halt or alter the running process and are not undone by writing values back.
 
-- Treat real-world ICS/OT writes as unsafe by default. In lab tasks, document why the environment is isolated before any write.
-- Never reset, stop, upload firmware, or mass-write registers unless the target is verified isolated and the objective requires that exact action.
 - Keep a pivot ledger: protocol hypothesis, field evidence, decoded meaning, validation signal, and next safest step.
 - If traffic looks malformed, first test endian, scaling, segmentation, custom function codes, or encapsulation before assuming exploitation.
 - Report uncertainty: process semantics are inferred unless confirmed by labels, HMI screens, historian tags, or repeated cause-effect evidence.

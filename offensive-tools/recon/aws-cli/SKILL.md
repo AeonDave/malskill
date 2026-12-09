@@ -1,6 +1,6 @@
 ---
 name: aws-cli
-description: "Auth/lab ref: AWS CLI v2 for interacting with AWS services from the terminal."
+description: "AWS CLI v2 for interacting with AWS services from the terminal."
 compatibility: "Linux, Windows, macOS; AWS CLI version 2 recommended."
 metadata:
   author: AeonDave

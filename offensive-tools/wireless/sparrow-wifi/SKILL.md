@@ -1,6 +1,6 @@
 ---
 name: sparrow-wifi
-description: "Auth/lab ref: Linux Wi-Fi and Bluetooth analyzer with GPS, remote agent, JSON API, and SDR integrations including HackRF One and Ubertooth."
+description: "Linux Wi-Fi and Bluetooth analyzer with GPS, remote agent, JSON API, and SDR integrations including HackRF One and Ubertooth."
 license: GPL-3.0
 compatibility: "Linux; Python 3.8+; desktop GUI and headless agent modes."
 metadata:

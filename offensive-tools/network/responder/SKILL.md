@@ -1,6 +1,6 @@
 ---
 name: responder
-description: "Auth/lab ref: Responder LLMNR/NBT-NS/mDNS assessment; name-resolution exposure, NTLM relay-risk evidence, lab-safe validation."
+description: "Responder LLMNR/NBT-NS/mDNS assessment; name-resolution exposure, NTLM relay-risk evidence, lab-safe validation."
 license: GPL-3.0
 compatibility: "Linux."
 metadata:

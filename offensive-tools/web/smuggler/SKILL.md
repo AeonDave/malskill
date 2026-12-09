@@ -1,6 +1,6 @@
 ---
 name: smuggler
-description: "Auth/lab ref: HTTP/1.1 request smuggling and desync detection tool testing CL.TE, TE.CL, and TE.TE variants."
+description: "HTTP/1.1 request smuggling and desync detection tool testing CL.TE, TE.CL, and TE.TE variants."
 license: MIT
 compatibility: "Linux / macOS / Windows; Python 3."
 metadata:

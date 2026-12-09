@@ -1,6 +1,6 @@
 ---
 name: impacket
-description: "Auth/lab ref: Python toolkit for SMB/Kerberos/NTLM/LDAP protocol testing in Active Directory."
+description: "Python toolkit for SMB/Kerberos/NTLM/LDAP protocol testing in Active Directory."
 license: Apache-2.0
 compatibility: "Linux/macOS/Windows; Impacket 0.13.1 declares Python 3.9–3.13 classifiers. Match dependencies to the installed release."
 metadata:

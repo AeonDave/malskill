@@ -1,6 +1,6 @@
 ---
 name: subfinder
-description: "Auth/lab ref: Passive subdomain enumeration tool using 40+ OSINT sources."
+description: "Passive subdomain enumeration tool using 40+ OSINT sources."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

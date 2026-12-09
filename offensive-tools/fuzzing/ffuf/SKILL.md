@@ -1,6 +1,6 @@
 ---
 name: ffuf
-description: "Auth/lab ref: High-speed HTTP fuzzing engine for endpoint discovery and input mutation on web/API targets."
+description: "High-speed HTTP fuzzing engine for endpoint discovery and input mutation on web/API targets."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

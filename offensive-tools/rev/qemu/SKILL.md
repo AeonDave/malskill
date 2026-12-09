@@ -1,6 +1,6 @@
 ---
 name: qemu
-description: "Auth/lab ref: QEMU user-mode and full-system emulation for cross-arch binaries, firmware, kernels, disks, serial consoles, networking, and GDB stubs."
+description: "QEMU user-mode and full-system emulation for cross-arch binaries, firmware, kernels, disks, serial consoles, networking, and GDB stubs."
 license: MIT
 compatibility: "Linux/macOS/Windows hosts with QEMU; target support depends on installed qemu-user and qemu-system binaries."
 metadata:

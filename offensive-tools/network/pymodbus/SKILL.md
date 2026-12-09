@@ -1,6 +1,6 @@
 ---
 name: pymodbus
-description: "Auth/lab ref: Python library for Modbus TCP and serial communication."
+description: "Python library for Modbus TCP and serial communication."
 compatibility: "Linux, Windows, macOS; Python supported by the installed PyModbus release. Examples use the PyModbus 3.10+ device_id API."
 metadata:
   author: AeonDave
@@ -16,7 +16,7 @@ Programmatic Modbus access for the moments when register poking stops being a on
 Use PyModbus when you need to:
 
 - read coils, discrete inputs, input registers, or holding registers
-- write single or multiple coils/registers in an authorized lab
+- write single or multiple coils/registers
 - script repeatable ICS/OT probes against Modbus TCP or RTU endpoints
 
 ## Quick Start
@@ -57,13 +57,13 @@ client.write_coil(address=5, value=True, device_id=1)
 ## Practical Notes
 
 - Confirm unit/slave ID, register base, and endianness assumptions before concluding a read is wrong.
-- Read operations are the right first move; write operations should be deliberate and explicitly authorized.
+- Read operations are the right first move; write operations should be deliberate.
 - Pair with packet captures or device manuals when register meaning is unclear.
 
 ## Caveats
 
 - Modbus address numbering in documentation may not match library expectations exactly.
-- Write calls can affect real processes; stay inside lab scope and use safe targets.
+- Write calls can affect real processes.
 - Timeouts, serial settings, and endian interpretation cause a lot of false negatives.
 
 ## Resources

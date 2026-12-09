@@ -1,6 +1,6 @@
 ---
 name: ropgadget
-description: "Auth/lab ref: gadget discovery utility for ELF, PE, Mach-O, and raw binaries."
+description: "Gadget discovery utility for ELF, PE, Mach-O, and raw binaries."
 compatibility: "Linux, macOS, Windows; Python 3."
 metadata:
   author: AeonDave

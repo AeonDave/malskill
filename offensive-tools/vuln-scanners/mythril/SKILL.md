@@ -1,6 +1,6 @@
 ---
 name: mythril
-description: "Auth/lab ref: symbolic-execution-based security analyzer for Solidity and EVM bytecode."
+description: "Symbolic-execution-based security analyzer for Solidity and EVM bytecode."
 license: MIT
 compatibility: "Linux, macOS, WSL."
 metadata:

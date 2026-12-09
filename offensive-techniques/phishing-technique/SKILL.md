@@ -11,11 +11,10 @@ metadata:
 
 # Phishing Technique
 
-Goal: design, configure, and operate phishing infrastructure that models real adversary tradecraft within the engagement's rules of engagement.
+Goal: design, configure, and operate phishing infrastructure that models real adversary tradecraft.
 
 ## When this technique applies
 
-- Engagement scope includes phishing or social engineering.
 - Need to set up GoPhish, Evilginx (v3.x), Muraena, or Modlishka.
 - Need domain reconnaissance for lookalike domains.
 - Need to configure email authentication for deliverability.
@@ -30,14 +29,9 @@ Goal: design, configure, and operate phishing infrastructure that models real ad
 ## Engagement inputs
 
 Inputs that shape the infrastructure configuration:
-1. Engagement ID and ROE.
-2. Target scope (domains, IP ranges, user populations).
-3. Techniques in scope (credential harvesting? MFA relay? session token capture?).
-4. Infrastructure ownership (domains registered by/for client?).
-5. Blue team notification status (blind or announced?).
-6. Data handling (retention and destruction policy for captured credentials).
-
-If any are missing, produce configuration as lab reference only.
+1. Infrastructure ownership (domains registered by/for client?).
+2. Blue team notification status (blind or announced?).
+3. Data handling (retention and destruction policy for captured credentials).
 
 ## Initial triage
 
@@ -45,7 +39,7 @@ Before building infrastructure, classify the engagement objective and the minimu
 
 - **Starting state**: is the goal credential capture, MFA/session interception, awareness measurement, or delivery of a broader social-engineering scenario?
 - **First questions**: what techniques are in scope, what population is in scope, what level of realism is required, and what evidence is needed for success?
-- **Immediate actions**: validate ROE, choose campaign type, decide whether lookalike domains, mail delivery, or AitM infrastructure are actually required, then build only that slice.
+- **Immediate actions**: choose campaign type, decide whether lookalike domains, mail delivery, or AitM infrastructure are actually required, then build only that slice.
 - **Tool-family direction**: use reconnaissance and deliverability support first (`dnstwist`, mail-auth workflows), `gophish` for managed campaigns, and `evilginx` (v3.x) or `muraena` only when session interception is in scope. Real-world PhaaS kits (Tycoon2FA, Mamba2FA, Sneaky2FA, EvilProxy) inform threat modelling; they are threat-model only, not offensive tooling.
 - **Escalation rule**: start with the least invasive infrastructure that can answer the assessment question.
 

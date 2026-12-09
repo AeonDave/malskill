@@ -1,6 +1,6 @@
 ---
 name: steghide
-description: "Auth/lab ref: steghide JPEG/BMP/WAV/AU hidden-data workflows; embed/extract tests, passphrase handling, challenge evidence."
+description: "steghide JPEG/BMP/WAV/AU hidden-data workflows; embed/extract tests, passphrase handling, challenge evidence."
 compatibility: "Linux, macOS, WSL; package-manager friendly; classic steghide-supported formats."
 metadata:
   author: AeonDave

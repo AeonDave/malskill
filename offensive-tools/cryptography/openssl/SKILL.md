@@ -1,6 +1,6 @@
 ---
 name: openssl
-description: "Auth/lab ref: OpenSSL CLI for encryption, decryption, digesting, certificate inspection, and key handling."
+description: "OpenSSL CLI for encryption, decryption, digesting, certificate inspection, and key handling."
 compatibility: "Linux, macOS, Windows; OpenSSL CLI installed."
 metadata:
   author: AeonDave

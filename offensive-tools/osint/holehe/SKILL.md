@@ -1,6 +1,6 @@
 ---
 name: holehe
-description: "Auth/lab ref: Check if an email address is registered on 120+ websites using account-recovery probes (not login attempts)."
+description: "Check if an email address is registered on 120+ websites using account-recovery probes (not login attempts)."
 license: MIT
 compatibility: "Python 3; Linux/macOS/Windows."
 metadata:

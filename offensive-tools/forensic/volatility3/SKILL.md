@@ -1,6 +1,6 @@
 ---
 name: volatility3
-description: "Auth/lab ref: Volatility3 memory forensics; process, module, network, registry, file, and suspicious-artifact triage from RAM images."
+description: "Volatility3 memory forensics; process, module, network, registry, file, and suspicious-artifact triage from RAM images."
 license: VSL-1.0
 compatibility: "Python 3.6+; Linux/macOS/Windows."
 metadata:

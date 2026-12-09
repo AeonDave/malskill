@@ -1,6 +1,6 @@
 ---
 name: game-technique
-description: "Auth assessment: game security methodology; client integrity, anti-cheat, protocol replay, save formats, DRM/license checks, memory analysis."
+description: "Game security methodology; client integrity, anti-cheat, protocol replay, save formats, DRM/license checks, memory analysis."
 license: MIT
 compatibility: "Linux/Windows; Cheat Engine (Windows), scanmem (Linux), Python 3, Ghidra/radare2, Wireshark."
 metadata:
@@ -29,8 +29,7 @@ Goal: systematically assess game client security — identifying exploitable wea
 
 ## Operational scope
 
-- Test targets: your own accounts, or isolated test environments provided by the publisher.
-- Cheats in live competitive multiplayer change other players' sessions and trigger anti-cheat enforcement; keep them on the isolated targets above.
+- Cheats in live competitive multiplayer change other players' sessions and trigger anti-cheat enforcement; run them on offline or private instances.
 - Network-side testing (packet manipulation, score spoofing) against production game servers hits live shared infrastructure: accepted packets change production state.
 
 ## Initial triage
@@ -301,9 +300,7 @@ Understanding anti-cheat mechanisms for bypass research or security audits.
 ## Quality gates
 
 - Game binary analysis performed on isolated copy, original preserved.
-- Network testing performed against test server or owned account only.
 - Patch applied to copy, original binary unchanged.
-- All session captures and extracted data handled per engagement confidentiality rules.
 - Anti-cheat research confined to isolated VM — no interaction with live competitive servers.
 
 **Data minimization:** Retain only evidence needed to substantiate findings; redact secrets and personal data from reports. Restrict unaltered originals and preserve them only when necessary for verification or a preservation hold.
@@ -311,7 +308,6 @@ Understanding anti-cheat mechanisms for bypass research or security audits.
 ## Anti-patterns
 
 - Testing memory manipulation against a live game with anti-cheat detection — triggers bans, alerts publisher security team.
-- Distributing working cheats, bypass scripts, or cracked binaries outside the engagement scope.
 - Sharing session captures or anti-cheat analysis with third parties.
 - Assuming a client-side score is also accepted server-side without testing the actual server validation.
 

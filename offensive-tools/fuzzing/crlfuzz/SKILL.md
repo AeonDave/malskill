@@ -1,6 +1,6 @@
 ---
 name: crlfuzz
-description: "Auth/lab ref: Specialized web fuzzing tool for CRLF injection and HTTP response splitting detection."
+description: "Specialized web fuzzing tool for CRLF injection and HTTP response splitting detection."
 license: MIT
 compatibility: "Linux / macOS / Windows."
 metadata:

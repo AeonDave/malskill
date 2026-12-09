@@ -1,6 +1,6 @@
 ---
 name: upx
-description: "Auth/lab ref: executable packer and unpacker for PE, ELF, Mach-O, and several embedded formats."
+description: "Executable packer and unpacker for PE, ELF, Mach-O, and several embedded formats."
 compatibility: "Linux, Windows, macOS; standalone binary; supports many executable formats."
 metadata:
   author: AeonDave

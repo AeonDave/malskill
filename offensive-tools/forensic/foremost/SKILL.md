@@ -1,6 +1,6 @@
 ---
 name: foremost
-description: "Auth/lab ref: file carving from disk images, raw media, and damaged data; headers/footers, recovery workflow, evidence handling."
+description: "File carving from disk images, raw media, and damaged data; headers/footers, recovery workflow, evidence handling."
 compatibility: "Linux, macOS, WSL; CLI-focused; works on raw files and images."
 metadata:
   author: AeonDave

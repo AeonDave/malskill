@@ -1,6 +1,6 @@
 ---
 name: androguard
-description: "Auth/lab ref: Python toolkit for Android APK, DEX, resources, manifest, and certificate analysis."
+description: "Python toolkit for Android APK, DEX, resources, manifest, and certificate analysis."
 license: Apache-2.0
 compatibility: "Linux, macOS, Windows; Python 3."
 metadata:

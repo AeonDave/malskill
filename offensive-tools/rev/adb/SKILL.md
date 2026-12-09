@@ -1,6 +1,6 @@
 ---
 name: adb
-description: "Auth/lab ref: Android Debug Bridge CLI for device discovery, shell access, package management, `pm`/`am`/`dumpsys`/`cmd` service commands, port forwarding, log collection, wireless debugging (`adb pair` + mDNS on Android 11+), storage/keyboard/screen automation, and baseline-profile inspection. Companion tool to `apktool`, `frida`, `jadx`, Macrobenchmark, and mobile-technique triage."
+description: "Android Debug Bridge CLI for device discovery, shell access, package management, `pm`/`am`/`dumpsys`/`cmd` service commands, port forwarding, log collection, wireless debugging (`adb pair` + mDNS on Android 11+), storage/keyboard/screen automation, and baseline-profile inspection. Companion tool to `apktool`, `frida`, `jadx`, Macrobenchmark, and mobile-technique triage."
 compatibility: "Linux, macOS, Windows. Android platform-tools 34.0.0+ (guidance covers up to 35.x). Works with USB devices, emulators, and TCP/Wi-Fi devices (mDNS pair on Android 11+). Some commands require rooted / userdebug devices; `pm`/`am`/`dumpsys`/`cmd` typically work on stock retail devices for the user's own installed apps."
 metadata:
   author: AeonDave

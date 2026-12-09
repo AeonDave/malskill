@@ -1,6 +1,6 @@
 ---
 name: libfuzzer
-description: "Auth/lab ref: In-process, coverage-guided fuzzing engine integrated with Clang/LLVM. For fast unit-level fuzz targets, parser hardening, sanitizer-first bug discovery, and corpus-driven regression loops in C/C++ code."
+description: "In-process, coverage-guided fuzzing engine integrated with Clang/LLVM. For fast unit-level fuzz targets, parser hardening, sanitizer-first bug discovery, and corpus-driven regression loops in C/C++ code."
 license: NCSA
 compatibility: "Clang/LLVM toolchains on Linux/macOS/Windows."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: gobuster
-description: "Auth/lab ref: Directory, DNS subdomain, and vhost brute-forcer written in Go. For enumerate web directories, find hidden paths, brute-force subdomains via DNS, or discover virtual hosts on a web server."
+description: "Directory, DNS subdomain, and vhost brute-forcer written in Go. For enumerate web directories, find hidden paths, brute-force subdomains via DNS, or discover virtual hosts on a web server."
 license: Apache-2.0
 compatibility: "Linux, Windows, macOS."
 metadata:

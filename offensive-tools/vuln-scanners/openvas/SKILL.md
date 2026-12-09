@@ -1,6 +1,6 @@
 ---
 name: openvas
-description: "Auth/lab ref: OpenVAS / Greenbone Community Edition: broad network vulnerability scanner checking 90,000+ NVTs across hosts, services, and web apps."
+description: "OpenVAS / Greenbone Community Edition: broad network vulnerability scanner checking 90,000+ NVTs across hosts, services, and web apps."
 license: GPL-2.0
 compatibility: "Linux (recommended)."
 metadata:

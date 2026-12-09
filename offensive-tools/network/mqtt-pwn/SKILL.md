@@ -1,6 +1,6 @@
 ---
 name: mqtt-pwn
-description: "Auth/lab ref: MQTT-PWN broker assessment; connect, topics/messages, $SYS fingerprinting, weak-auth checks, IoT evidence workflow."
+description: "MQTT-PWN broker assessment; connect, topics/messages, $SYS fingerprinting, weak-auth checks, IoT evidence workflow."
 compatibility: "Python 3.x + PostgreSQL backend."
 metadata:
   author: AeonDave
@@ -160,7 +160,7 @@ Operator subscribes to `output/<uuid>`, victims subscribe to `input/<uuid>`. Imp
 - [mosquitto-clients](../mosquitto-clients/SKILL.md) — verification, TLS handshake details, retained-message cleanup, raw publish/subscribe outside the shell.
 - [ics-ctf](../../../offensive-ctf/ics-ctf/SKILL.md) — when MQTT topics drive PLC/HMI logic or sit on an OT bridge.
 - `nmap -p1883,8883 --script mqtt-subscribe` — initial broker discovery before connecting.
-- `shodan search 'port:1883 mqtt'` — find externally-exposed brokers (authorized scope only).
+- `shodan search 'port:1883 mqtt'` — find externally-exposed brokers.
 
 ## Troubleshooting
 

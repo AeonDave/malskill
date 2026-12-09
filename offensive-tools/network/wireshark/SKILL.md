@@ -1,6 +1,6 @@
 ---
 name: wireshark
-description: "Auth/lab ref: network and wireless protocol analyzer for capturing and inspecting packets."
+description: "Network and wireless protocol analyzer for capturing and inspecting packets."
 license: GPL-2.0
 compatibility: "Linux / macOS / Windows; Official installer at wireshark.org; tshark included."
 metadata:

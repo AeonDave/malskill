@@ -1,6 +1,6 @@
 ---
 name: eyewitness
-description: "Auth/lab ref: Web screenshotting and reporting tool that captures screenshots of web services and generates an HTML report."
+description: "Web screenshotting and reporting tool that captures screenshots of web services and generates an HTML report."
 license: Apache-2.0
 compatibility: "Current upstream source supports Linux, macOS and Windows with Chromium; older releases differ."
 metadata:

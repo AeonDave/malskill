@@ -1,6 +1,6 @@
 ---
 name: hardware-technique
-description: "Auth assessment: hardware/embedded methodology; UART/JTAG/SWD/SPI/I2C, firmware extraction, boot/debug paths, embedded OS evidence."
+description: "Hardware/embedded methodology; UART/JTAG/SWD/SPI/I2C, firmware extraction, boot/debug paths, embedded OS evidence."
 license: MIT
 compatibility: "Linux; hardware tools optional (USB-UART adapter, JTAG probe, ch341a programmer); firmware analysis requires binwalk, strings, ghidra or equivalent."
 metadata:
@@ -261,7 +261,6 @@ Pivot paths:
 - Flash dump: two independent reads match (md5) before any write.
 - JTAG: lab target confirmed; recovery path (JTAG reflash) documented before halting.
 - Network management path attempted before physical access.
-- All extracted credentials and keys handled per engagement rules of engagement.
 
 **Data minimization:** Record presence and impact rather than secret values; store an exact credential or key only when indispensable, with restricted access and a redacted report copy.
 

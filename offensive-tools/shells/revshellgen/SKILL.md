@@ -1,6 +1,6 @@
 ---
 name: revshellgen
-description: "Auth/lab ref: Interactive Python reverse-shell generator with auto listener setup, encoding support, and shell-type selection."
+description: "Interactive Python reverse-shell generator with auto listener setup, encoding support, and shell-type selection."
 license: GPL-3.0
 compatibility: "Python 3.6+; Linux/macOS."
 metadata:

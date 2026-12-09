@@ -1,6 +1,6 @@
 ---
 name: windbg
-description: "Auth/lab ref: Microsoft's debugger for user-mode and kernel-mode Windows debugging, crash dump analysis, driver reversing, and rootkit analysis."
+description: "Microsoft's debugger for user-mode and kernel-mode Windows debugging, crash dump analysis, driver reversing, and rootkit analysis."
 license: MIT
 compatibility: "Windows; Microsoft Store (WinDbg) or Windows SDK; supports x86/x64/ARM64."
 metadata:

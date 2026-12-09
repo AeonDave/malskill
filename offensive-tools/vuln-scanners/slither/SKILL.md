@@ -1,6 +1,6 @@
 ---
 name: slither
-description: "Auth/lab ref: smart contract static analyzer for Solidity and Vyper with detectors, printers, and custom analysis APIs."
+description: "Smart contract static analyzer for Solidity and Vyper with detectors, printers, and custom analysis APIs."
 license: AGPL-3.0
 compatibility: "Linux, macOS, WSL; Python 3.10+; solc or framework compilation required."
 metadata:

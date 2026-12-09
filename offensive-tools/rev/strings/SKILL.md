@@ -1,6 +1,6 @@
 ---
 name: strings
-description: "Auth/lab ref: printable-string extractor for binaries, libraries, firmware blobs, and files of unknown type."
+description: "Printable-string extractor for binaries, libraries, firmware blobs, and files of unknown type."
 compatibility: "Linux, macOS, WSL; GNU binutils or BSD variant available on most systems."
 metadata:
   author: AeonDave

@@ -1,6 +1,6 @@
 ---
 name: jwt-tool
-description: "Auth/lab ref: broad JWT testing and exploitation toolkit."
+description: "Broad JWT testing and exploitation toolkit."
 license: GNU GPL v3
 compatibility: "Linux / macOS / Windows; Python 3."
 metadata:

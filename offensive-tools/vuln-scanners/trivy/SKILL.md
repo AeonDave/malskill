@@ -1,6 +1,6 @@
 ---
 name: trivy
-description: "Auth/lab ref: broad vulnerability scanner for containers, filesystems, repos, IaC, and SBOMs."
+description: "Broad vulnerability scanner for containers, filesystems, repos, IaC, and SBOMs."
 license: Apache-2.0
 compatibility: "Linux / macOS / Windows."
 metadata:

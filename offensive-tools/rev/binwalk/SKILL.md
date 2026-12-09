@@ -1,6 +1,6 @@
 ---
 name: binwalk
-description: "Auth/lab ref: Firmware analysis and extraction (binwalk v3, Rust) — identify and extract embedded file systems, compressed archives, executable code, and crypto keys from binary blobs."
+description: "Firmware analysis and extraction (binwalk v3, Rust) — identify and extract embedded file systems, compressed archives, executable code, and crypto keys from binary blobs."
 license: MIT
 compatibility: "Binwalk v3.1.0 (Rust); CLI flags differ between releases and development builds."
 metadata:

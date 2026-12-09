@@ -1,6 +1,6 @@
 ---
 name: tcpdump
-description: "Auth/lab ref: CLI packet capture and BPF filter tool."
+description: "CLI packet capture and BPF filter tool."
 license: BSD-3-Clause
 compatibility: "Linux/macOS/*BSD/Windows (Npcap); tcpdump.org."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: httpx
-description: "Auth/lab ref: Fast HTTP probing tool for bulk URL processing, status codes, title extraction, tech detection, and web fingerprinting."
+description: "Fast HTTP probing tool for bulk URL processing, status codes, title extraction, tech detection, and web fingerprinting."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

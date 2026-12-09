@@ -1,6 +1,6 @@
 ---
 name: zeek
-description: "Auth/lab ref: Protocol-aware network analysis engine that converts raw PCAP or live traffic into structured logs (conn.log, dns.log, http.log, ssl.log, files.log, etc.)."
+description: "Protocol-aware network analysis engine that converts raw PCAP or live traffic into structured logs (conn.log, dns.log, http.log, ssl.log, files.log, etc.)."
 license: BSD-3-Clause
 compatibility: "Linux/macOS primary; zeek.org."
 metadata:

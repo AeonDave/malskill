@@ -39,10 +39,6 @@ Pick payload family based on what actually exists.
 - Hardened Linux with python present -> python payload then PTY upgrade
 - Mixed environments -> generate multiple payload candidates before execution
 
-## Security / Scope Reminder
-
-Use only with explicit written authorization in controlled assessments.
-
 ## Source Pointers
 
 - RevShellGen upstream README for installation, shell catalog and workflow UX

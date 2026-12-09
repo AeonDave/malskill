@@ -11,7 +11,7 @@ Use the default Streamable HTTP MCP endpoint (`/mcp`) unless the deployment expl
 
 ## Safety and trust
 
-- NeuroMatrix executes uploaded binaries, emulator processes, and trusted script tools. Use it only in an isolated, authorized lab.
+- NeuroMatrix executes uploaded binaries, emulator processes, and trusted script tools on its host; deploy it on a disposable, isolated machine.
 - Keep MCP and artifact HTTP listeners bound to loopback unless they sit behind a trusted authenticated boundary.
 - Windows and macOS runtime assets are proprietary and caller-supplied; do not expect them in a fresh image.
 - Do not treat an emulator startup, profile listing, static classification, or missing-error-free response as proof that a target actually ran.

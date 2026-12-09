@@ -19,4 +19,4 @@ titus report --format json
 titus rules list
 ```
 
-Results are stored in `titus.ds` by default. Review finding provenance and context, including historical or revoked secrets. Local scans use static scoring; `--validate` and `--score-scope` make external API calls and should be used only when explicitly authorized.
+Results are stored in `titus.ds` by default. Review finding provenance and context, including historical or revoked secrets. Local scans use static scoring; `--validate` and `--score-scope` make external API calls.

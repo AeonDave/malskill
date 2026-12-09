@@ -1,6 +1,6 @@
 ---
 name: shellerator
-description: "Auth/lab ref: CLI reverse/bind-shell lab generator supporting 20+ languages with optional encoding."
+description: "CLI reverse/bind-shell lab generator supporting 20+ languages with optional encoding."
 license: MIT
 compatibility: "Python 3; Linux/macOS/Windows."
 metadata:

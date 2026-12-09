@@ -1,6 +1,6 @@
 ---
 name: rsactftool
-description: "Auth/lab ref: RSA testing automation tool for weak public keys. For targeting RSA key recovery or plaintext recovery from public data (n, e, ciphertext, partial leaks)."
+description: "RSA testing automation tool for weak public keys. For targeting RSA key recovery or plaintext recovery from public data (n, e, ciphertext, partial leaks)."
 license: MIT
 compatibility: "Python 3.9+; Linux/macOS/WSL recommended."
 metadata:

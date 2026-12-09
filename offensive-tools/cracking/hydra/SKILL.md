@@ -1,6 +1,6 @@
 ---
 name: hydra
-description: "Auth/lab ref: Online brute-force and password spraying tool supporting 50+ protocols (SSH, HTTP, FTP, SMB, RDP, WinRM, and more)."
+description: "Online brute-force and password spraying tool supporting 50+ protocols (SSH, HTTP, FTP, SMB, RDP, WinRM, and more)."
 license: AGPL-3.0
 compatibility: "Linux, Windows, macOS."
 metadata:

@@ -118,16 +118,6 @@ Sun orientation deserves emphasis: a photo at known local time + visible sun pos
 
 Most platforms ship one defense layer; the technique stack defeats each in isolation.
 
-## Operational scope
-
-This methodology applies to:
-- Red team / social engineering for the target organization's personnel.
-- Defensive research disclosing a platform vulnerability with vendor coordination.
-- Investigative journalism with editorial review.
-- Self-test on accounts you own.
-
-Document scope before collection. Evidence retention follows operational-security-and-evidence.md.
-
 ## Evidence to log
 
 Use only the location precision the finding requires in reports; apply the [case retention and redaction rules](operational-security-and-evidence.md#minimization-redaction-and-retention) to higher-precision originals.

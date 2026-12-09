@@ -155,7 +155,6 @@ Regions: `datadoghq.com`, `datadoghq.eu`, `us3.datadoghq.com`, etc. Detect: low 
 ### 2.11 Hard rules
 - Read-only endpoint only.
 - Tag detectability + `checked_at` UTC.
-- RoE forbids → `validation_skipped_by_policy`, stop, document.
 - Root AWS keys, infra-write GitHub PATs, admin Slack tokens → flag the operator, do not validate: root-key API calls are logged as root usage (CloudTrail, GuardDuty `Policy:IAMUser/RootCredentialUsage`), and a mistyped call with the other two changes the owner's account.
 
 ---

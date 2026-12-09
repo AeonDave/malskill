@@ -1,6 +1,6 @@
 ---
 name: mftecmd
-description: "Auth/lab ref: NTFS metadata triage with MFTECmd for $MFT/$J/$I30/$Boot artifacts."
+description: "NTFS metadata triage with MFTECmd for $MFT/$J/$I30/$Boot artifacts."
 license: Apache-2.0
 compatibility: "Windows primary (.NET); output consumable cross-platform."
 metadata:

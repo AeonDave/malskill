@@ -1,6 +1,6 @@
 ---
 name: x64dbg
-description: "Auth/lab ref: User-mode debugger for Windows x64/x86 with plugin ecosystem for malware analysis, unpacking, API tracing, and anti-anti-debug."
+description: "User-mode debugger for Windows x64/x86 with plugin ecosystem for malware analysis, unpacking, API tracing, and anti-anti-debug."
 license: MIT
 compatibility: "Windows x86/x64; GUI; x64dbg.com."
 metadata:

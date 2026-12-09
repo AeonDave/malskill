@@ -1,6 +1,6 @@
 ---
 name: winpeas
-description: "Auth/lab ref: Windows privilege escalation enumeration tool that identifies misconfigurations, weak permissions, unpatched services, and privilege escalation paths."
+description: "Windows privilege escalation enumeration tool that identifies misconfigurations, weak permissions, unpatched services, and privilege escalation paths."
 license: GPL-3.0
 compatibility: "Windows x86/x64."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: yara
-description: "Auth/lab ref: YARA pattern matching; files, binaries, memory images, strings/regex/byte rules, malware/stego/IOC classification."
+description: "YARA pattern matching; files, binaries, memory images, strings/regex/byte rules, malware/stego/IOC classification."
 license: BSD-3-Clause
 compatibility: "Windows/Linux/macOS CLI + yara-python."
 metadata:

@@ -13,7 +13,7 @@ Resolve the assessment decision with evidence tied to the actual environment. Se
 
 ## Frame the decision and route the work
 
-State the question, known assets/artifacts and versions, existing engagement constraints, and what evidence would change the answer. Use the available authorization; do not insert another approval stop for work already requested. Public-source research does not by itself authorize contact with an assessment target.
+State the question, known assets/artifacts and versions, existing engagement constraints, and what evidence would change the answer.
 
 Label public-source evidence separately from observations of the assessed environment. A published claim about a product does not establish the state of a specific installation.
 

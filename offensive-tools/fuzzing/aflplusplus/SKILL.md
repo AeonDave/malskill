@@ -1,6 +1,6 @@
 ---
 name: aflplusplus
-description: "Auth/lab ref: Coverage-guided fuzzing framework for source and binary targets."
+description: "Coverage-guided fuzzing framework for source and binary targets."
 license: Apache-2.0
 compatibility: "Linux, macOS, Windows (WSL/Cygwin paths vary)."
 metadata:

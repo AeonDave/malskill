@@ -1,6 +1,6 @@
 ---
 name: sherlock
-description: "Auth/lab ref: Hunt username presence across 400+ social networks and output found profile URLs."
+description: "Hunt username presence across 400+ social networks and output found profile URLs."
 license: MIT
 compatibility: "Python 3; Linux/macOS/Windows."
 metadata:

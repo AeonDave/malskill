@@ -1,6 +1,6 @@
 ---
 name: networkminer
-description: "Auth/lab ref: Network artifact extraction from PCAP files with NetworkMiner."
+description: "Network artifact extraction from PCAP files with NetworkMiner."
 license: Freeware
 compatibility: "Windows/Linux (via Mono in many setups); GUI-first workflow."
 metadata:

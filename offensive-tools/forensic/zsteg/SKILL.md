@@ -1,6 +1,6 @@
 ---
 name: zsteg
-description: "Auth/lab ref: zsteg PNG/BMP steganography; LSB, bit-plane, color-channel, hidden-data extraction after metadata/strings checks."
+description: "zsteg PNG/BMP steganography; LSB, bit-plane, color-channel, hidden-data extraction after metadata/strings checks."
 compatibility: "Linux, macOS, WSL; Ruby gem; strongest on PNG and BMP."
 metadata:
   author: AeonDave

@@ -1,6 +1,6 @@
 ---
 name: grype
-description: "Auth/lab ref: fast vulnerability scanner for container images, filesystems, SBOMs, and directories."
+description: "Fast vulnerability scanner for container images, filesystems, SBOMs, and directories."
 license: Apache-2.0
 compatibility: "Linux / macOS / Windows."
 metadata:

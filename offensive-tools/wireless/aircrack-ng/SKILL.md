@@ -1,6 +1,6 @@
 ---
 name: aircrack-ng
-description: "Auth/lab ref: 802.11 auditing suite for monitor-mode Wi-Fi assessment, including handshake capture, deauthentication-assisted testing, WEP workflows, injection checks, precomputed PMK cracking, and offline traffic."
+description: "802.11 auditing suite for monitor-mode Wi-Fi assessment, including handshake capture, deauthentication-assisted testing, WEP workflows, injection checks, precomputed PMK cracking, and offline traffic."
 license: MIT
 compatibility: "C; Linux."
 metadata:
@@ -28,7 +28,7 @@ airodump-ng wlan0mon
 # 3. Capture target handshake
 airodump-ng -c 6 --bssid AA:BB:CC:DD:EE:FF -w capture wlan0mon
 
-# 4. Deauth client (separate terminal) to force handshake when authorized
+# 4. Deauth client (separate terminal) to force handshake
 aireplay-ng -0 5 -a AA:BB:CC:DD:EE:FF wlan0mon
 
 # 5. Crack WPA handshake

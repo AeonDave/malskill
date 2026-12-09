@@ -1,6 +1,6 @@
 ---
 name: sleuth-kit
-description: "Auth/lab ref: CLI file-system forensics toolkit for analyzing disk images (.dd/.img/.E01/.vmdk)."
+description: "CLI file-system forensics toolkit for analyzing disk images (.dd/.img/.E01/.vmdk)."
 license: IPL-1.0
 compatibility: "Linux/macOS/Windows; sleuthkit.org."
 metadata:

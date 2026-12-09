@@ -46,8 +46,6 @@ aireplay-ng -0 5 -a AA:BB:CC:DD:EE:FF wlan0mon
 aircrack-ng capture-01.cap -w /usr/share/wordlists/rockyou.txt
 ```
 
-Use deauth only when you have explicit authorization and the test objective requires it.
-
 If no clients are visible, a short broadcast deauth can sometimes make associated stations reappear and can also help reveal hidden ESSIDs when a client reconnects.
 
 ## WEP Workflow

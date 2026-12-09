@@ -1,6 +1,6 @@
 ---
 name: ltrace
-description: "Auth/lab ref: Linux library-call tracer for glibc and dynamically linked userspace APIs."
+description: "Linux library-call tracer for glibc and dynamically linked userspace APIs."
 compatibility: "Linux primary; best with dynamically linked binaries."
 metadata:
   author: AeonDave

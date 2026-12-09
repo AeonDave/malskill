@@ -188,7 +188,7 @@ nmap --script bacnet-info -p U:47808 <target>
 # bacnet-stack tools (build from source: github.com/bacnet-stack/bacnet-stack; not packaged in Debian/Kali)
 bacwi -1               # WhoIs — discover all BACnet devices on segment
 bacrp <device_id> analog-value 0 present-value   # read Analog Value object 0 (enum ints also work: 2 0 85; AV/AI/DEV are rejected)
-bacwp <device_id> analog-value 0 PRESENT-VALUE 16 -1 4 75.0   # write REAL 75.0 at priority 16 (isolated lab device)
+bacwp <device_id> analog-value 0 PRESENT-VALUE 16 -1 4 75.0   # write REAL 75.0 at priority 16
 ```
 
 ---

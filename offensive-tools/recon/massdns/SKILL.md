@@ -1,6 +1,6 @@
 ---
 name: massdns
-description: "Auth/lab ref: High-performance DNS resolver for bulk subdomain resolution. For you have a large subdomain list and need to resolve all entries quickly using public resolvers."
+description: "High-performance DNS resolver for bulk subdomain resolution. For you have a large subdomain list and need to resolve all entries quickly using public resolvers."
 license: MIT
 compatibility: "C; Linux/macOS; build from source."
 metadata:
@@ -87,7 +87,7 @@ massdns -r lists/resolvers.txt -t MX domains.txt -o S 2>/dev/null | \
   grep " MX " | sort -u
 ```
 
-`-s` limits concurrent lookups, not requests per second. Choose resolvers and concurrency appropriate for the authorized workload.
+`-s` limits concurrent lookups, not requests per second. Choose resolvers and concurrency appropriate for the workload.
 
 ## Resources
 

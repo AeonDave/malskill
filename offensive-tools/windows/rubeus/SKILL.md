@@ -1,6 +1,6 @@
 ---
 name: rubeus
-description: "Auth/lab ref: Kerberos testing toolkit for TGT/TGS requests, AS-REP roasting, Kerberoasting, pass-the-ticket, overpass-the-hash, and S4U delegation misuse."
+description: "Kerberos testing toolkit for TGT/TGS requests, AS-REP roasting, Kerberoasting, pass-the-ticket, overpass-the-hash, and S4U delegation misuse."
 license: BSD-3-Clause
 compatibility: "Windows only."
 metadata:

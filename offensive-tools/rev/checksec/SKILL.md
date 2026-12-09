@@ -1,6 +1,6 @@
 ---
 name: checksec
-description: "Auth/lab ref: Linux binary and kernel hardening inspection tool for RELRO, canary, NX, PIE, RPATH, RUNPATH, symbols, fortify, and kernel config checks."
+description: "Linux binary and kernel hardening inspection tool for RELRO, canary, NX, PIE, RPATH, RUNPATH, symbols, fortify, and kernel config checks."
 compatibility: "Linux primary; macOS can inspect Linux files with limits; Go-based releases plus historical bash usage."
 metadata:
   author: AeonDave

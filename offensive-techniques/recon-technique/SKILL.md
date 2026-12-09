@@ -1,6 +1,6 @@
 ---
 name: recon-technique
-description: "Auth assessment: recon methodology; passive collection, active probing, DNS/host/service mapping, priority surface, handoff evidence."
+description: "Recon methodology; passive collection, active probing, DNS/host/service mapping, priority surface, handoff evidence."
 license: MIT
 compatibility: "Any OS; external network perimeter, web applications, domain/IP scope."
 metadata:
@@ -33,7 +33,7 @@ Before enumerating, classify the scope and decide whether passive or active coll
 
 - **Starting state**: do you begin with a domain, organization name, IP range, web target, or partial asset list?
 - **First questions**: what assets are in scope, what can be learned passively first, and what entry-point clusters are most likely to justify active probing?
-- **Immediate actions**: define scope boundaries, run passive collection to build an initial asset map, then promote only the most promising clusters into active validation.
+- **Immediate actions**: run passive collection to build an initial asset map, then promote only the most promising clusters into active validation.
 - **Tool-family direction**: use passive discovery and enrichment first (`subfinder`, `amass`, `theharvester`, `asnmap`, `shodan`, `gau`), then active validation and fingerprinting (`dnsx`, `massdns`, `masscan`, `rustscan`, `nmap`, `httpx`, `eyewitness`, `feroxbuster`, `gobuster`, `katana`, `hakrawler`) once a target package exists.
 - **Escalation rule**: start a vulnerability check when the selected surface is identified and the check's prerequisites are known; keep unrelated inventory gaps explicit.
 
@@ -65,8 +65,6 @@ Zero direct contact with target infrastructure. All data from public or archived
 ### 1.1 Scope definition
 
 - Define target: root domain(s), IP ranges, organization name, known product brands.
-- Note explicit out-of-scope assets.
-- Treat the in-scope set as an explicit allowlist and match each target against it before any active request — not once per engagement. Enforce deny-wins: out-of-scope beats in-scope on overlap (a carve-out like `admin.acme.com` stays off even under an in-scope `*.acme.com`), and an empty or unparseable scope denies everything. A deterministic scope check is cheaper than an out-of-scope finding.
 
 ### 1.2 Domain and subdomain discovery
 
@@ -266,7 +264,7 @@ Use [handoff-to-vuln-research.md](references/handoff-to-vuln-research.md) when h
 
 - Passive phase complete before active probing starts.
 - DNS resolution validated — no stale or dead hosts in active target list.
-- Port sweep rate and scope confirmed.
+- Port sweep rate confirmed.
 - HTTP fingerprinting done on all live web hosts before content discovery.
 - Attack plan specifies exact targets with rationale, not vague categories.
 

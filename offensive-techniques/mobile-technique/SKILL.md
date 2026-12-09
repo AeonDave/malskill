@@ -1,6 +1,6 @@
 ---
 name: mobile-technique
-description: "Auth assessment: mobile app security; Android/iOS static, storage, Frida/runtime, traffic, pinning, platform, API and crypto checks."
+description: "Mobile app security; Android/iOS static, storage, Frida/runtime, traffic, pinning, platform, API and crypto checks."
 license: MIT
 compatibility: "Android (APK, AAB), iOS (IPA); physical devices or emulators; Burp Suite / mitmproxy for traffic interception."
 metadata:
@@ -15,7 +15,7 @@ Goal: systematically identify security weaknesses in Android and iOS application
 
 ## When this technique applies
 
-- Mobile application (Android or iOS) in scope for pentest or bug bounty.
+- Mobile application (Android or iOS) for pentest or bug bounty.
 - Need to test authentication, storage, network, or platform-specific controls.
 - Reverse engineering mobile app logic or extracting secrets.
 

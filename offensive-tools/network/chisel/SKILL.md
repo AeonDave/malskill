@@ -1,6 +1,6 @@
 ---
 name: chisel
-description: "Auth/lab ref: HTTP-based TCP/UDP tunneling tool for port forwarding and SOCKS5 proxying through firewalls."
+description: "HTTP-based TCP/UDP tunneling tool for port forwarding and SOCKS5 proxying through firewalls."
 ---
 
 # chisel

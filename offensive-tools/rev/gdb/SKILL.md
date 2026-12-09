@@ -1,6 +1,6 @@
 ---
 name: gdb
-description: "Auth/lab ref: GDB with pwndbg/GEF for dynamic binary analysis, malware debugging, exploitability research, and reverse engineering on Linux/WSL."
+description: "GDB with pwndbg/GEF for dynamic binary analysis, malware debugging, exploitability research, and reverse engineering on Linux/WSL."
 license: MIT
 compatibility: "C; Linux/WSL/macOS."
 metadata:

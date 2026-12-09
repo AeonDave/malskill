@@ -1,6 +1,6 @@
 ---
 name: corsy
-description: "Auth/lab ref: Corsy CORS policy scanner; origin reflection, null origin, wildcard, regex/prefix edge cases, API evidence."
+description: "Corsy CORS policy scanner; origin reflection, null origin, wildcard, regex/prefix edge cases, API evidence."
 license: MIT
 compatibility: "Linux / macOS / Windows; Python 3 + requests."
 metadata:

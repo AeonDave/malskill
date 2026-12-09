@@ -1,6 +1,6 @@
 ---
 name: amass
-description: "Map an authorized external attack surface with OWASP Amass domain enumeration and asset intelligence."
+description: "Map an external attack surface with OWASP Amass domain enumeration and asset intelligence."
 license: Apache-2.0
 compatibility: "Go binary; Linux/macOS/Windows."
 metadata:

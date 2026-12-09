@@ -1,6 +1,6 @@
 # PLC Interaction Recipes
 
-Use this reference when `ics-ctf` is active and the task moves from passive decode to interaction with an isolated lab target. Read-only first; write only with a defined oracle and read-back.
+Use this reference when `ics-ctf` is active and the task moves from passive decode to interaction with the target. Read-only first; write only with a defined oracle and read-back.
 
 ## Safe interaction ladder (recap)
 

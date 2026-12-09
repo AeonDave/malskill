@@ -1,6 +1,6 @@
 ---
 name: ligolo-ng
-description: "Configure Ligolo-ng agent/proxy tunnels, TUN interfaces, and routes for authorized access to a remote network. Use when applications need routed access rather than a SOCKS wrapper."
+description: "Configure Ligolo-ng agent/proxy tunnels, TUN interfaces, and routes for access to a remote network. Use when applications need routed access rather than a SOCKS wrapper."
 license: MIT
 compatibility: "Go binary; agent runs on Windows/Linux/macOS x64/ARM64; proxy (operator side) on Linux/macOS/Windows. Requires TUN interface (/dev/net/tun on Linux, wintun.dll on Windows)."
 metadata:
@@ -35,7 +35,7 @@ tunnel_start --tun ligolo
 ```
 
 ```bash
-# Linux operator: route only the authorized remote subnet
+# Linux operator: route only the remote subnet
 sudo ip route add 10.10.10.0/24 dev ligolo
 curl http://10.10.10.5:8080
 ```
@@ -44,7 +44,7 @@ curl http://10.10.10.5:8080
 
 - **Other operator platforms**: follow the [upstream quickstart](https://docs.ligolo.ng/Quickstart/) for Windows Wintun and macOS interface/routing requirements.
 - **Listener direction**: `listener_add` listens on the agent and forwards to an address reachable from the proxy. It is not a substitute for routing arbitrary remote services through the TUN.
-- `-selfcert` creates a self-signed proxy certificate; the agent must validate its fingerprint. `-ignore-cert` disables verification and is only for isolated lab/debugging use.
+- `-selfcert` creates a self-signed proxy certificate; the agent must validate its fingerprint. `-ignore-cert` disables verification, so the agent accepts any proxy that answers.
 
 ## Gotchas
 

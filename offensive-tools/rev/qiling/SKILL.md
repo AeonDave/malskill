@@ -1,6 +1,6 @@
 ---
 name: qiling
-description: "Auth/lab ref: Qiling OS-layer binary emulation for PE/ELF/Mach-O/UEFI/shellcode with rootfs, syscall/API hooks, filesystem mapping, and runtime patching."
+description: "Qiling OS-layer binary emulation for PE/ELF/Mach-O/UEFI/shellcode with rootfs, syscall/API hooks, filesystem mapping, and runtime patching."
 license: MIT
 compatibility: "Python Qiling framework; targets require matching rootfs/assets supplied by the task or Qiling examples."
 metadata:

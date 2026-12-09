@@ -1,6 +1,6 @@
 ---
 name: netexec
-description: "Use NetExec to assess SMB, WinRM, LDAP, MSSQL, SSH, or RDP services with known credentials in an authorized environment."
+description: "Use NetExec to assess SMB, WinRM, LDAP, MSSQL, SSH, or RDP services with known credentials."
 license: BSD-2-Clause
 compatibility: "Linux; NetExec v1.5.1 (current upstream release checked 2026-11-08)."
 metadata:
@@ -16,13 +16,13 @@ Install and check the version using the [official project instructions](https://
 
 ## Basic use
 
-Select the protocol, then pass only in-scope hosts and credentials supplied for the assessment:
+Select the protocol, then pass the hosts and credentials:
 
 ```bash
 # Check SMB authentication and enumerate accessible shares
 nxc smb <host> -u <user> -p <password> --shares
 
-# Check an authorized WinRM endpoint
+# Check a WinRM endpoint
 nxc winrm <host> -u <user> -p <password>
 ```
 

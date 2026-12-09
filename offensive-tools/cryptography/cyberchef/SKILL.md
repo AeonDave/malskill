@@ -1,8 +1,8 @@
 ---
 name: cyberchef
-description: "Auth/lab ref: Web-based data transformation and crypto analysis workbench. For rapidly decoding layered encodings, transforming binary/text formats, prototyping crypto/decode pipelines, or sharing reproducible recipes."
+description: "Web-based data transformation and crypto analysis workbench. For rapidly decoding layered encodings, transforming binary/text formats, prototyping crypto/decode pipelines, or sharing reproducible recipes."
 license: Apache-2.0
-compatibility: "Authorized/lab use only; see body for platform and setup constraints."
+compatibility: "See body for platform and setup constraints."
 metadata:
   author: AeonDave
   version: "1.0"

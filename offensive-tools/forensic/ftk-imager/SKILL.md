@@ -1,6 +1,6 @@
 ---
 name: ftk-imager
-description: "Auth/lab ref: forensic acquisition and image viewing tool for disk images, logical files, and memory."
+description: "Forensic acquisition and image viewing tool for disk images, logical files, and memory."
 license: Proprietary (free core edition)
 compatibility: "Windows primary GUI; CLI (ftkimager) also available for Linux; exterro.com/ftk-imager."
 metadata:

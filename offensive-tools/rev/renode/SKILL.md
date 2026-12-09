@@ -1,6 +1,6 @@
 ---
 name: renode
-description: "Auth/lab ref: Renode board and SoC simulation for MCU/RTOS firmware, UART/GPIO/peripheral modeling, GDB remote debugging, REPL platforms, and RESC scripts."
+description: "Renode board and SoC simulation for MCU/RTOS firmware, UART/GPIO/peripheral modeling, GDB remote debugging, REPL platforms, and RESC scripts."
 license: MIT
 compatibility: "Renode on Linux/macOS/Windows; target support depends on available platform descriptions and modeled peripherals."
 metadata:

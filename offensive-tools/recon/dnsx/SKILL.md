@@ -1,6 +1,6 @@
 ---
 name: dnsx
-description: "Auth/lab ref: Fast DNS resolution and brute-force tool from ProjectDiscovery."
+description: "Fast DNS resolution and brute-force tool from ProjectDiscovery."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

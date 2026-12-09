@@ -1,6 +1,6 @@
 ---
 name: chainsaw
-description: "Auth/lab ref: Fast DFIR triage for Windows forensic artifacts (EVTX, MFT, registry, ESE/SRUM) with Sigma and built-in detection logic."
+description: "Fast DFIR triage for Windows forensic artifacts (EVTX, MFT, registry, ESE/SRUM) with Sigma and built-in detection logic."
 license: GPL-3.0
 compatibility: "Windows/Linux/macOS; standalone binary from GitHub releases."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: bore
-description: "Auth/lab ref: ekzhang/bore: minimal Rust-based reverse TCP tunnel exposing a local port through a public relay (default bore.pub) or a self-hosted server, with optional HMAC `--secret` auth."
+description: "ekzhang/bore: minimal Rust-based reverse TCP tunnel exposing a local port through a public relay (default bore.pub) or a self-hosted server, with optional HMAC `--secret` auth."
 license: MIT
 compatibility: "Linux/macOS/Windows."
 metadata:
@@ -14,11 +14,9 @@ Tiny Rust TCP tunneling tool by Eric Zhang (`ekzhang/bore`, ~10k LOC). The clien
 
 Pure TCP only — no HTTP parsing, no TLS termination, no header rewriting, no auth on visitors. Strengths are simplicity, speed, deterministic ports, and a single static binary.
 
-## Scope Guard
+## Exposure and trust
 
-- Confirm the exposed service, audience, time window, and authorization before mapping any local port to a public relay.
 - Treat `bore.pub` as untrusted infrastructure: anyone can connect to the assigned remote port. Always layer app-level auth, short runtime, and IP allowlists at the OS firewall.
-- Do not expose admin interfaces, databases, MCP/AI tools, shells, or unauthenticated dev services to the internet without owner approval.
 - For sensitive engagements, self-host the server on owned infrastructure and enable `--secret` HMAC auth so only the operator's clients can register tunnels.
 - bore does not encrypt application traffic. If confidentiality matters, terminate TLS at the local service or wrap with `stunnel`/`socat openssl`/SSH.
 

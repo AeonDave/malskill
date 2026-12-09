@@ -1,6 +1,6 @@
 ---
 name: reverse-ssh
-description: "Auth/lab ref: Establish reverse SSH tunnels from victim to attacker for interactive shell access behind NAT/firewall."
+description: "Establish reverse SSH tunnels from victim to attacker for interactive shell access behind NAT/firewall."
 license: MIT
 compatibility: "Go binary; Linux/macOS/Windows."
 metadata:

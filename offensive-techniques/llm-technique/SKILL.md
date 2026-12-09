@@ -1,6 +1,6 @@
 ---
 name: llm-technique
-description: "Auth assessment of LLM apps, RAG pipelines and agent/MCP systems: prompt injection, jailbreak taxonomy, indirect channels, tool poisoning, excessive agency, system-prompt leakage, embedding attacks, unbounded consumption. Maps to OWASP LLM Top 10 v2 (2025)."
+description: "Assessment of LLM apps, RAG pipelines and agent/MCP systems: prompt injection, jailbreak taxonomy, indirect channels, tool poisoning, excessive agency, system-prompt leakage, embedding attacks, unbounded consumption. Maps to OWASP LLM Top 10 v2 (2025)."
 license: MIT
 compatibility: "Chat UIs, RAG apps, tool-using agents, MCP hosts/servers, browser/IDE copilots, multi-modal (text/image/audio) endpoints."
 metadata:

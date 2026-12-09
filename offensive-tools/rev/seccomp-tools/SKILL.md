@@ -1,6 +1,6 @@
 ---
 name: seccomp-tools
-description: "Auth/lab ref: seccomp BPF inspection toolkit for dumping, disassembling, assembling, and emulating Linux syscall filters."
+description: "Seccomp BPF inspection toolkit for dumping, disassembling, assembling, and emulating Linux syscall filters."
 compatibility: "Linux primary; Ruby gem; targets seccomp-bpf workflows."
 metadata:
   author: AeonDave

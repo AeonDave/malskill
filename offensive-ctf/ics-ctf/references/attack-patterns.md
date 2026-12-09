@@ -34,7 +34,7 @@ The engineering workstation is the highest-value box in scope. Once it is reacha
 - Stored credentials in `.ini`, `.xml`, `.config` next to the project, and in vendor credential stores (Studio 5000 communication paths, TIA Portal `Net configuration`).
 - Network configuration files — VLAN, gateway, routing, and remote-IO addressing.
 
-Vendor IDEs let an authenticated user upload modified logic to the PLC over its native protocol. Treat that as a logic-modification primitive only in an isolated lab and only when scope requires it; even then prefer offline diff of the project archive over live download.
+Vendor IDEs let an authenticated user upload modified logic to the PLC over its native protocol. Treat that as a logic-modification primitive; prefer offline diff of the project archive over live download.
 
 ## Project-file triage recipes
 

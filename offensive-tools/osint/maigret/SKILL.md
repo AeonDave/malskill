@@ -1,6 +1,6 @@
 ---
 name: maigret
-description: "Auth/lab ref: Build a dossier on a person from a single username: searches 5,900 sites (default run: top-500 by traffic), extracts profile data (name, bio, location, linked accounts), and generates HTML/PDF/CSV reports."
+description: "Build a dossier on a person from a single username: searches 5,900 sites (default run: top-500 by traffic), extracts profile data (name, bio, location, linked accounts), and generates HTML/PDF/CSV reports."
 license: MIT
 compatibility: "Python 3.8+; Linux/macOS/Windows."
 metadata:

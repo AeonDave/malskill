@@ -1,6 +1,6 @@
 ---
 name: kismet
-description: "Auth/lab ref: Passive wireless sniffer, WIDS, and wardriving platform for Wi-Fi, Bluetooth, Zigbee, and other RF sources."
+description: "Passive wireless sniffer, WIDS, and wardriving platform for Wi-Fi, Bluetooth, Zigbee, and other RF sources."
 license: MIT
 compatibility: "Linux/macOS; requires compatible wireless adapter."
 metadata:

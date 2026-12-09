@@ -1,6 +1,6 @@
 ---
 name: hashcat
-description: "Auth/lab ref: GPU-accelerated offline password recovery for hashes, network captures, and encrypted-volume headers. Use for dictionary, rule, mask, hybrid, and TrueCrypt/VeraCrypt header campaigns."
+description: "GPU-accelerated offline password recovery for hashes, network captures, and encrypted-volume headers. Use for dictionary, rule, mask, hybrid, and TrueCrypt/VeraCrypt header campaigns."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

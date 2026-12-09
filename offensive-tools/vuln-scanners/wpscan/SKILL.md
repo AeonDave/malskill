@@ -1,6 +1,6 @@
 ---
 name: wpscan
-description: "Auth/lab ref: WordPress vulnerability and enumeration scanner."
+description: "WordPress vulnerability and enumeration scanner."
 license: WPScan License (free non-commercial)
 compatibility: "WPScan 4.2.0 requires Ruby 3.3+ and native gem dependencies; use a supported package or container for the host OS."
 metadata:

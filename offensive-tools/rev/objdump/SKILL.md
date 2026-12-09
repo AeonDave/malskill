@@ -1,6 +1,6 @@
 ---
 name: objdump
-description: "Auth/lab ref: binutils inspection and disassembly tool for ELF and many other object formats."
+description: "Binutils inspection and disassembly tool for ELF and many other object formats."
 compatibility: "Linux, macOS, WSL; part of GNU binutils; strongest on ELF workflows."
 metadata:
   author: AeonDave

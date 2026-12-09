@@ -1,6 +1,6 @@
 ---
 name: john
-description: "Auth/lab ref: CPU-based password cracker supporting hundreds of hash formats with wordlist, rules, and incremental modes."
+description: "CPU-based password cracker supporting hundreds of hash formats with wordlist, rules, and incremental modes."
 license: MIT
 compatibility: "Linux/macOS/Windows."
 metadata:

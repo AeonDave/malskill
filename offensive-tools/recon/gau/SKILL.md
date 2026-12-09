@@ -1,6 +1,6 @@
 ---
 name: gau
-description: "Auth/lab ref: Passive URL mining tool that fetches known URLs from Wayback Machine, Common Crawl, URLScan, and OTX."
+description: "Passive URL mining tool that fetches known URLs from Wayback Machine, Common Crawl, URLScan, and OTX."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: tesseract
-description: "Auth/lab ref: Tesseract OCR engine for extracting text from images and scanned documents."
+description: "Tesseract OCR engine for extracting text from images and scanned documents."
 compatibility: "Linux, Windows, macOS; language packs installed as needed."
 metadata:
   author: AeonDave

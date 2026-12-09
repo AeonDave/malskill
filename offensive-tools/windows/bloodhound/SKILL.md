@@ -1,6 +1,6 @@
 ---
 name: bloodhound
-description: "Auth/lab ref: Install BloodHound CE, import collector data, and analyze identity relationships and paths."
+description: "Install BloodHound CE, import collector data, and analyze identity relationships and paths."
 license: GPL-3.0
 compatibility: "BloodHound Community Edition; compatible collectors and a Docker-compatible runtime for the standard installation."
 metadata:

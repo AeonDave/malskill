@@ -1,6 +1,6 @@
 ---
 name: factordb
-description: "Auth/lab ref: public factorization database and simple JSON API for checking whether integers are prime, composite, or already factored."
+description: "Public factorization database and simple JSON API for checking whether integers are prime, composite, or already factored."
 compatibility: "Web service with browser and JSON API access; internet required."
 metadata:
   author: AeonDave

@@ -1,6 +1,6 @@
 ---
 name: liffy
-description: "Auth/lab ref: Liffy LFI/path traversal validation; wrappers, /proc, log artifacts, file-read evidence, WAF-aware replay notes."
+description: "Liffy LFI/path traversal validation; wrappers, /proc, log artifacts, file-read evidence, WAF-aware replay notes."
 license: MIT
 compatibility: "Linux / macOS / Windows; Python 3."
 metadata:

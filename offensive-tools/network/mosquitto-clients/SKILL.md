@@ -1,6 +1,6 @@
 ---
 name: mosquitto-clients
-description: "Auth/lab ref: Mosquitto client tools, primarily `mosquitto_pub` and `mosquitto_sub`, for interacting with MQTT brokers."
+description: "Mosquitto client tools, primarily `mosquitto_pub` and `mosquitto_sub`, for interacting with MQTT brokers."
 compatibility: "Linux, Windows, macOS; mosquitto client package installed."
 metadata:
   author: AeonDave
@@ -46,7 +46,7 @@ mosquitto_sub -h broker.local -p 8883 --cafile ca.pem -t '#' -v
 
 ## Practical Notes
 
-- Start with a broad read-only subscription pattern like `#` only in controlled environments.
+- Start with a broad read-only subscription pattern like `#`.
 - Use `-v` so topic names and payloads stay paired in output.
 - Pair with packet capture or device docs when topic semantics are unclear.
 

@@ -1,6 +1,6 @@
 ---
 name: apktool
-description: "Auth/lab ref: decode and rebuild Android APK resources and smali for patching, manifest edits, resource inspection, and repackaging."
+description: "Decode and rebuild Android APK resources and smali for patching, manifest edits, resource inspection, and repackaging."
 license: Apache-2.0
 compatibility: "Linux, macOS, Windows; Java 11+."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: dalfox
-description: "Auth/lab ref: Dalfox XSS scanning, parameter discovery, and DOM analysis."
+description: "Dalfox XSS scanning, parameter discovery, and DOM analysis."
 license: MIT
 compatibility: "Dalfox v3.2.4 (Rust); Linux / macOS / Windows."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: gitleaks
-description: "Auth/lab ref: Gitleaks secret scanning; repo/directory/stdin checks, regex+entropy rules, pre-commit/CI evidence, remediation workflow."
+description: "Gitleaks secret scanning; repo/directory/stdin checks, regex+entropy rules, pre-commit/CI evidence, remediation workflow."
 license: MIT
 compatibility: "Linux / macOS / Windows."
 metadata:

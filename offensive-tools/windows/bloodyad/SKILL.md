@@ -1,6 +1,6 @@
 ---
 name: bloodyad
-description: "Auth/lab ref: Swiss army knife for Active Directory privilege escalation and object manipulation via LDAP/SAMR. Supports PTH, PTT, Cert auth."
+description: "Swiss army knife for Active Directory privilege escalation and object manipulation via LDAP/SAMR. Supports PTH, PTT, Cert auth."
 ---
 
 # bloodyad
@@ -145,5 +145,5 @@ bloodyAD ... set object 'dmsa$' msDS-GroupMSAMembership --raw --b64 -v '<base64_
 6. `badS4U2self ... --dmsa` → extracts the superseded account's NT hash from the dMSA key package.
 
 ## Anti-Patterns
-- Modifying standard Domain Admin passwords or altering live production `Domain Admins` groups is extremely noisy and often forbidden by red-team Rules of Engagement. Prefer Shadow Credentials or RBCD on computer accounts whenever possible.
+- Modifying standard Domain Admin passwords or altering live production `Domain Admins` groups is extremely noisy. Prefer Shadow Credentials or RBCD on computer accounts whenever possible.
 - Do not skip `-u <username>` when using `-k` — without it bloodyAD fails to identify the authenticated principal.

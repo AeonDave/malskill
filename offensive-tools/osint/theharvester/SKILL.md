@@ -19,4 +19,4 @@ uv sync
 uv run theHarvester -d example.com -b crtsh,certspotter -f report
 ```
 
-On the development branch, the output includes JSONL, JSON and XML; source outcomes can be complete, partial or failed. Passive providers receive the domain even when the target is not directly contacted. There, `-b all` selects P0 passive sources, not all active sources. Use `uv run theHarvester -h` and the matching source documentation for options, provider requirements and network behavior; opt into DNS or direct activity only within scope.
+On the development branch, the output includes JSONL, JSON and XML; source outcomes can be complete, partial or failed. Passive providers receive the domain even when the target is not directly contacted; DNS brute force and other active options query the target's name servers or hosts. There, `-b all` selects P0 passive sources, not all active sources. Use `uv run theHarvester -h` and the matching source documentation for options, provider requirements and network behavior.

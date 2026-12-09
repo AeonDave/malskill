@@ -1,6 +1,6 @@
 ---
 name: xsstrike
-description: "Auth/lab ref: XSStrike XSS validation; context analysis, DOM checks, crawler, blind callback workflow, WAF-aware evidence."
+description: "XSStrike XSS validation; context analysis, DOM checks, crawler, blind callback workflow, WAF-aware evidence."
 license: GPL-3.0
 compatibility: "Linux / macOS / Windows; Python 3.6+."
 metadata:

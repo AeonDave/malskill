@@ -1,6 +1,6 @@
 ---
 name: unicorn
-description: "Auth/lab ref: Unicorn Engine CPU-only emulation for shellcode, decryptors, custom VM handlers, instruction tracing, memory hooks, and register-level experiments."
+description: "Unicorn Engine CPU-only emulation for shellcode, decryptors, custom VM handlers, instruction tracing, memory hooks, and register-level experiments."
 license: MIT
 compatibility: "Unicorn Engine bindings; no OS, loader, filesystem, syscall, or peripheral model."
 metadata:

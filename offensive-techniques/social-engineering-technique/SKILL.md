@@ -1,6 +1,6 @@
 ---
 name: social-engineering-technique
-description: "Social-engineering methodology; pretexts, email/voice/physical exercises, target research, metrics, scope controls."
+description: "Social-engineering methodology; pretexts, email/voice/physical exercises, target research, metrics."
 license: MIT
 metadata:
   author: AeonDave
@@ -14,7 +14,6 @@ Goal: assess organizational resilience to human-factor attacks through controlle
 
 ## When this technique applies
 
-- Engagement scope includes phishing, vishing, or physical social engineering.
 - Need to design pretexts or campaign narratives.
 - Need to measure and report on human-factor security metrics.
 
@@ -24,22 +23,13 @@ Goal: assess organizational resilience to human-factor attacks through controlle
 - **OSINT for target research**: `osint-technique`.
 - **Payload delivery**: `offensive-coding/shellcode-dev/`, `offensive-tools/exploits/metasploit/`.
 
-## Engagement inputs
-
-Inputs that shape the campaign:
-1. ROE.
-2. Target scope (which users, departments, locations).
-3. Techniques in scope (email phishing? vishing? physical?).
-4. Data handling policy for any information collected.
-5. Emergency contacts and abort procedures.
-
 ## Initial triage
 
 Before preparing a campaign, classify the human objective and the safest channel for testing it.
 
 - **Starting state**: is the assessment centered on phishing, vishing, physical access, pretext validation, or awareness metrics?
 - **First questions**: what population is in scope, what behaviors are being tested, what realism level is required, and what evidence and safety controls are required?
-- **Immediate actions**: confirm ROE, choose the scenario type, define pretext category and success criteria, then decide whether supporting infrastructure or OSINT depth is needed.
+- **Immediate actions**: choose the scenario type, define pretext category and success criteria, then decide whether supporting infrastructure or OSINT depth is needed.
 - **Tool-family direction**: use `osint-technique` and passive research first for target context, move to `phishing-technique` only when the scenario actually requires email or AitM infrastructure, and keep payload/delivery tools as a later support layer.
 - **Escalation rule**: prefer the narrowest scenario that measures the control you care about; avoid stacking multiple deception channels without justification.
 

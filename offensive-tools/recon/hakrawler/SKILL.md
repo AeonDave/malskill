@@ -1,6 +1,6 @@
 ---
 name: hakrawler
-description: "Auth/lab ref: Fast Go web crawler for discovering URLs, endpoints, and JavaScript files. For crawling web applications to build a URL inventory before fuzzing or during OSINT on web infrastructure."
+description: "Fast Go web crawler for discovering URLs, endpoints, and JavaScript files. For crawling web applications to build a URL inventory before fuzzing or during OSINT on web infrastructure."
 license: MIT
 compatibility: "Go; Linux/macOS/Windows."
 metadata:

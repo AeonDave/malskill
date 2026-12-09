@@ -1,6 +1,6 @@
 ---
 name: commix
-description: "Auth/lab ref: automated OS command injection detection and exploitation tool. For testing web parameters, cookies, or headers for command injection vulnerabilities and escalating to an interactive OS shell."
+description: "Automated OS command injection detection and exploitation tool. For testing web parameters, cookies, or headers for command injection vulnerabilities and escalating to an interactive OS shell."
 license: GPL-3.0
 compatibility: "Linux / macOS / Windows; Python 3; Pre-installed on Kali."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: sstimap
-description: "Auth/lab ref: actively maintained SSTI detection and exploitation tool with interactive and predetermined modes across Jinja2, Twig, Smarty, Freemarker, Velocity, ERB, Pug, Nunjucks, and more."
+description: "Actively maintained SSTI detection and exploitation tool with interactive and predetermined modes across Jinja2, Twig, Smarty, Freemarker, Velocity, ERB, Pug, Nunjucks, and more."
 license: GPL-3.0
 compatibility: "Linux / macOS / Windows; Python 3."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: exiftool
-description: "Auth/lab ref: metadata extraction, copy, conversion, and editing utility for images, video, documents, archives, executables, and many other file types."
+description: "Metadata extraction, copy, conversion, and editing utility for images, video, documents, archives, executables, and many other file types."
 compatibility: "Windows, Linux, macOS; Perl-based tool with packaged binaries; extremely broad file-format support."
 metadata:
   author: AeonDave

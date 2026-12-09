@@ -1,6 +1,6 @@
 ---
 name: arjun
-description: "Auth/lab ref: HTTP parameter discovery fuzzer with a large curated parameter dictionary. For fast testing-surface expansion and easy handoff into ffuf, dalfox, sqlmap, and custom replay pipelines."
+description: "HTTP parameter discovery fuzzer with a large curated parameter dictionary. For fast testing-surface expansion and easy handoff into ffuf, dalfox, sqlmap, and custom replay pipelines."
 license: GNU GPL v3
 compatibility: "Linux / macOS / Windows; Python 3."
 metadata:

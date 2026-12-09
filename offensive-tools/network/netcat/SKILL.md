@@ -1,6 +1,6 @@
 ---
 name: netcat
-description: "Auth/lab ref: Netcat (nc/ncat): TCP/UDP Swiss Army knife for callback-shell lab, bind-shell lab, port checks, banner grabbing, file transfer, port forwarding, and listener setup."
+description: "Netcat (nc/ncat): TCP/UDP Swiss Army knife for callback-shell lab, bind-shell lab, port checks, banner grabbing, file transfer, port forwarding, and listener setup."
 license: GPL-2.0
 compatibility: "Linux, macOS, Windows; Pre-installed on Linux/macOS; Windows: use ncat (from nmap package) or nc64.exe."
 metadata:

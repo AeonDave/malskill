@@ -1,6 +1,6 @@
 ---
 name: nmap
-description: "Auth/lab ref: Network port scanner for host discovery, port scanning, service/version detection, OS fingerprinting, and NSE script execution."
+description: "Network port scanner for host discovery, port scanning, service/version detection, OS fingerprinting, and NSE script execution."
 license: GPL-2.0
 compatibility: "Linux, Windows, macOS; Pre-installed on Kali/Parrot."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: mimipenguin
-description: "Auth/lab ref: Linux secret-exposure audit; process/memory artifact review for authorized recovery and defensive validation."
+description: "Linux secret-exposure audit; process/memory artifact review for recovery and defensive validation."
 license: MIT
 compatibility: "Python 3 / Bash; Linux; requires root."
 metadata:

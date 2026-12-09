@@ -1,6 +1,6 @@
 ---
 name: sharphound
-description: "Auth/lab ref: Collect Active Directory data with SharpHound CE for import into BloodHound CE."
+description: "Collect Active Directory data with SharpHound CE for import into BloodHound CE."
 license: GPL-3.0
 compatibility: "Windows; .NET Framework 4.7.2; use the SharpHound version compatible with the BloodHound CE instance."
 metadata:

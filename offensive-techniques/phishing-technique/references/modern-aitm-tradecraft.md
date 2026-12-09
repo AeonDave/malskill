@@ -58,7 +58,7 @@ Fake OAuth/SSO popup window rendered as HTML/CSS **inside** the phishing page, m
 - Address bar is faked in DOM — real browsers do not repaint it; screenshots look identical, click-behavior differs (cannot drag the fake window off the tab, address bar not editable).
 - Pairs well with reverse-proxy AitM: BitB overlay captures perceived-legit consent, backend proxy relays for MFA.
 
-Delivery: host the HTML lure on the operator domain; mimic only brands in scope, even inside the fake chrome.
+Delivery: host the HTML lure on the operator domain.
 
 ## 5. Teams and Slack lateral phishing
 
@@ -73,8 +73,6 @@ Teams (Microsoft 365):
 Slack:
 - Enterprise Grid + Slack Connect DM allow cross-workspace messaging; abused via typo-squatted workspace names or compromised legit external partners.
 - App install phishing: trick user into installing a hostile Slack app that requests broad scopes; refresh tokens rarely expire.
-
-Pretext hygiene: always align with agreed RoE users; avoid consumer accounts unless explicitly in scope.
 
 ## 6. Quishing (QR phishing)
 
@@ -101,5 +99,5 @@ For simulation: measure paste-execution rate as a distinct metric from click-thr
 
 - Captured tokens: record `appid`, scope, `iss`, `oid`, `tid`, expiry; store encrypted; revoke at engagement close (`Revoke-MgUserSignInSession`, admin consent removal).
 - AitM logs: preserve Evilginx `data.db`, phishlet YAML, redirector HTML, GoPhish campaign export.
-- Domain and TLS: document registrar, WHOIS, ACME account; hand off or sinkhole per RoE.
+- Domain and TLS: document registrar, WHOIS, ACME account.
 - Screenshots of every fake UI element (BitB overlay, ClickFix prompt) for the report.

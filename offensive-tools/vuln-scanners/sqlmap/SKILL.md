@@ -1,6 +1,6 @@
 ---
 name: sqlmap
-description: "Auth/lab ref: automated SQL injection detection and exploitation tool. For testing web applications for SQLi vulnerabilities to enumerate databases, extract data, read/write files, or escalate to OS shell."
+description: "Automated SQL injection detection and exploitation tool. For testing web applications for SQLi vulnerabilities to enumerate databases, extract data, read/write files, or escalate to OS shell."
 license: GPL-2.0
 compatibility: "Linux / macOS / Windows; Python 3.x."
 metadata:

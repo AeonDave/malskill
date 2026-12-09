@@ -1,6 +1,6 @@
 ---
 name: rustscan
-description: "Auth/lab ref: Ultra-fast port scanner that finds open ports in seconds then auto-pipes into nmap for service/version detection."
+description: "Ultra-fast port scanner that finds open ports in seconds then auto-pipes into nmap for service/version detection."
 license: MIT
 compatibility: "Linux/macOS/Windows."
 metadata:

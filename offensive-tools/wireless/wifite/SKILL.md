@@ -1,6 +1,6 @@
 ---
 name: wifite
-description: "Auth/lab ref: Automated Wi-Fi auditing wrapper for WEP/WPA/WPA2/PMKID workflows with minimal operator input."
+description: "Automated Wi-Fi auditing wrapper for WEP/WPA/WPA2/PMKID workflows with minimal operator input."
 license: MIT
 compatibility: "Python 3; Linux."
 metadata:

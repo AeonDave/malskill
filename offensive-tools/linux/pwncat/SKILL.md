@@ -1,6 +1,6 @@
 ---
 name: pwncat
-description: "Auth/lab ref: pwncat-cs Linux session management; listener/connect modes, shell stabilization, module enum, tunnel and cleanup workflow."
+description: "pwncat-cs Linux session management; listener/connect modes, shell stabilization, module enum, tunnel and cleanup workflow."
 license: MIT
 compatibility: "Target: primarily Linux (Windows support exists but this skill is Linux-focused)."
 metadata:

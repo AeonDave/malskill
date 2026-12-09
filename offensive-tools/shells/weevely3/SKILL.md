@@ -1,6 +1,6 @@
 ---
 name: weevely3
-description: "Auth/lab ref: Weevely3 PHP web-shell artifact analysis; file ops, module inventory, pivot-risk review, containment and cleanup notes."
+description: "Weevely3 PHP web-shell artifact analysis; file ops, module inventory, pivot-risk review, containment and cleanup notes."
 license: MIT
 compatibility: "Python 3; Linux/macOS."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: strace
-description: "Auth/lab ref: Linux syscall tracer for observing file, process, network, memory, and signal behavior at runtime."
+description: "Linux syscall tracer for observing file, process, network, memory, and signal behavior at runtime."
 compatibility: "Linux primary; requires ptrace capability; not a native Windows tool."
 metadata:
   author: AeonDave

@@ -1,6 +1,6 @@
 ---
 name: mimikatz
-description: "Auth/lab ref: Mimikatz secret-exposure audit; LSASS, DPAPI, Kerberos tickets/keys, token/ticket artifacts, Windows lab validation."
+description: "Mimikatz secret-exposure audit; LSASS, DPAPI, Kerberos tickets/keys, token/ticket artifacts, Windows lab validation."
 license: CC-BY-4.0
 compatibility: "Windows x86/x64; Requires SeDebugPrivilege (standard as local admin)."
 metadata:

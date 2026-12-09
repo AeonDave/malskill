@@ -1,6 +1,6 @@
 ---
 name: spiderfoot
-description: "Auth/lab ref: Automated OSINT platform with 200+ modules for target profiling: DNS, email, username, IP, ASN, breach data, dark web, social media, threat intel."
+description: "Automated OSINT platform with 200+ modules for target profiling: DNS, email, username, IP, ASN, breach data, dark web, social media, threat intel."
 license: MIT
 compatibility: "Python 3.7+; Linux/macOS/Windows."
 metadata:

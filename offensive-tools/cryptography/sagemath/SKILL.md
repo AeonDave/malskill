@@ -1,6 +1,6 @@
 ---
 name: sagemath
-description: "Auth/lab ref: Computer algebra and number-theory environment for cryptanalysis scripting."
+description: "Computer algebra and number-theory environment for cryptanalysis scripting."
 license: GPL-3.0
 compatibility: "Linux/macOS/WSL recommended."
 metadata:

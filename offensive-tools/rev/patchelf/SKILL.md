@@ -1,6 +1,6 @@
 ---
 name: patchelf
-description: "Auth/lab ref: ELF patching utility for changing interpreters, RPATH/RUNPATH, DT_NEEDED entries, and SONAME fields."
+description: "ELF patching utility for changing interpreters, RPATH/RUNPATH, DT_NEEDED entries, and SONAME fields."
 license: GPL-3.0
 compatibility: "Linux primary; ELF binaries and shared libraries only."
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: binaryninja
-description: "Auth/lab ref: Commercial reverse engineering platform with decompiler, multi-architecture IL system (LLIL/MLIL/HLIL), and Python scripting API."
+description: "Commercial reverse engineering platform with decompiler, multi-architecture IL system (LLIL/MLIL/HLIL), and Python scripting API."
 license: MIT
 compatibility: "Windows/Linux/macOS; x86/x64/ARM/MIPS/PPC/RISC-V; binary.ninja."
 metadata:

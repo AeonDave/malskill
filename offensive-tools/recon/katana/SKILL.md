@@ -1,6 +1,6 @@
 ---
 name: katana
-description: "Auth/lab ref: ProjectDiscovery web crawler for endpoint and JS-endpoint discovery."
+description: "ProjectDiscovery web crawler for endpoint and JS-endpoint discovery."
 license: MIT
 compatibility: "Linux/macOS/Windows; Go binary; Targets: HTTP/HTTPS web applications."
 metadata:
@@ -34,7 +34,7 @@ katana -list urls.txt -jc -o all_endpoints.txt
 ## Crawling scope
 
 ```bash
-# Default scope follows the registrable domain; review it against authorization
+# Default scope follows the registrable domain
 katana -u https://target.com -jc
 
 # Restrict to the input host

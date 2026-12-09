@@ -1,6 +1,6 @@
 ---
 name: radamsa
-description: "Auth/lab ref: General-purpose mutation engine for generating malformed test inputs."
+description: "General-purpose mutation engine for generating malformed test inputs."
 license: MIT
 compatibility: "Cross-platform builds; canonical source is GitLab."
 metadata:

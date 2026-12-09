@@ -1,6 +1,6 @@
 ---
 name: dotdotpwn
-description: "Auth/lab ref: directory traversal fuzzer for HTTP, FTP, and TFTP with built-in encoding variants (null byte, URL, double-URL, unicode)."
+description: "Directory traversal fuzzer for HTTP, FTP, and TFTP with built-in encoding variants (null byte, URL, double-URL, unicode)."
 license: MIT
 compatibility: "Linux / macOS; Perl + modules."
 metadata:

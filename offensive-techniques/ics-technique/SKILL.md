@@ -1,6 +1,6 @@
 ---
 name: ics-technique
-description: "Auth assessment: ICS/OT methodology; passive-first Modbus, DNP3, S7, BACnet, OPC UA, PLC/HMI evidence, safety gates."
+description: "ICS/OT methodology; passive-first Modbus, DNP3, S7, BACnet, OPC UA, PLC/HMI evidence, safety gates."
 license: MIT
 compatibility: "Linux/Windows; Python 3.8+; pymodbus, python-snap7, or equivalent ICS libraries."
 metadata:
@@ -27,7 +27,7 @@ Goal: map the OT attack surface, assess reachable field devices and control syst
 - **Physical hardware access**: UART, JTAG, flash dump on PLCs/RTUs → `hardware-technique`.
 - **RF and wireless sensor networks**: 900 MHz, Zigbee, WirelessHART, ISA100 → `wireless-technique`.
 - **CTF ICS lab tasks**: simulated challenges → `ics-ctf`.
-- **Malware and implant deployment**: coordinate with `post-exploit-technique`; scope explicitly with client.
+- **Malware and implant deployment**: coordinate with `post-exploit-technique`.
 
 ## Safety-first operating model
 
@@ -211,7 +211,7 @@ Classify write-capable paths by process risk before proceeding.
 
 | Target | Action | Risk | Risk controls |
 |--------|--------|------|--------------|
-| Holding register (setpoint) | Write new value | Medium | Lab PLC or explicit approval + rollback ready |
+| Holding register (setpoint) | Write new value | Medium | Rollback ready |
 | Output coil (digital out) | Force ON/OFF | High | Lab target, actuator disconnected |
 | Safety coil / SIS output | Any write | Critical | SIS engineer present and isolation confirmed |
 | S7 DB block | Write tag | Medium-High | Lab or frozen process window |
@@ -240,7 +240,7 @@ echo -n '<hex_payload>' | xxd -r -p | nc <target> 502
 ### S7 CPU stop (isolated controller): verify the configured output reaction
 
 ```python
-c.plc_stop()   # halts execution; only in isolated lab
+c.plc_stop()   # halts execution
 c.plc_hot_start()  # resume
 ```
 

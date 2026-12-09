@@ -1,6 +1,6 @@
 ---
 name: linux-persistence
-description: "Auth/lab ref: Linux durability-risk audit; cron/systemd/SSH/PAM/LD_PRELOAD indicators, validation, cleanup and remediation notes."
+description: "Linux durability-risk audit; cron/systemd/SSH/PAM/LD_PRELOAD indicators, validation, cleanup and remediation notes."
 license: MIT
 compatibility: "Linux; Bash/system-service context; root required for system-wide changes."
 metadata:

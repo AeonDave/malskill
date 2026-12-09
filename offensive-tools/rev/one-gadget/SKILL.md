@@ -1,6 +1,6 @@
 ---
 name: one-gadget
-description: "Auth/lab ref: libc gadget finder for `execve`-style code execution opportunities under known register and stack constraints."
+description: "Libc gadget finder for `execve`-style code execution opportunities under known register and stack constraints."
 compatibility: "Linux and macOS host; Ruby gem; targets glibc-style libc binaries."
 metadata:
   author: AeonDave

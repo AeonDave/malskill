@@ -1,6 +1,6 @@
 ---
 name: evtxecmd
-description: "Auth/lab ref: Windows EVTX parsing and timeline extraction with EvtxECmd."
+description: "Windows EVTX parsing and timeline extraction with EvtxECmd."
 license: Apache-2.0
 compatibility: "Windows primary (.NET); output consumable cross-platform."
 metadata:

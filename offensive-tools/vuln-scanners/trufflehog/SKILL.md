@@ -1,6 +1,6 @@
 ---
 name: trufflehog
-description: "Auth/lab ref: TruffleHog secret scanning; verified secret types, git/cloud/CI sources, validation evidence, remediation workflow."
+description: "TruffleHog secret scanning; verified secret types, git/cloud/CI sources, validation evidence, remediation workflow."
 license: AGPL-3.0
 compatibility: "Linux / macOS / Windows."
 metadata:

@@ -15,7 +15,7 @@ enum4linux-ng rewrites the classic Perl tool in Python and exports findings as J
 ## Common use
 
 ```bash
-# Default enumeration against an authorized host
+# Default enumeration against a host
 enum4linux-ng -A <host>
 
 # Save findings for review or processing

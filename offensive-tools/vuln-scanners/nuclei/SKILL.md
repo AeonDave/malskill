@@ -1,6 +1,6 @@
 ---
 name: nuclei
-description: "Auth/lab ref: Template-based vulnerability and exposure scanner from ProjectDiscovery."
+description: "Template-based vulnerability and exposure scanner from ProjectDiscovery."
 license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:

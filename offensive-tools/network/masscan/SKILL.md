@@ -1,6 +1,6 @@
 ---
 name: masscan
-description: "Auth/lab ref: ultra-fast async TCP SYN port scanner capable of scanning the entire IPv4 internet in minutes."
+description: "Ultra-fast async TCP SYN port scanner capable of scanning the entire IPv4 internet in minutes."
 license: MIT
 compatibility: "Linux / macOS / Windows (WSL); Build from source or package manager."
 metadata:

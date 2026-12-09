@@ -1,6 +1,6 @@
 ---
 name: frida
-description: "Auth/lab ref: Dynamic instrumentation toolkit for hooking functions, tracing APIs, and manipulating running processes across Windows, Linux, macOS, Android, and iOS."
+description: "Dynamic instrumentation toolkit for hooking functions, tracing APIs, and manipulating running processes across Windows, Linux, macOS, Android, and iOS."
 license: MIT
 compatibility: "Python/JS; Windows/Linux/macOS/Android/iOS."
 metadata:

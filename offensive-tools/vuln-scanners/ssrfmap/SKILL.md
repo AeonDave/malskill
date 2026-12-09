@@ -1,6 +1,6 @@
 ---
 name: ssrfmap
-description: "Auth/lab ref: automated SSRF (Server-Side Request Forgery) exploitation tool using Burp-style request files."
+description: "Automated SSRF (Server-Side Request Forgery) exploitation tool using Burp-style request files."
 license: MIT
 compatibility: "Linux / macOS / Windows; Python 3."
 metadata:

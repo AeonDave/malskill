@@ -1,6 +1,6 @@
 ---
 name: asnmap
-description: "Auth/lab ref: ProjectDiscovery tool for mapping IP ranges from ASN data. For passive recon to discover the full IP space owned by a target organization before port sweeping, and to identify cloud vs."
+description: "ProjectDiscovery tool for mapping IP ranges from ASN data. For passive recon to discover the full IP space owned by a target organization before port sweeping, and to identify cloud vs."
 license: MIT
 compatibility: "Linux/macOS/Windows; Go binary; Requires network access for ASN API queries."
 metadata:
@@ -101,7 +101,7 @@ cat target_ips.txt | cdncheck -resp -o cdncheck_results.txt
 
 Cloud-hosted ranges are valid targets, but:
 - Scanning Cloudflare/Akamai origin IPs leaks your source to CDN logs.
-- Scanning shared cloud ranges may hit other tenants — check authorization scope.
+- Scanning shared cloud ranges may hit other tenants.
 
 ## ASN investigation workflow
 

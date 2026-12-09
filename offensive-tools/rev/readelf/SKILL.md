@@ -1,6 +1,6 @@
 ---
 name: readelf
-description: "Auth/lab ref: ELF metadata inspection utility for headers, sections, program headers, symbols, notes, relocations, and dynamic entries."
+description: "ELF metadata inspection utility for headers, sections, program headers, symbols, notes, relocations, and dynamic entries."
 compatibility: "Linux, macOS, WSL; part of GNU binutils; ELF-only by design."
 metadata:
   author: AeonDave

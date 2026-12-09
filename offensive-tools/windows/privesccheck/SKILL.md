@@ -1,6 +1,6 @@
 ---
 name: privesccheck
-description: "Auth/lab ref: PrivescCheck Windows privilege review; services, tasks, registry policy, DLL/COM paths, stored-secret indicators."
+description: "PrivescCheck Windows privilege review; services, tasks, registry policy, DLL/COM paths, stored-secret indicators."
 license: MIT
 compatibility: "Windows; PowerShell 2.0+; No admin required for baseline checks."
 metadata:

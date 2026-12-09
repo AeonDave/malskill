@@ -1,6 +1,6 @@
 ---
 name: autopsy
-description: "Auth/lab ref: GUI digital forensics platform built on The Sleuth Kit. For visually triage a disk image: open image, run ingest modules, search artifacts."
+description: "GUI digital forensics platform built on The Sleuth Kit. For visually triage a disk image: open image, run ingest modules, search artifacts."
 license: Apache-2.0
 compatibility: "Windows (primary GUI); Linux: autopsy-core via apt or build from source; autopsy.com."
 metadata:
