@@ -41,7 +41,7 @@ ffuf -u http://FUZZ.example.com -w subdomains.txt -H "Host: FUZZ.example.com"
 | `-d <data>` | POST data body |
 | `-b <cookies>` | Cookie string |
 | `-r` | Follow redirects |
-| `-k` | Skip TLS verification |
+| `-k` | No-op kept for compatibility: ffuf never verifies server certificates |
 | `-x <proxy>` | Proxy URL |
 | `-o <file>` | Output file |
 | `-of <format>` | Output format: `json`, `html`, `csv`, `md`, `all` |
