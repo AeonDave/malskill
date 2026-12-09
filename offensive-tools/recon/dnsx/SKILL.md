@@ -56,6 +56,8 @@ cat subs.txt | dnsx -a -resp
 | `-wt <n>` | Wildcard threshold (default 5) |
 | `-retry <n>` | Retry failed queries |
 
+`-resp` output is version-dependent. dnsx 1.3.1 prints `host [A] [1.2.3.4]` / `host [CNAME] [target]`, coloured even when piped, with a trailing `[cdn]`/ASN bracket when `-cdn`/`-asn` is set; older docs show untagged `host [value]`. For scripts use `-json` (arrays `a`, `cname`, ...) or `-resp-only` with a single record type, and add `-nc` before parsing text.
+
 ## Common Workflows
 
 ```bash
