@@ -8,7 +8,7 @@ Creates: ./case-name/ with numbered evidence directories and empty
 AGENTS.md + REPORT.md files.
 """
 
-import sys
+import argparse
 from pathlib import Path
 
 DIRS = [
@@ -102,7 +102,9 @@ REPORT_TEMPLATE = """# Malware Analysis Report: {name}
 
 
 def main():
-    name = sys.argv[1] if len(sys.argv) > 1 else "case"
+    parser = argparse.ArgumentParser(description="Create a case directory tree in the current directory")
+    parser.add_argument("name", nargs="?", default="case", help="Case directory name (default: case)")
+    name = parser.parse_args().name
     root = Path(name)
 
     for d in DIRS:

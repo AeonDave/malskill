@@ -2,6 +2,13 @@
 
 Use this reference when `cloud-ctf` is active and the task provides Azure credentials, tenant/subscription context, a managed-identity shell, a storage URL, a SAS token, or a Key Vault clue.
 
+In CTF tasks, prioritize:
+
+- Storage account/container listing, blob versions, soft-deleted blobs, snapshots, and SAS-token scope.
+- Key Vault secret/key/certificate listing and older secret versions.
+- Managed identity tokens from an isolated VM or container shell.
+- Role assignments at subscription, resource group, resource, and data-plane scopes.
+
 ## Identity and subscription context
 
 ```bash

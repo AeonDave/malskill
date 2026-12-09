@@ -188,7 +188,12 @@ def main():
                     if m.strings:
                         print(f"    Hits:     {len(m.strings)}")
                         for s in m.strings[:5]:
-                            offset, identifier, matched_data = s[0], s[1], s[2]
+                            # yara-python >= 4.3 returns StringMatch objects; older releases return tuples.
+                            if hasattr(s, "instances"):
+                                first = s.instances[0]
+                                offset, identifier, matched_data = first.offset, s.identifier, first.matched_data
+                            else:
+                                offset, identifier, matched_data = s[0], s[1], s[2]
                             preview = matched_data[:32]
                             print(f"      0x{offset:08X}  {identifier}  {preview}")
         except yara.Error as e:

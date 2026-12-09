@@ -145,10 +145,12 @@ For "just get through SSL pinning fast":
 
 ```bash
 npm install -g apk-mitm
-apk-mitm target.apk
+apk-mitm target.apk        # produces target-patched.apk
 ```
 
 Automatically strips `network_security_config.xml`, injects a permissive one, patches OkHttp/`TrustManager`. Doesn't cover custom implementations but catches ~80% of cases in ~5 seconds.
+
+Doesn't cover custom pinning implementations — for those, patch smali or hook with Frida.
 
 ## Handoff considerations
 

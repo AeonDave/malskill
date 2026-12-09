@@ -256,3 +256,13 @@ Prioritize by historical LPE/RCE density: `ntoskrnl.exe`, `win32k*.sys`/`win32kf
 - FLAIR tools (`pelf`, `sigmake`) — build FLIRT sigs from static libs (ships with IDA)
 - `expand.exe` + `delta_patch.py` (`msdelta!ApplyDeltaB`) — Windows Update MSU/CAB extraction and delta reconstruction
 - `strings`, `nm` — quick anchoring before formal diff
+
+---
+
+## Patch diffing quick flow
+
+**Goal**: Find what changed between two binary versions (security patch, CVE reconstruction).
+
+- Run `radiff2 -g main old new` or Ghidra Version Tracking to correlate functions.
+- Focus on functions with added `if` / early-return → likely security fix.
+- Verify the bug is reachable before claiming exploitability.

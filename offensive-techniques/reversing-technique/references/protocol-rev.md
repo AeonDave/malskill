@@ -114,3 +114,39 @@ When you must also write or mutate the format (crafted messages, a converter, a 
 - Freezing on the first protobuf typedef from one sample instead of validating it against multiple messages.
 - Reversing the whole binary before enumerating messages and states from the capture.
 - Trusting parser acceptance or round-trip equality alone; check field semantics and account for unmodeled data before relying on crafted output.
+
+---
+
+## Protocol operator flow
+
+**Goal**: Reconstruct proprietary protocol, understand message format.
+
+**Operator flow:**
+```
+1. Capture traffic: Wireshark, tcpdump, or `frida` SSL pinning bypass.
+2. Triage: Identify protocol type (text, binary, encrypted).
+   - Look for magic bytes, length fields, checksums.
+3. Static: Analyze client/server binaries in `ghidra`.
+   - Find send/recv functions → cross-reference to protocol handlers.
+   - Reconstruct structs from serialization code.
+4. Dynamic: Hook send/recv with `frida` → log raw packets.
+   - Correlate with network capture.
+5. Document: Message format, state machine, encryption (if any).
+```
+
+**Key tricks:**
+- Text protocols: look for delimiters (`\n`, `|`, `;`) and command keywords.
+- Binary protocols: look for length fields, magic bytes, checksums (CRC32, Adler32).
+- Encryption: check for TLS, or custom crypto (XOR, AES) in binary.
+- Use `frida` to intercept before encryption/after decryption.
+
+**Tool citations:**
+- `ghidra` — analyze protocol handlers, recover structs.
+- `frida` — hook send/recv, bypass SSL pinning.
+- `wireshark` — (external) packet analysis.
+- `radare2` — headless protocol analysis scripting.
+
+**Common pitfalls:**
+- Assuming protocol is text → it's binary with magic bytes.
+- Ignoring encryption → can't read payload without key.
+- Not correlating static + dynamic → missing protocol state machine.

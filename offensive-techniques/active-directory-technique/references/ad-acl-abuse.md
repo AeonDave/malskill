@@ -54,7 +54,7 @@ Raw LDAP validation fields:
 
 Preferred proof path:
 
-1. Confirm the user is in scope and not a protected production identity; a password reset there locks out its real user and dependent services.
+1. A password reset locks out the account's real user and dependent services.
 2. Use password reset only with a controlled test account or designated target account.
 3. If password reset is too intrusive, prefer shadow credentials where certificate abuse is allowed.
 4. Validate authentication with a minimal action.

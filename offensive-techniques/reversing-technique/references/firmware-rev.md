@@ -120,3 +120,40 @@ Blind emulation first usually turns into yak shaving with serial consoles. Cute 
 - **Treating the UI as separate**: web handlers are often thin wrappers over privileged binaries.
 - **Emulating too early**: missing NVRAM, device nodes, or libs will waste time.
 - **Missing update verification**: vendor trust logic is often a higher-value target than the main UI.
+
+---
+
+## Firmware operator flow
+
+**Goal**: Extract filesystem, analyze embedded binaries, find backdoors.
+
+**Operator flow:**
+```
+1. Triage: Identify firmware type (router, IoT, BIOS, etc.).
+   - Check magic bytes: uImage (0x27051956), vmlinux, squashfs, etc.
+2. Extract: preserve/hash first, identify the outer format, then follow [Preserve, identify, then extract within budgets](#1-preserve-identify-then-extract-within-budgets) for isolated, bounded extraction.
+3. Analyze filesystem:
+   - `squashfs-root/`: config files, web interfaces, binaries.
+   - Search for: hardcoded credentials, backdoor accounts, crypto keys.
+4. Reverse embedded binaries:
+   - Identify arch: MIPS, ARM, AVR (use `radare2` or `ghidra`).
+   - Load in appropriate tool with correct base address.
+5. Emulate (optional): QEMU user-mode for MIPS/ARM binaries.
+```
+
+**Key tricks:**
+- Firmware often has: Telnet backdoors, hardcoded SNMP community strings, private keys.
+- Web interfaces: check for command injection (ping, traceroute), path traversal.
+- Embedded binaries may be stripped → use `radare2` zignatures or `ghidra` function ID.
+- Check `/etc/passwd`, `/etc/shadow`, SSH keys, certificate files.
+
+**Tool citations:**
+- `binwalk` — signature scan, extraction, entropy analysis.
+- `ghidra` — analyze MIPS/ARM binaries, recover structs.
+- `radare2` — headless analysis, scripting for batch processing.
+- `frida` — dynamic analysis if firmware runs on emulated device.
+
+**Common pitfalls:**
+- Wrong architecture → decompilation nonsense.
+- Wrong base address → function calls go to invalid addresses.
+- Ignoring filesystem configs → missing high-value IOCs.

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Windows 10/11 internals. Private structures require evidence for the exact architecture, image, and build. Included survey observations cover x64 only; they do not establish ARM64 or cross-build compatibility."
 metadata:
   author: AeonDave
-  version: "1.3"
+  version: "1.4"
 ---
 
 # windows-internals
@@ -38,18 +38,52 @@ If the question is "what function do I call" — wrong skill. If the question is
 
 Everything below is a pointer into a reference file. Load only what you need.
 
+- Start with the narrowest subsystem reference that matches the current primitive; expand only when the chain crosses subsystems.
+
 | Domain | File | Covers |
 |--------|------|--------|
-| **Process/thread state blocks** | `references/peb-teb.md` | PEB, TEB, LDR data, InMemoryOrderModuleList, ApiSetMap, module walking, hash-based resolution |
+| **Process/thread state blocks** | [references/peb-teb.md](references/peb-teb.md) | PEB, TEB, LDR data, InMemoryOrderModuleList, ApiSetMap, module walking, hash-based resolution |
 | **Build survey evidence** | [references/build-survey.md](references/build-survey.md) | Load when comparing x64 Windows survey logs: per-run observations, provenance, collection status, and bounded diagnostic checks |
-| **PE / COFF and startup** | `references/pe-format.md` | Load for PE parsing or before-user-entry diagnosis: headers, TLS/CRT boundaries, matching source, symbols, and debugger steps |
-| **Syscalls** | `references/syscalls.md` | Syscall ABI (x64/ARM64), SSN resolution strategies, direct/indirect dispatch, gate variants, stub layout |
-| **Exception handling** | `references/exception-unwind.md` | SEH, VEH, UNWIND_INFO, RtlLookupFunctionEntry, RtlVirtualUnwind, KiUserExceptionDispatcher, call-stack spoofing frames |
-| **Memory** | `references/memory-management.md` | Virtual memory (NtAllocate/Protect/Write/Read), sections, VADs, NT heap vs Segment heap, LFH |
-| **Threads / APCs** | `references/threads-apcs.md` | Thread creation, suspension, CONTEXT struct, user/kernel/Special APCs, thread hijacking primitives |
-| **Tokens / privileges** | `references/tokens-privileges.md` | TOKEN struct, privileges, integrity levels, impersonation vs primary, DuplicateTokenEx semantics |
-| **Kernel objects** | `references/kernel-objects.md` | EPROCESS, ETHREAD, KPCR/KPRCB, handle table, object manager namespace, kernel callbacks |
-| **Mitigation surface** | `references/evasion-surface.md` | ETW/ETW-TI, AMSI, CFG/XFG/CET, VBS/HVCI/CG, userland hook detection/unhooking |
+| **PE / COFF and startup** | [references/pe-format.md](references/pe-format.md) | Load for PE parsing or before-user-entry diagnosis: headers, TLS/CRT boundaries, matching source, symbols, and debugger steps |
+| **Syscalls** | [references/syscalls.md](references/syscalls.md) | Syscall ABI (x64/ARM64), SSN resolution strategies, direct/indirect dispatch, gate variants, stub layout |
+| **Exception handling** | [references/exception-unwind.md](references/exception-unwind.md) | SEH, VEH, UNWIND_INFO, RtlLookupFunctionEntry, RtlVirtualUnwind, KiUserExceptionDispatcher, call-stack spoofing frames |
+| **Memory** | [references/memory-management.md](references/memory-management.md) | Virtual memory (NtAllocate/Protect/Write/Read), sections, VADs, NT heap vs Segment heap, LFH |
+| **Threads / APCs** | [references/threads-apcs.md](references/threads-apcs.md) | Thread creation, suspension, CONTEXT struct, user/kernel/Special APCs, thread hijacking primitives |
+| **Tokens / privileges** | [references/tokens-privileges.md](references/tokens-privileges.md) | TOKEN struct, privileges, integrity levels, impersonation vs primary, DuplicateTokenEx semantics |
+| **Kernel objects** | [references/kernel-objects.md](references/kernel-objects.md) | EPROCESS, ETHREAD, KPCR/KPRCB, handle table, object manager namespace, kernel callbacks |
+| **Mitigation surface** | [references/evasion-surface.md](references/evasion-surface.md) | ETW/ETW-TI, AMSI, CFG/XFG/CET, VBS/HVCI/CG, userland hook detection/unhooking |
+
+Lifecycle detail — load when the task depends on it:
+- DLL load order, TLS/CRT/`DllMain` boundaries, `DLL_THREAD_ATTACH` for `LoadLibrary`-loaded DLLs → [references/pe-format.md](references/pe-format.md) §PE entry point, CRT startup, and user functions and §DLL load (`LdrLoadDll`).
+- Thread creation sequence, `LdrInitializeThunk`, `SKIP_LOADER_INIT` vs `SKIP_THREAD_ATTACH` → [references/threads-apcs.md](references/threads-apcs.md) §Creation via NtCreateThreadEx.
+- User-mode exception dispatch sequence and VEH-redirect abuse → [references/exception-unwind.md](references/exception-unwind.md) §Exception dispatch flow (user mode).
+
+### Companion skills
+
+- [`stack-spoofing`](../stack-spoofing-dev/SKILL.md) — Building call-stack spoof trampolines (Draugr / SilentMoonwalk / CHRYSALIS): frame-size math with `SAVE_NONVOL` safety filter, `FF 23` gadget scanner with debug instrumentation, Win11 22H2+ empirical gadget inventory, C/Rust/Go trampoline skeletons.
+- [`indirect-syscall`](../indirect-syscall-dev/SKILL.md) — Building indirect syscall dispatchers: SSN resolution (Hell's / Halo's / Tartarus / RecycledGate / DWhisper), `syscall;ret` gadget discovery with caching, name obfuscation, per-language dispatcher implementations with arg-count variants.
+
+Use those skills when writing code; use this one for the underlying structures and invariants.
+
+---
+
+## Detection surface to reason about
+
+When you apply any technique, the following signals are potentially visible. This is a high-level map; details in `evasion-surface.md`.
+
+| Signal | Who sees it | What triggers it |
+|---|---|---|
+| Userland hooks | EDR in-process agent | Calling `Nt*` via ntdll stub |
+| ETW (userland) | EDR agent or `Microsoft-Windows-*` consumers | `EtwEventWrite` inside ntdll/kernel32 wrappers |
+| ETW-TI (kernel) | PPL service consuming kernel events | Memory writes to remote processes, SUSPEND/RESUME, APC queue, etc. |
+| AMSI | Registered AMSI providers (Defender) | Script content scanned by `AmsiScanBuffer` |
+| Kernel callbacks | EDR driver | Process/thread/image/registry create, handle open |
+| Minifilter | EDR filesystem driver | File open/read/write/create |
+| Handle open audit | Kernel | Any `NtOpen*` on protected process (LSASS, etc.) |
+| CFG violation | Process | Indirect call to non-valid target |
+| Shadow stack mismatch | CET-enabled process | `ret` address mismatches shadow stack top |
+
+**Important reality**: modern advanced EDRs (Defender for Endpoint, Elastic, CrowdStrike recent builds) rely primarily on kernel callbacks and ETW-TI. Userland unhooking by itself does nothing against them. Plan your technique accordingly — see `evasion-surface.md` §EDR Architecture.
 
 ---
 
@@ -167,56 +201,6 @@ Need to invoke an Nt* function without touching ntdll's hooked stub?
 
 ---
 
-## Architectural lifecycles you must understand
-
-### DLL load (`LdrLoadDll`)
-
-For startup analysis, use the documented boundary: an image's TLS callbacks run before that image's PE entry point. With default MSVC DLL startup, the PE entry point is `_DllMainCRTStartup`, which initializes the CRT before calling the user's `DllMain`. Dependencies are initialized before the executable reaches its own PE entry point; keep exact cross-image loader event ordering build-specific. See `references/pe-format.md` for the WinDbg observation method.
-
-For `DLL_THREAD_ATTACH`, Microsoft documents that a DLL loaded with `LoadLibrary` receives notifications only for threads created after that load; existing threads do not receive a retroactive thread-attach call. Do not generalize this rule into undocumented TLS callback timing for every loader path.
-
-### Thread creation (`NtCreateThreadEx`)
-
-1. Kernel allocates ETHREAD, creates TEB in process VA space
-2. Initial context populated from caller params (start address, parameter, stack info)
-3. If `THREAD_CREATE_FLAGS_CREATE_SUSPENDED` set → thread placed in waiting state
-4. Otherwise queued for execution
-5. First user-mode code on thread is `LdrInitializeThunk` (unless `THREAD_CREATE_FLAGS_SKIP_LOADER_INIT`) — runs DLL TLS callbacks, `DllMain(DLL_THREAD_ATTACH)` for every loaded DLL, then jumps to start address
-
-**Offensive note**: `SKIP_LOADER_INIT` (0x20) skips the entire LdrInit chain — useful for shellcode threads that must not run `DLL_THREAD_ATTACH` across every loaded DLL. `SKIP_THREAD_ATTACH` (0x2) skips only the DLL_THREAD_ATTACH notifications, not TLS callbacks or the loader chain.
-
-### Exception dispatch (user-mode)
-
-1. Hardware or software raises → kernel transfers to `KiUserExceptionDispatcher` in ntdll
-2. `RtlDispatchException` walks the function table starting at faulting RIP
-3. For each frame: `RtlLookupFunctionEntry` → `RtlVirtualUnwind` → check for registered handler
-4. Handler decides: `ExceptionContinueSearch` / `ContinueExecution`
-5. If unhandled → `UnhandledExceptionFilter` → VEH chain → process terminate via `NtTerminateProcess`
-
-**Offensive use**: VEH registration (`RtlAddVectoredExceptionHandler`) is a pre-SEH hook, runs before stack-based handlers. Common abuse: register VEH, trigger a fault, have VEH set `ContextRecord->Rip` to shellcode, return `ExceptionContinueExecution`. Leaves minimal forensic trace compared to thread creation.
-
----
-
-## Detection surface to reason about
-
-When you apply any technique, the following signals are potentially visible. This is a high-level map; details in `evasion-surface.md`.
-
-| Signal | Who sees it | What triggers it |
-|---|---|---|
-| Userland hooks | EDR in-process agent | Calling `Nt*` via ntdll stub |
-| ETW (userland) | EDR agent or `Microsoft-Windows-*` consumers | `EtwEventWrite` inside ntdll/kernel32 wrappers |
-| ETW-TI (kernel) | PPL service consuming kernel events | Memory writes to remote processes, SUSPEND/RESUME, APC queue, etc. |
-| AMSI | Registered AMSI providers (Defender) | Script content scanned by `AmsiScanBuffer` |
-| Kernel callbacks | EDR driver | Process/thread/image/registry create, handle open |
-| Minifilter | EDR filesystem driver | File open/read/write/create |
-| Handle open audit | Kernel | Any `NtOpen*` on protected process (LSASS, etc.) |
-| CFG violation | Process | Indirect call to non-valid target |
-| Shadow stack mismatch | CET-enabled process | `ret` address mismatches shadow stack top |
-
-**Important reality**: modern advanced EDRs (Defender for Endpoint, Elastic, CrowdStrike recent builds) rely primarily on kernel callbacks and ETW-TI. Userland unhooking by itself does nothing against them. Plan your technique accordingly — see `evasion-surface.md` §EDR Architecture.
-
----
-
 ## Pitfalls and invariants
 
 **PEB walk checks**
@@ -259,27 +243,3 @@ When you apply any technique, the following signals are potentially visible. Thi
 - `NtProtectVirtualMemory` rounds up to page granularity — querying the old protection returns the protection of the **first** page in the range
 - `NtAllocateVirtualMemory` with `MEM_COMMIT` over an already-committed region succeeds (idempotent commit) and preserves contents; over a reserved-but-not-committed region zero-fills
 - Writing to a `PAGE_NOACCESS` guard page raises `STATUS_GUARD_PAGE_VIOLATION` once, then converts to normal access — useful for trap-then-continue primitives
-
----
-
-## Resources
-
-### Companion skills
-
-- [`stack-spoofing`](../stack-spoofing-dev/SKILL.md) — Building call-stack spoof trampolines (Draugr / SilentMoonwalk / CHRYSALIS): frame-size math with `SAVE_NONVOL` safety filter, `FF 23` gadget scanner with debug instrumentation, Win11 22H2+ empirical gadget inventory, C/Rust/Go trampoline skeletons.
-- [`indirect-syscall`](../indirect-syscall-dev/SKILL.md) — Building indirect syscall dispatchers: SSN resolution (Hell's / Halo's / Tartarus / RecycledGate / DWhisper), `syscall;ret` gadget discovery with caching, name obfuscation, per-language dispatcher implementations with arg-count variants.
-
-Use those skills when writing code; use this one for the underlying structures and invariants.
-
-### Reference files in this skill
-
-- `references/peb-teb.md` — PEB, TEB, LDR data, ApiSetMap, module walking, hash-based resolution
-- `references/pe-format.md` — load for PE parsing or native startup diagnosis before `main`/`WinMain`/user `DllMain`, with source/disassembly/debugger correlation
-- `references/syscalls.md` — Syscall ABI, SSN resolution (Hell's/Halo's/Tartarus/Recycled/HWSyscall), direct/indirect dispatch
-- `references/exception-unwind.md` — SEH/VEH, UNWIND_INFO, RtlVirtualUnwind, KiUserExceptionDispatcher, call-stack spoofing
-- `references/memory-management.md` — Virtual memory, sections, VADs, NT heap / Segment heap / LFH
-- `references/threads-apcs.md` — Thread creation, CONTEXT, user/kernel/Special APCs, thread hijacking
-- `references/tokens-privileges.md` — TOKEN struct, privileges, integrity levels, impersonation
-- `references/kernel-objects.md` — EPROCESS, ETHREAD, KPCR/KPRCB, handle table, object manager, kernel callbacks
-- `references/evasion-surface.md` — ETW/ETW-TI, AMSI, CFG/XFG/CET, VBS/HVCI/CG, hook detection/unhooking
-- Start with the narrowest subsystem reference that matches the current primitive; expand only when the chain crosses subsystems.

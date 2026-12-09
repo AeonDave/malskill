@@ -673,3 +673,62 @@ The goal is to analyze the 64-bit payload in isolation:
 1. **Dump at runtime:** GDB / Frida — after the far jump fires, dump the memory region
 2. **Load as 64-bit ELF:** reconstruct an ELF64 header pointing to the dumped code region
 3. **Analyze normally:** the 64-bit region is usually a self-contained function or stage
+
+---
+
+## Software protection bypass and licensing emulation
+
+**Goal**: Understand license/protection checks, emulate validation, and produce proof of bypass or key-generation logic.
+
+**Operator flow:**
+```
+1. Triage: Identify protection (ASProtect, Themida, custom).
+2. Static: Load in `ghidra` → find protection strings, error messages.
+   - Search for: "Invalid key", "Trial expired", "Wrong password".
+   - Cross-reference strings to validation functions.
+3. Dynamic: Debug in `x64dbg` or `radare2` debugger.
+   - Set breakpoint on validation function or message box.
+   - Trace backwards to find comparison logic.
+   - Patch: NOP conditional jump, or change return value.
+4. Key reconstruction: Understand algorithm from decompiled code.
+   - Reconstruct in Python/C based on pseudocode.
+5. Verify: Patched binary accepts valid key.
+```
+
+**Key tricks:** Cross-ref error strings to validation functions; NOP/invert the final comparison; watch for CRC re-checks after patching.
+
+**Key tools:** `ghidra` (decompile validation), `x64dbg` (patch jumps), `frida` (hook online activation), dnSpyEx (.NET).
+
+→ Unpacking details: [Unpacking workflow](#unpacking-workflow). Binary diffing: [binary-diffing.md](binary-diffing.md).
+
+---
+
+## Anti-reverse engineering bypass
+
+### Common techniques and countermeasures
+
+| Technique | What it does | Bypass method | Tool reference |
+|------------|--------------|---------------|-----------------|
+| PEB.BeingDebugged | Checks PEB flag | Patch byte at PEB+0x02 to 0 | `x64dbg`, `ScyllaHide` |
+| NtGlobalFlag | Sets heap flags for debugging | Clear flag at PEB+0x68 (32-bit) | `x64dbg`, `ScyllaHide` |
+| RDTSC timing | Measures CPU cycles for debugger | Patch or emulate | `frida` hook |
+| FindWindow/Process | Detects debugger windows | Hook with `frida` or NOP | `x64dbg` |
+| CRC/integrity | Checks code section hashes | Patch check or suspend thread | `x64dbg` breakpoint |
+| VM detection | Detects VirtualBox/VMware | Use real hardware or hide with VM detection bypass | `ScyllaHide` |
+| Anti-dump | Prevents memory dumping | Use `Scylla` for IAT fix | `x64dbg` + Scylla |
+| Obfuscation (.NET) | Renames, control flow, constants | Use `de4dot`, dnSpyEx decompile | `dnspy` |
+
+### Unpacking workflow
+
+```
+1. Detect packer: DIE, PEiD, or manual (section names, entry point).
+2. Static: Find OEP (Original Entry Point) via:
+   - Pushad/popad patterns (UPX).
+   - Call to GetProcAddress/LoadLibrary (custom).
+3. Dynamic: Set breakpoint on VirtualAlloc (for RWX memory).
+   - When hit, check size arg → likely unpacked code destination.
+   - Set hardware execute BP on returned address.
+   - Run → break at OEP (unpacked code).
+4. Dump: Use `Scylla` (x64dbg plugin) or `radare2` `om`.
+5. Fix IAT: Reconstruct imports with `Scylla` or manual.
+```

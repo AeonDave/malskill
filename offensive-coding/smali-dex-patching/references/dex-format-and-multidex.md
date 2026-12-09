@@ -46,7 +46,7 @@ classes2.dex    — secondary
 classes3.dex    — ...
 ```
 
-apktool disassembles each into `smali/`, `smali_classes2/`, `smali_classes3/`. Rebuild round-trips them.
+apktool disassembles each into `smali/`, `smali_classes2/`, `smali_classes3/`. Rebuild round-trips them. Multi-DEX is handled automatically: locate your target class in the correct `smali_classesN/`; apktool assigns DEX numbers at build.
 
 ### Primary DEX and Startup Profile
 

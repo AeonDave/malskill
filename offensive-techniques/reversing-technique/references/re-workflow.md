@@ -299,3 +299,72 @@ Highlight bytes in Listing -> right-click -> **Copy Special -> Byte String (No S
 
 Run Ghidra without GUI for batch triage:
 `/opt/ghidra/support/analyzeHeadless /tmp/proj Proj -import suspect.exe -postScript Script.py -deleteProject`
+
+---
+
+## Malware analysis operator flow
+
+**Goal**: Understand behavior, extract IOCs, identify C2, assess threat.
+
+**Operator flow:**
+```
+1. Triage: strings, imports, VirusTotal, Any.Run sandbox report.
+2. Static: Load in `ghidra` or `radare2` → auto-analysis.
+   - Check imports for: VirtualAlloc, CreateRemoteThread, WriteProcessMemory.
+   - Cross-reference suspicious strings (URLs, IPs, registry paths).
+   - Identify decryption routines (loops with XOR/RC4/AES).
+3. Dynamic: Debug in `x64dbg` (Windows) or `gdb`+`pwndbg` (Linux).
+   - Set breakpoints on crypto APIs, network APIs.
+   - Dump decrypted strings/config from memory.
+   - Monitor: Process Monitor, Wireshark, ProcMon.
+   - Linux: use `strace -e trace=network,file` to log syscalls without a debugger; `ltrace` for library call interception.
+4. Unpack if packed: Use `x64dbg` + Scylla, or `binwalk` for firmware.
+5. Report: IOCs, TTPs, C2 config, YARA rules.
+```
+
+**Key tricks:**
+- Decryption routines often precede string usage—trace backwards from strings.
+- Config often in resources or appended to binary—check `binwalk`, `radare2` (`iS`).
+- Anti-debug: PEB.BeingDebugged, NtGlobalFlag, RDTSC—use `ScyllaHide` or patch.
+- C2 often encrypted with simple XOR—search for XOR loops with constant key.
+
+**Key tools:** `capa` (TTP triage), `ghidra`/`radare2` (static), `x64dbg`/`gdb`+`pwndbg` (dynamic), `frida` (hooking), `binwalk` (unpacking), `strace`/`ltrace` (Linux syscall/lib tracing), `windbg` (crash dumps).
+
+→ Anti-debug bypass: [anti-analysis.md](anti-analysis.md).
+
+---
+
+## Secrets extraction operator flow
+
+**Goal**: Recover hardcoded keys, passwords, tokens, C2 addresses.
+
+**Operator flow:**
+```
+1. Triage: Strings (`strings`, `radare2` `iz`), look for:
+   - Crypto constants (AES S-box, RSA magic, base64 patterns).
+   - URLs, IPs, email addresses.
+   - High-entropy regions (likely encrypted/compressed).
+2. Static: Find decryption routines in `ghidra`.
+   - Look for: XOR loops, AES key schedules, RC4 init.
+   - Cross-reference encrypted strings to decryption function.
+3. Dynamic: Breakpoint on crypto APIs (`CryptEncrypt`, `BCryptEncrypt`).
+   - Dump memory after decryption (`x64dbg` memory dump).
+4. Decode: Base64, hex, or emulate decryption in Python.
+```
+
+**Key tricks:**
+- Secrets often: XORed with single byte, or AES with embedded key.
+- C2 config: may be JSON/XML in resources, or encrypted blob.
+- API keys/tokens: search for common patterns (`Bearer`, `api_key`, `secret`).
+- Use `radare2` to search for crypto constants: `/R opcode` for ROP, but for crypto search bytes.
+
+**Tool citations:**
+- `ghidra` — identify crypto algorithms, recover keys.
+- `radare2` — search patterns, script analysis.
+- `x64dbg` — runtime memory dump after decryption.
+- `frida` — hook crypto APIs, log plaintext.
+
+**Common pitfalls:**
+- Assuming strings are plaintext → they're decrypted at runtime.
+- Not checking resources → secrets hidden in embedded data.
+- Ignoring TLS traffic → C2 communication encrypted.

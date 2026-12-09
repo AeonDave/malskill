@@ -57,6 +57,8 @@ r2 sample.exe
 
 Entropy is the single fastest indicator of whether code is accessible.
 
+Locate high-entropy regions inside a file (overlay, embedded payload) and split encrypted from compressed by chi-squared: `python scripts/entropy_scan.py [--block-size N] [--threshold T] <file>`.
+
 | Range | Meaning | Action |
 |-------|---------|--------|
 | 0 – 3.5 | Padding / structured data | Normal |
@@ -315,6 +317,8 @@ For each target, write one proof requirement such as:
 
 Quick scan for strings that immediately reveal context (offensive tooling, build paths, debug info).
 
+IOC-classified extraction (network indicators, wallets, cloud keys, JWT, webhooks, PDB/UNC paths, mutexes and pipes, suspicious-API groups) with a risk score: `python scripts/string_scanner.py [--min-len N] [--iocs-only] [--json] <file>`.
+
 ```bash
 # Broad offensive terms
 strings -a -n 6 sample.exe | grep -iE \
@@ -335,27 +339,21 @@ strings -a -n 6 sample.exe | grep -iE \
 
 ## Triage script
 
-[`scripts/triage.py`](../scripts/triage.py) combines all phases above into a single run.
+[`scripts/triage.py`](../scripts/triage.py) covers hashing, format, sections/entropy, and strings in one run. Imports are in `scripts/iat_analyzer.py`; packer, language, and next-step decisions are the manual phases above.
 
 ```bash
-# Single file
+# One file per run; loop in the shell for several
 python scripts/triage.py sample.exe
 
-# Multiple files
-python scripts/triage.py a.exe b.exe c.elf
-
-# Show all string matches (default: first 5 per category)
+# Also print strings (first 200) and the IOC scan (first 20 per type)
 python scripts/triage.py --full sample.exe
 ```
 
 **Output sections:**
-1. Binary type, arch, section count
-2. Per-section entropy table with classification
-3. Packer heuristics (import count, UPX, .text entropy)
-4. Import flagging with dangerous combo detection
-5. Language / toolchain markers (Go, Rust, .NET, MinGW/CGo, C++)
-6. String leak scan (offensive, compiler, debug paths, runtime API targets)
-7. Summary with prioritized next-step recommendations
+1. MD5/SHA1/SHA256
+2. File type and whole-file entropy
+3. PE or ELF header and section table with per-section entropy (`[HIGH-ENT]` above 7.0)
+4. With `--strings` or `--full`: ASCII/UTF-16 strings; `--full` adds the IOC scan (URL, IP, domain, email, registry, paths, Telegram)
 
 ---
 

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "apktool 2.11+ (smali/baksmali 3.0+), Android build-tools 34.0.0+ (apksigner, zipalign), Java 17+. Optional: uber-apk-signer (multi-scheme signing), jadx-cli / jadx-gui (Java view of DEX), apk-mitm (fast pinning bypass), apksigner v4 for idsig files, apk.sh for split-APK bundling."
 metadata:
   author: AeonDave
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Smali / DEX Patching
@@ -23,6 +23,36 @@ Patch the managed-code side of an Android APK: locate the check, edit the smali,
 - Confirming a vulnerability class ("this crypto key is embedded") by editing the check-in-place.
 
 Not for: dynamic-only findings, native-code-only checks (use JNI/NDK skill + Frida + Ghidra), or re-signing third-party Play-distributed apps.
+
+---
+
+## Anti-patterns
+
+- **Blindly `return-void` on `<clinit>`** — static initializer skipped; static fields remain `null`, NullPointerException at first use.
+- **Ignoring `.registers` after editing** — mismatched local count = load-time verifier error, silent install fail.
+- **Signing with v1 only** — Android 7+ prefers v2. v1-only APKs work but fail Play Integrity and modern hardware attestation.
+- **Assuming Play Integrity bypass** — server verifies the token independently; patching the client only breaks the client-side hint. Real bypass requires forging server-side attestation, which is out of scope for this skill.
+- **Editing `META-INF/*.SF` manually** — signature invalid after apktool rebuild; always use `apksigner sign`.
+- **Adding `zipalign -f 4` without `-P 16`** — legacy 4-byte alignment; modern APKs with uncompressed `.so` need page alignment.
+- **Patching a modified app in place, then re-decompiling for a second edit** — apktool bookkeeping (`apktool.yml`) drifts; start each edit from the pristine target APK.
+- **Not testing with `apksigner verify` before install** — install fails silently with an unhelpful `INSTALL_PARSE_FAILED_NO_CERTIFICATES`.
+
+---
+
+## Resources
+
+Load on demand:
+
+- [references/smali-syntax-and-opcodes.md](references/smali-syntax-and-opcodes.md) — full opcode groups, register conventions, type descriptors, method invocation forms, `try/catch`, `.line` directives, common gotchas; load when writing non-trivial patches
+- [references/common-patch-patterns.md](references/common-patch-patterns.md) — root detection (RootBeer, custom checks), emulator/VM detection, Frida/Magisk/Xposed detection, SSL pinning (OkHttp, TrustKit, custom TrustManagers), debug/tamper checks, license verification, Play Integrity client-side hints; load when you know the target class and need the right patch shape
+- [references/apktool-rebuild-and-signing.md](references/apktool-rebuild-and-signing.md) — apktool options, `apktool.yml`, aapt/aapt2 selection, zipalign parameters, apksigner v1/v2/v3/v4 flow, uber-apk-signer, debug keystore, split-APK bundling with apk.sh; load when the rebuild/sign step misbehaves
+  - Also load it for: `apktool b` error fixes, choosing a signing scheme (v1–v4 table), patching or installing a split-APK app (`adb install-multiple`), and `INSTALL_FAILED_UPDATE_INCOMPATIBLE` when reinstalling over a differently-signed install.
+- [references/dex-format-and-multidex.md](references/dex-format-and-multidex.md) — DEX file structure, string/type/proto/method/field tables, CDEX quick note, multi-DEX layout, MethodID limit (64k) workarounds, DEX injection, custom class loading; load when the target has DEX limits or you need to add substantial new code
+- [references/dynamic-dex-and-native-loaders.md](references/dynamic-dex-and-native-loaders.md) — hybrid Java/Kotlin + native `.so` + runtime DEX loader patterns, artifact recovery, modern runtime restrictions and DEX-module host design; load when logic is staged, hidden behind loader stubs, fails after an OS/target-SDK change, or a host that loads modules must be built or reviewed
+  - Also load it when the loader signs under [Dynamic DEX / hybrid loader signs](#dynamic-dex--hybrid-loader-signs) match: it has the search patterns, triage steps and Frida hooks for the loader boundary.
+- [references/detection-evasion.md](references/detection-evasion.md) — anti-tamper checks embedded in target (CRC of APK, signature verification, hash of `classes.dex`), how to identify and neutralize; hidden API restrictions (LSPosed HiddenApiBypass), integrity attestation client-side handling; load when a patched APK crashes or bricks itself post-install
+- [references/hooking-vs-patching.md](references/hooking-vs-patching.md) — decision matrix: static patch (this skill) vs runtime hook (Frida/LSPosed) vs manifest-only edits; when to combine; workflows for handoff between hooks and patches; load when planning the intervention strategy
+  - Also load it for fast pinning-bypass triage with `apk-mitm`.
 
 ---
 
@@ -60,6 +90,15 @@ Golden rule: **decompile → find in Java → edit in smali → rebuild → alig
 
 ---
 
+## Verification checklist before install
+
+- `apksigner verify --verbose patched-signed.apk` — reports which schemes are signed. Fail = broken.
+- `unzip -p patched-signed.apk AndroidManifest.xml | file -` → should be "Android binary XML" (means apktool assembled correctly).
+- `aapt dump badging patched-signed.apk | head` — package name, permissions, min/target SDK.
+- `zipalign -c -v 4 patched-signed.apk` — verify alignment. `-P 16` for 16 KB `.so` alignment on modern APKs.
+
+---
+
 ## DEX and smali essentials
 
 - Every APK contains one or more DEX files (`classes.dex`, `classes2.dex`, ...); apktool disassembles each into `smali/`, `smali_classes2/`, ...
@@ -75,8 +114,6 @@ Golden rule: **decompile → find in Java → edit in smali → rebuild → alig
 - `System.loadLibrary` + `JNI_OnLoad` + `RegisterNatives` = native bootstrap path that may decode or load a payload.
 - `FileInputStream` or `AssetManager` reads from a blob/zip inside APK or from a downloaded file, followed by `DexClassLoader` = typical dropper pattern.
 - `Frida` is useful at this boundary to watch the loader, dump the DEX buffer, or hook the `JNI_OnLoad` symbol before the app hides its logic.
-
-These patterns are covered in the deep-dive: [references/dynamic-dex-and-native-loaders.md](references/dynamic-dex-and-native-loaders.md).
 
 ### Types (single-letter descriptors)
 
@@ -311,145 +348,3 @@ sed -i 's|<application |<application android:networkSecurityConfig="@xml/network
 - Some apps set `android:extractNativeLibs="false"` — do not change unless needed; APK layout differs.
 
 ---
-
-## Multi-DEX and split APKs
-
-- **Multi-DEX**: apktool handles automatically. Locate your target class in the correct `smali_classesN/`; apktool assigns DEX numbers at build.
-- **Split APKs (App Bundle → APK Set)**: modern apps ship as `base.apk` + `split_<density>.apk` + `split_<language>.apk` + `split_<abi>.apk`. Install:
-  ```bash
-  adb install-multiple base.apk split_arm64_v8a.apk split_xxhdpi.apk split_en.apk
-  ```
-- To patch a split-APK app:
-  - Extract from device: `adb shell pm path com.target.app` → returns paths; pull each.
-  - Use **`apk.sh`** (github.com/ax/apk.sh) to combine splits into a single patchable APK. Then patch, rebuild, re-split or install as single.
-  - Alternative: patch only `base.apk` where the check lives, resign, install alongside untouched splits with `adb install-multiple`.
-
-Reason: signature verification is per-split; re-signing base but not splits fails install with a mismatched-signature error.
-
----
-
-## Signing schemes v1–v4
-
-| Scheme | What it signs | When required |
-|--------|---------------|---------------|
-| v1 (JAR signing) | Individual entries via `META-INF/*.SF`, `.RSA`, `.MF` | Android 6- default; still checked on newer versions if v2+ absent |
-| v2 (APK Signature Scheme v2) | Whole-file signature block outside the JAR structure | Android 7+ minimum for compatibility; per-file entries can't be tampered |
-| v3 | v2 + **signature lineage** for key rotation | Android 9+; use if you need to rotate signing keys |
-| v3.1 | v3 with per-signer scope constraints | Android 13+; niche |
-| v4 | Fs-verity / streaming compatibility; produces `<apk>.idsig` sidecar file | Android 11+; required for Play delivery of certain configurations |
-
-`apksigner` handles all four. Modern flow:
-
-```bash
-# Sign v1 + v2 + v3 in one shot
-apksigner sign \
-    --ks debug.keystore --ks-pass pass:android --key-pass pass:android \
-    --ks-key-alias androiddebugkey \
-    --v1-signing-enabled true \
-    --v2-signing-enabled true \
-    --v3-signing-enabled true \
-    --out patched-signed.apk patched-aligned.apk
-
-# Verify
-apksigner verify --verbose --print-certs patched-signed.apk
-```
-
-`uber-apk-signer` wraps this with an embedded debug keystore for one-liners:
-
-```bash
-java -jar uber-apk-signer.jar -a patched-aligned.apk
-```
-
-Auto-verifies. Supports v1/v2/v3/v4 + lineage.
-
-Debug keystore (one-time creation):
-
-```bash
-keytool -genkey -v -keystore debug.keystore -storepass android \
-    -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
-    -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-```
-
-Or use the one Android Studio auto-generates at `~/.android/debug.keystore`.
-
----
-
-## Reinstall over previously-signed APK
-
-Android refuses to install an APK signed with a different key on top of an existing install of the same package:
-
-```
-INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package … signatures do not match
-```
-
-Options:
-
-1. **Uninstall first**: `adb uninstall com.target.app` (loses app data).
-2. **Change the package name** (extreme; breaks intents/uris — only works for standalone reversing).
-3. **Rotate the original signature** with a lineage file (requires the original private key — you don't have it).
-
-Realistic answer: uninstall and reinstall. For persistent data testing, `adb backup` before uninstall works only when the app allows: apps targeting API 31+ are excluded unless `android:debuggable="true"`; older targets honour `allowBackup`. See [Android 12 restrictions](https://developer.android.com/about/versions/12/behavior-changes-12#adb-backup-restrictions). Otherwise run against an emulator with snapshot support.
-
----
-
-## Verification checklist before install
-
-- `apksigner verify --verbose patched-signed.apk` — reports which schemes are signed. Fail = broken.
-- `unzip -p patched-signed.apk AndroidManifest.xml | file -` → should be "Android binary XML" (means apktool assembled correctly).
-- `aapt dump badging patched-signed.apk | head` — package name, permissions, min/target SDK.
-- `zipalign -c -v 4 patched-signed.apk` — verify alignment. `-P 16` for 16 KB `.so` alignment on modern APKs.
-
----
-
-## When patching fails at rebuild
-
-`apktool b` errors are usually one of:
-
-| Error | Fix |
-|-------|-----|
-| `resource id 0x7f0x0000 already used` | Two mods added to `public.xml`; delete duplicate or use `apk.sh` bundling |
-| `Error: could not decode arsc file` | Resource decoding failed on decompile — retry with `apktool d -r` (skip resources); patch and rebuild without resources |
-| `Invalid resource directory name` | Non-standard folder in res/; check `apktool.yml` `doNotCompress` list |
-| `Method too large` (V/DEX opcodes) | Method size limit; smali edit added too many instructions. Refactor into a helper method |
-| `unresolved reference to <class>;` | You referenced a class that doesn't exist; check descriptor spelling |
-| `.registers` mismatch | Explicit register count doesn't match usage; recount or use `.locals` |
-
----
-
-## Bulk-run pinning bypass (fast triage)
-
-`apk-mitm` — automated pinning strip (network_security_config + common libs):
-
-```bash
-npm install -g apk-mitm
-apk-mitm target.apk        # produces target-patched.apk
-```
-
-Doesn't cover custom pinning implementations — for those, patch smali or hook with Frida.
-
----
-
-## Anti-patterns
-
-- **Blindly `return-void` on `<clinit>`** — static initializer skipped; static fields remain `null`, NullPointerException at first use.
-- **Ignoring `.registers` after editing** — mismatched local count = load-time verifier error, silent install fail.
-- **Signing with v1 only** — Android 7+ prefers v2. v1-only APKs work but fail Play Integrity and modern hardware attestation.
-- **Assuming Play Integrity bypass** — server verifies the token independently; patching the client only breaks the client-side hint. Real bypass requires forging server-side attestation, which is out of scope for this skill.
-- **Editing `META-INF/*.SF` manually** — signature invalid after apktool rebuild; always use `apksigner sign`.
-- **Adding `zipalign -f 4` without `-P 16`** — legacy 4-byte alignment; modern APKs with uncompressed `.so` need page alignment.
-- **Patching a modified app in place, then re-decompiling for a second edit** — apktool bookkeeping (`apktool.yml`) drifts; start each edit from the pristine target APK.
-- **Not testing with `apksigner verify` before install** — install fails silently with an unhelpful `INSTALL_PARSE_FAILED_NO_CERTIFICATES`.
-
----
-
-## Resources
-
-Load on demand:
-
-- [references/smali-syntax-and-opcodes.md](references/smali-syntax-and-opcodes.md) — full opcode groups, register conventions, type descriptors, method invocation forms, `try/catch`, `.line` directives, common gotchas; load when writing non-trivial patches
-- [references/common-patch-patterns.md](references/common-patch-patterns.md) — root detection (RootBeer, custom checks), emulator/VM detection, Frida/Magisk/Xposed detection, SSL pinning (OkHttp, TrustKit, custom TrustManagers), debug/tamper checks, license verification, Play Integrity client-side hints; load when you know the target class and need the right patch shape
-- [references/apktool-rebuild-and-signing.md](references/apktool-rebuild-and-signing.md) — apktool options, `apktool.yml`, aapt/aapt2 selection, zipalign parameters, apksigner v1/v2/v3/v4 flow, uber-apk-signer, debug keystore, split-APK bundling with apk.sh; load when the rebuild/sign step misbehaves
-- [references/dex-format-and-multidex.md](references/dex-format-and-multidex.md) — DEX file structure, string/type/proto/method/field tables, CDEX quick note, multi-DEX layout, MethodID limit (64k) workarounds, DEX injection, custom class loading; load when the target has DEX limits or you need to add substantial new code
-- [references/dynamic-dex-and-native-loaders.md](references/dynamic-dex-and-native-loaders.md) — hybrid Java/Kotlin + native `.so` + runtime DEX loader patterns, artifact recovery, modern runtime restrictions and DEX-module host design; load when logic is staged, hidden behind loader stubs, fails after an OS/target-SDK change, or a host that loads modules must be built or reviewed
-- [references/detection-evasion.md](references/detection-evasion.md) — anti-tamper checks embedded in target (CRC of APK, signature verification, hash of `classes.dex`), how to identify and neutralize; hidden API restrictions (LSPosed HiddenApiBypass), integrity attestation client-side handling; load when a patched APK crashes or bricks itself post-install
-- [references/hooking-vs-patching.md](references/hooking-vs-patching.md) — decision matrix: static patch (this skill) vs runtime hook (Frida/LSPosed) vs manifest-only edits; when to combine; workflows for handoff between hooks and patches; load when planning the intervention strategy

@@ -73,6 +73,19 @@ Key fields:
 | `no framework file: 1` | Missing SDK framework | `apktool if <path>/android.jar` to install |
 | `unresolved reference to Lcom/foo;` | Class referenced in smali doesn't exist | Fix typo, or copy the class from source APK |
 
+### Smali-edit rebuild errors
+
+`apktool b` errors are usually one of:
+
+| Error | Fix |
+|-------|-----|
+| `resource id 0x7f0x0000 already used` | Two mods added to `public.xml`; delete duplicate or use `apk.sh` bundling |
+| `Error: could not decode arsc file` | Resource decoding failed on decompile — retry with `apktool d -r` (skip resources); patch and rebuild without resources |
+| `Invalid resource directory name` | Non-standard folder in res/; check `apktool.yml` `doNotCompress` list |
+| `Method too large` (V/DEX opcodes) | Method size limit; smali edit added too many instructions. Refactor into a helper method |
+| `unresolved reference to <class>;` | You referenced a class that doesn't exist; check descriptor spelling |
+| `.registers` mismatch | Explicit register count doesn't match usage; recount or use `.locals` |
+
 ## zipalign
 
 **Required** before v2+ signing; must run on unsigned APK, then sign.
@@ -132,6 +145,14 @@ Signer #1 certificate SHA-256 digest: <hash>
 
 ## v1, v2, v3, v4 — pick the right combo
 
+| Scheme | What it signs | When required |
+|--------|---------------|---------------|
+| v1 (JAR signing) | Individual entries via `META-INF/*.SF`, `.RSA`, `.MF` | Android 6- default; still checked on newer versions if v2+ absent |
+| v2 (APK Signature Scheme v2) | Whole-file signature block outside the JAR structure | Android 7+ minimum for compatibility; per-file entries can't be tampered |
+| v3 | v2 + **signature lineage** for key rotation | Android 9+; use if you need to rotate signing keys |
+| v3.1 | v3 with per-signer scope constraints | Android 13+; niche |
+| v4 | Fs-verity / streaming compatibility; produces `<apk>.idsig` sidecar file | Android 11+; required for Play delivery of certain configurations |
+
 | Target SDK | Minimum |
 |------------|---------|
 | < 24 (Android 6-) | v1 (JAR) alone; v2 supported but unnecessary |
@@ -178,7 +199,7 @@ java -jar uber-apk-signer.jar -a unsigned.apk --lineage sig.lineage \
     --ks old.keystore --ks new.keystore
 ```
 
-Auto-verifies with `apksigner verify` and reports.
+Auto-verifies with `apksigner verify` and reports. Supports v1/v2/v3/v4 + lineage.
 
 ## Signature lineage (v3 key rotation)
 
@@ -211,6 +232,14 @@ Modern apps distribute as `.aab` → Play generates per-device APK splits:
 - `split_config.<language>.apk` — language resources
 - `split_config.<abi>.apk` — architecture-specific `.so`
 
+Install:
+
+```bash
+adb install-multiple base.apk split_arm64_v8a.apk split_xxhdpi.apk split_en.apk
+```
+
+Reason: signature verification is per-split; re-signing base but not splits fails install with a mismatched-signature error.
+
 ### Extracting installed splits
 
 ```bash
@@ -236,7 +265,7 @@ Fails if splits are v3-signed with the original certificate and your patched bas
 
 **Option 2: combine splits into one APK** (recommended)
 
-Use **`apk.sh`** (github.com/ax/apk.sh):
+Use **`apk.sh`** (github.com/ax/apk.sh) to combine splits into a single patchable APK. Then patch, rebuild, re-split or install as single:
 
 ```bash
 apk.sh pull com.target.app                        # pulls splits from device
@@ -263,6 +292,22 @@ adb install com.target.app-patched.apk
 | `INSTALL_FAILED_INVALID_APK` | zipalign missing or corrupted | Re-align with `zipalign -P 16 -f -v 4` |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Device out of space | Uninstall test apps; `adb shell pm trim-caches 999G` |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | Target versionCode < installed | Increment `versionCode` in manifest, or uninstall first |
+
+### Reinstall over previously-signed APK
+
+Android refuses to install an APK signed with a different key on top of an existing install of the same package:
+
+```
+INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package … signatures do not match
+```
+
+Options:
+
+1. **Uninstall first**: `adb uninstall com.target.app` (loses app data).
+2. **Change the package name** (extreme; breaks intents/uris — only works for standalone reversing).
+3. **Rotate the original signature** with a lineage file (requires the original private key — you don't have it).
+
+Realistic answer: uninstall and reinstall. For persistent data testing, `adb backup` before uninstall works only when the app allows: apps targeting API 31+ are excluded unless `android:debuggable="true"`; older targets honour `allowBackup`. See [Android 12 restrictions](https://developer.android.com/about/versions/12/behavior-changes-12#adb-backup-restrictions). Otherwise run against an emulator with snapshot support.
 
 ## Quick verification checklist
 

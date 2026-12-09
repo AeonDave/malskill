@@ -100,3 +100,17 @@ At that point, continue with `pe-rev.md` for the native stage instead of forcing
 - **Missing resource-only payloads**: not all stage-2 assemblies touch disk.
 - **Staying in dnSpy too long**: once native interop dominates, switch to native workflow.
 - **Debugging on a live network**: many stealers exfiltrate immediately on first execution.
+
+---
+
+## Quick operator flow
+
+**Goal**: Understand C#/VB.NET logic, bypass obfuscation, extract configs.
+
+1. Detect obfuscator: `de4dot --detect sample.exe`
+2. Deobfuscate: `de4dot sample.exe -o clean.exe`
+3. Analyze in dnSpyEx — start at Entry Point (Ctrl+Shift+K); set breakpoints on decryption/config load
+4. Watch for multi-stage loaders: `Assembly.Load()` + `GetManifestResourceStream` call sites
+5. Network isolation is mandatory before dynamic debugging stealers/RATs
+
+**Key tools:** dnSpyEx (decompiler/debugger/patcher), `de4dot` (deobfuscation), `ghidra` (fallback).

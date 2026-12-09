@@ -353,6 +353,10 @@ The `/MT` family selects the static CRT; `/MD` selects the DLL CRT. This changes
 
 For a DLL using default MSVC startup, TLS callbacks precede its PE entry point (`_DllMainCRTStartup`), which performs CRT work before calling user `DllMain`. For an executable, dependency DLL initialization and the executable's TLS callbacks occur before control reaches its PE entry point; CRT initialization and the user `main`/`WinMain` family follow according to the linked runtime. Avoid assuming a fixed ordering across callbacks in different images from this per-image rule. The documented DLL reason values and thread-notification caveats are in Microsoft's [TLS callback](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#tls-callback-functions) and [DllMain](https://learn.microsoft.com/en-us/windows/win32/dlls/dllmain) references.
 
+### DLL load (`LdrLoadDll`)
+
+For `DLL_THREAD_ATTACH`, Microsoft documents that a DLL loaded with `LoadLibrary` receives notifications only for threads created after that load; existing threads do not receive a retroactive thread-attach call. Do not generalize this rule into undocumented TLS callback timing for every loader path.
+
 ### Observe startup in WinDbg
 
 Run in a separate build directory with a benign native sample. A global object's constructor/destructor and an `atexit` callback make the user-visible boundaries observable:

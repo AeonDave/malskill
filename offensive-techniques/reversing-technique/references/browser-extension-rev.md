@@ -72,3 +72,41 @@ Aim to name:
 - Forgetting `content_scripts` are isolated from page JS unless a bridge is built.
 - Missing `onMessageExternal` / `externally_connectable` trust edges.
 - Auditing page traffic but not extension-originated fetch/XHR/WebSocket requests.
+
+---
+
+## JavaScript / browser extension operator flow
+
+**Goal**: Understand web application logic, browser extensions, or obfuscated JS payloads.
+
+**Operator flow:**
+```
+1. Triage: Is it a browser extension (zip/crx), single-page app bundle, or obfuscated script?
+2. Extract:
+   - Browser extension: rename .crx → .zip → extract.
+   - SPA bundle: download the main JS bundle via DevTools → Sources.
+3. Deobfuscate:
+   - Run through JS beautifier (js-beautify, Prettier).
+   - For eval-obfuscated/string-array obfuscation: use de-obfuscation pass (obfuscator.io reverse, webcrack, deobfuscate.io).
+   - For packed bundles (webpack/rollup): look for chunk map → identify module boundaries.
+4. Static analysis: Browser DevTools or VS Code → search for:
+   - Sensitive strings: API keys, endpoints, tokens.
+   - Crypto calls: subtle.crypto, CryptoJS, forge.
+   - Eval / dynamic code execution.
+5. Dynamic: DevTools debugger → breakpoint on XHR/fetch, DOM mutation, or suspicious function.
+   - Intercept requests via proxy (mitmproxy).
+   - Patch eval'd payloads with live overrides (DevTools override feature).
+6. Manifest audit (extensions): check `permissions`, `content_scripts`, `background`, `externally_connectable`.
+```
+
+**Key tricks:**
+- Webpack bundles expose `__webpack_require__` — iterate module map to enumerate all modules.
+- Chrome extension background workers: debug via `chrome://extensions` → inspect background page.
+- Eval-hidden payloads: override `eval` at load time to log all executed strings.
+- API key extraction: search for `Authorization`, `api_key`, `Bearer`, `X-Api-Key`.
+
+**Tool citations:**
+- Browser DevTools — primary debugger and network inspector.
+- `frida` — inject into Electron/Node.js apps using the browser engine.
+- `mitmproxy` (`offensive-tools/network/mitmproxy/`) — intercept and replay browser-initiated requests.
+- `radare2` / `ghidra` — if JS engine (V8) is compiled into a native binary.

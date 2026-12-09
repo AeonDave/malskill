@@ -208,6 +208,12 @@ If `UNW_FLAG_CHAININFO` is set, after the code array there is another `RUNTIME_F
 
 ## Exception dispatch flow (user mode)
 
+1. Hardware or software raises → kernel transfers to `KiUserExceptionDispatcher` in ntdll
+2. `RtlDispatchException` walks the function table starting at faulting RIP
+3. For each frame: `RtlLookupFunctionEntry` → `RtlVirtualUnwind` → check for registered handler
+4. Handler decides: `ExceptionContinueSearch` / `ContinueExecution`
+5. If unhandled → `UnhandledExceptionFilter` → VEH chain → process terminate via `NtTerminateProcess`
+
 ### KiUserExceptionDispatcher
 
 When the kernel detects an exception (fault, INT3, STATUS_GUARD_PAGE_VIOLATION, etc.) targeting user mode, it:
@@ -230,6 +236,8 @@ When the kernel detects an exception (fault, INT3, STATUS_GUARD_PAGE_VIOLATION, 
    - Start at current `Rip`, find `RUNTIME_FUNCTION`
    - If `UNW_FLAG_EHANDLER` set, call the handler
    - Otherwise `RtlVirtualUnwind` to parent frame, repeat
+
+**Offensive use**: VEH registration (`RtlAddVectoredExceptionHandler`) is a pre-SEH hook, runs before stack-based handlers. Common abuse: register VEH, trigger a fault, have VEH set `ContextRecord->Rip` to shellcode, return `ExceptionContinueExecution`. Leaves minimal forensic trace compared to thread creation.
 
 ### RtlVirtualUnwind
 

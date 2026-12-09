@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Detect OS, enumerate available analysis tools, and install missing packages
-after user confirmation. Zero external dependencies.
+"""Detect OS, enumerate available analysis tools, and print or run install
+commands for missing ones. Zero external dependencies. Never prompts.
 
 Usage:
-    python setup_env.py [--install] [--tier 1|2|3|4]
+    python setup_env.py [--tier 1|2|3|4] [--install [--only a,b] [--yes]]
 
 Without --install, only reports tool availability.
-With --install, prompts before each install action.
+With --install, prints the install command for each selected missing tool.
+Add --yes to execute those commands. --only limits the selection by name.
 """
 
 import argparse
@@ -87,8 +88,15 @@ def detect_platform() -> dict:
 def check_cli_tool(name: str) -> bool:
     return shutil.which(name) is not None
 
+# Distribution name -> import name where they differ.
+PY_IMPORT_NAMES = {
+    "yara-python": "yara",
+    "pycryptodome": "Crypto",
+    "keystone-engine": "keystone",
+}
+
 def check_python_pkg(name: str) -> bool:
-    pkg_import = name.replace("-", "_").replace("yara_python", "yara")
+    pkg_import = PY_IMPORT_NAMES.get(name, name.replace("-", "_"))
     try:
         __import__(pkg_import)
         return True
@@ -118,42 +126,54 @@ def enumerate_tools(max_tier: int) -> dict:
 
 # ── Installation ─────────────────────────────────────────────────────────────
 
-def install_tool(tool: dict, info: dict) -> bool:
+def install_command(tool: dict, info: dict) -> list[str] | None:
+    """Return the argv that installs `tool` on this platform, or None."""
     name = tool["name"]
 
     if tool["type"] == "python":
-        cmd = f"{sys.executable} -m pip install --user {name}"
-        print(f"  $ {cmd}")
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
-        return result.returncode == 0
+        return [sys.executable, "-m", "pip", "install", "--user", name]
 
     if tool["type"] == "cli":
         if info["system"] == "Linux" or info["is_wsl"]:
             apt_pkg = APT_PACKAGES.get(name)
             if apt_pkg:
-                cmd = f"sudo apt-get install -y {apt_pkg}"
-                print(f"  $ {cmd}")
-                result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
-                return result.returncode == 0
+                return ["sudo", "apt-get", "install", "-y", apt_pkg]
         elif info["system"] == "Windows":
             winget_id = WINGET_PACKAGES.get(name)
             if winget_id:
-                cmd = f"winget install --id {winget_id} --accept-source-agreements --accept-package-agreements"
-                print(f"  $ {cmd}")
-                result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
-                return result.returncode == 0
+                return ["winget", "install", "--id", winget_id,
+                        "--accept-source-agreements", "--accept-package-agreements"]
+    return None
 
-    print(f"  [SKIP] No automated install for '{name}' on {info['label']}")
-    return False
+def install_tool(tool: dict, info: dict, execute: bool) -> bool:
+    cmd = install_command(tool, info)
+    if cmd is None:
+        print(f"  [SKIP] No automated install for '{tool['name']}' on {info['label']}")
+        return False
+    print(f"  $ {subprocess.list2cmdline(cmd) if os.name == 'nt' else ' '.join(cmd)}")
+    if not execute:
+        return True
+    # stdin closed: an installer that wants input fails instead of blocking.
+    result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    status = "[OK]" if result.returncode == 0 else "[FAIL]"
+    print(f"  {status} {tool['name']}")
+    return result.returncode == 0
 
 # ── Output ───────────────────────────────────────────────────────────────────
 
 def main():
     parser = argparse.ArgumentParser(description="Malware analysis environment setup")
-    parser.add_argument("--install", action="store_true", help="Attempt to install missing tools (prompts first)")
+    parser.add_argument("--install", action="store_true",
+                        help="Print install commands for missing tools (run them only with --yes)")
+    parser.add_argument("--only", default="",
+                        help="Comma-separated tool names to limit --install to")
+    parser.add_argument("--yes", action="store_true",
+                        help="Execute the install commands instead of printing them")
     parser.add_argument("--tier", type=int, default=3, choices=[1, 2, 3, 4],
                         help="Maximum tool tier to check (default: 3)")
     args = parser.parse_args()
+    if args.yes and not args.install:
+        parser.error("--yes requires --install")
 
     info = detect_platform()
     print("=" * 64)
@@ -189,16 +209,16 @@ def main():
 
     if args.install:
         print(f"\n{'─' * 56}")
-        print("  Installation")
+        print("  Installation" + ("" if args.yes else " (dry run; add --yes to execute)"))
         print(f"{'─' * 56}")
+        only = {n.strip() for n in args.only.split(",") if n.strip()}
+        unknown = only - {t["name"] for t in results["missing"]}
+        for name in sorted(unknown):
+            print(f"  [SKIP] {name}: not in the missing list for tier <= {args.tier}")
         for t in results["missing"]:
-            answer = input(f"  Install {t['name']}? [y/N] ").strip().lower()
-            if answer == "y":
-                ok = install_tool(t, info)
-                status = "[OK]" if ok else "[FAIL]"
-                print(f"  {status} {t['name']}")
-            else:
-                print(f"  [SKIP] {t['name']}")
+            if only and t["name"] not in only:
+                continue
+            install_tool(t, info, execute=args.yes)
 
     print(f"\n{'=' * 64}")
 

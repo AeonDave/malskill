@@ -6,6 +6,8 @@
 
 AD-integrated DNS stores zone data as `dnsNode` objects in LDAP. By default, **Authenticated Users** have CreateChild rights on the zone container — any domain user can add new DNS records.
 
+Unlike LLMNR/NBT-NS which are broadcast-based, ADIDNS targets unicast DNS by injecting records directly into AD-integrated zones via LDAP.
+
 ### When to use
 
 - Target hostname does not yet exist in the zone (no pre-existing record to overwrite).

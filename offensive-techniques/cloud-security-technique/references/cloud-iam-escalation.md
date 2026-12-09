@@ -6,6 +6,52 @@ Detailed escalation paths per provider with exact CLI commands and detection sig
 
 ## AWS — Rhino Security Labs escalation paths (21 core + variants)
 
+**AWS IAM privilege escalation — path matrix (Rhino Security Labs published 21 core paths; additional variants below):**
+
+| Permission | Escalation method |
+|---|---|
+| `iam:CreatePolicyVersion` | Create new policy version with AdministratorAccess |
+| `iam:SetDefaultPolicyVersion` | Restore an older, more permissive version |
+| `iam:AttachUserPolicy` / `iam:AttachRolePolicy` / `iam:AttachGroupPolicy` | Attach AdminPolicy to self/role/group |
+| `iam:PutUserPolicy` / `iam:PutRolePolicy` / `iam:PutGroupPolicy` | Inject inline admin policy |
+| `iam:AddUserToGroup` | Join an admin group |
+| `iam:UpdateAssumeRolePolicy` + `sts:AssumeRole` | Allow yourself to assume any role |
+| `iam:CreateAccessKey` on another user | Create keys for a high-privilege user |
+| `iam:CreateLoginProfile` / `iam:UpdateLoginProfile` | Console access for any user |
+| `iam:PassRole` + `ec2:RunInstances` | Launch EC2 with high-privilege instance profile → query IMDS |
+| `iam:PassRole` + `lambda:CreateFunction` + `lambda:InvokeFunction` | Lambda function with high-priv role |
+| `iam:PassRole` + `lambda:CreateFunction` + `lambda:CreateEventSourceMapping` | Lambda triggered via DynamoDB stream |
+| `lambda:UpdateFunctionCode` | Overwrite existing Lambda with high-priv role |
+| `iam:PassRole` + `glue:CreateDevEndpoint` | Glue endpoint SSH → credentials via IMDS |
+| `glue:UpdateDevEndpoint` | Inject SSH key into existing endpoint |
+| `iam:PassRole` + `cloudformation:CreateStack` | CloudFormation stack runs code with passed role |
+| `cloudformation:UpdateStack` | Update existing stack to execute arbitrary code |
+| `iam:PassRole` + `datapipeline:CreatePipeline` + `datapipeline:PutPipelineDefinition` | Data Pipeline with high-priv role |
+| `iam:PassRole` + `codebuild:CreateProject` | CodeBuild project executes arbitrary commands with role |
+| `iam:PassRole` + `sagemaker:CreateNotebookInstance` | SageMaker notebook queries IMDS |
+| `sagemaker:CreatePresignedNotebookInstanceUrl` | Get signed URL for existing notebook |
+| `ssm:SendCommand` on EC2 | Run commands on instance (no SSH needed) |
+| `ssm:StartSession` on EC2 | Interactive shell via SSM |
+| `ec2instanceconnect:SendSSHPublicKey` | Push ephemeral SSH key to EC2 |
+| `sts:AssumeRole` | Direct role assumption if trust allows |
+
+**Key tool:** `pacu` (offensive AWS framework), `enumerate-iam`, PMapper, Cloudsplaining for automated path finding.
+
+**OIDC / Workload Identity Federation abuse (modern vector):**
+- If OIDC providers are configured (GitHub Actions, GitLab CI, Kubernetes), check for overly broad `Condition` on trust policies.
+- A permissive `sub` wildcard (`token.actions.githubusercontent.com:sub: repo:org/*`) allows any repo in the org to assume the role.
+- Enumerate OIDC providers: `aws iam list-open-id-connect-providers`
+- Check trust policy condition: `aws iam get-role --role-name <role> --query 'Role.AssumeRolePolicyDocument'`
+
+**EKS IRSA (IAM Roles for Service Accounts) misconfig:**
+- Node IAM role often has `sts:AssumeRoleWithWebIdentity` and `eks.amazonaws.com/role-arn` annotations on pod service accounts — a pod with cluster-wide `secrets` or `pods/exec` can steal any IRSA-mapped role token.
+- Trust policy conditions that omit `aud` (`sts.amazonaws.com`) or use only `StringLike` on the `sub` (e.g. `system:serviceaccount:*:*`) allow any pod to assume the role.
+- Enumerate: `aws iam list-roles --query 'Roles[?AssumeRolePolicyDocument.Statement[?contains(Principal.Federated,\`oidc.eks\`)]]'` then inspect each condition block.
+
+**KMS grant escalation:**
+- `kms:CreateGrant` on a CMK lets you grant `Decrypt`/`Encrypt`/`GenerateDataKey` to any principal, including yourself — useful when key policies deny direct use but grants are unrestricted.
+- `kms:PutKeyPolicy` on a CMK is a full-key takeover (replace policy with `Principal: *`).
+
 ### Category: Policies on current identity
 
 | Path | Required permission | Command |
@@ -60,9 +106,58 @@ Detailed escalation paths per provider with exact CLI commands and detection sig
 | SSM StartSession | `ssm:StartSession` on EC2 |
 | EC2 Instance Connect | `ec2instanceconnect:SendSSHPublicKey` |
 
+### CodeBuild / SageMaker / Glue escalation targets
+
+```bash
+# CodeBuild: create project with high-priv role (if iam:PassRole + codebuild:CreateProject)
+aws codebuild create-project \
+  --name my-project \
+  --source type=NO_SOURCE,buildspec="version: 0.2\nphases:\n  build:\n    commands:\n      - aws sts get-caller-identity" \
+  --artifacts type=NO_ARTIFACTS \
+  --service-role <high-priv-role-arn> \
+  --environment type=LINUX_CONTAINER,computeType=BUILD_GENERAL1_SMALL,image=aws/codebuild/standard:7.0
+aws codebuild start-build --project-name my-project
+
+# SageMaker: get presigned URL for existing notebook (if sagemaker:CreatePresignedNotebookInstanceUrl)
+aws sagemaker create-presigned-notebook-instance-url \
+  --notebook-instance-name <name>
+
+# Glue: update dev endpoint SSH key (if glue:UpdateDevEndpoint)
+aws glue update-dev-endpoint \
+  --endpoint-name <name> \
+  --public-key file://~/.ssh/id_rsa.pub
+```
+
 ---
 
 ## Azure — Key escalation paths
+
+**Azure privilege escalation paths:**
+- `Microsoft.Authorization/roleAssignments/write` → grant yourself Subscription Owner.
+- Managed Identity on VM with Contributor/Owner → query IMDS for OAuth token → full subscription control.
+  ```bash
+  # From inside a VM with Managed Identity
+  az login --identity
+  az role assignment list --assignee $(az account list --query '[0].id' -o tsv) --all
+  # Or via IMDS directly
+  curl -H "Metadata: true" \
+    "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/"
+  ```
+- `Microsoft.Compute/virtualMachines/runCommand/action` → execute commands on any VM with contributor rights.
+- Automation Account Runbook with high-privilege RunAs account → contributor can create and run runbooks to escalate.
+- Service Principal with `Application.ReadWrite.All` → add credentials to any app registration → impersonate app with its permissions.
+- Service Principal with `AppRoleAssignment.ReadWrite.All` + `RoleManagement.ReadWrite.Directory` → grant Global Admin to a controlled SP.
+- App Consent Phishing: create multi-tenant app requesting `Mail.Read`, `Files.ReadWrite.All`, `User.ReadWrite.All`, target admin for consent → persistent access without credentials.
+- Conditional Access bypass: enumerate CA policies via `az rest --method GET --uri 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies'` — look for excluded users/groups, missing device-compliance clauses, or app exclusions (e.g. Azure CLI/PowerShell often exempted). Legacy auth (SMTP/IMAP/POP) and device code flow frequently sidestep MFA when CA does not target `Other clients`.
+- Cross-tenant / multi-tenant app abuse (Storm-0558 pattern): a compromised or replay-forged signing key on a multi-tenant app can mint tokens accepted across foreign tenants. Enumerate multi-tenant apps: `az ad app list --query "[?signInAudience!='AzureADMyOrg'].{id:appId, name:displayName, audience:signInAudience}"`.
+
+**Enumerate Entra ID (Azure AD) roles:**
+```bash
+az rest --method GET \
+  --uri 'https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments?$expand=principal,roleDefinition'
+```
+
+**Key tools:** `MicroBurst` (Azure subdomain enum + storage enum), `AzureHound` (BloodHound for Azure), `GraphRunner` (Graph API abuse).
 
 ### Managed Identity abuse
 
@@ -109,6 +204,26 @@ If a user has `Microsoft.Automation/automationAccounts/runbooks/write` + `Micros
 
 ## GCP — Key escalation paths
 
+**GCP privilege escalation paths:**
+- `iam.serviceAccounts.actAs` → impersonate any service account via `--impersonate-service-account`.
+- `iam.serviceAccountKeys.create` → create a persistent key for a high-privilege SA.
+- `iam.roles.update` → add permissions to a custom role you own.
+- `compute.instances.setServiceAccount` → replace instance SA with a higher-privilege one.
+- `cloudfunctions.functions.create` + `iam.serviceAccounts.actAs` → Cloud Function with high-priv SA.
+- `iam.serviceAccounts.implicitDelegation` → chain service account impersonation.
+- Workload Identity Federation: check if external OIDC providers (GitHub, GitLab) are trusted with overly broad attribute mappings.
+  ```bash
+  # List workload identity pools
+  gcloud iam workload-identity-pools list --location=global
+  gcloud iam workload-identity-pools providers list --workload-identity-pool=<pool> --location=global
+  ```
+
+**GCP Organization Policy weaknesses:**
+- `orgpolicy.policy.set` at folder/project level bypasses org-wide `iam.disableServiceAccountKeyCreation`, `iam.allowedPolicyMemberDomains`, and `compute.vmExternalIpAccess` constraints — check per-project overrides: `gcloud org-policies list --project=<id>` and `gcloud org-policies describe <constraint> --project=<id>`.
+- Constraints inherited from ancestors can be relaxed by setting the policy on the project itself (boolean rules: a policy on the resource supersedes the parent's); a legacy `restore_default` policy re-enables key export.
+
+**Key tools:** `gcp_scanner` (Google), `GCPBucketBrute` (Rhino), `ScoutSuite` for GCP.
+
 ### Service Account impersonation chain
 
 ```bash
@@ -146,3 +261,29 @@ gcloud functions deploy pwn-func \
 # Invoke to execute code as high-priv SA
 gcloud functions call pwn-func
 ```
+
+---
+
+## Detection signatures
+
+| Cloud | API call / event | Attack it reveals |
+|-------|-----------------|-------------------|
+| AWS | `iam:CreatePolicyVersion` | Policy-version escalation |
+| AWS | `iam:AttachUserPolicy` / `iam:PutUserPolicy` | Direct policy attachment |
+| AWS | `iam:CreateAccessKey` on another user | Key creation for lateral move |
+| AWS | `iam:UpdateLoginProfile` on another user | Console password hijack |
+| AWS | `s3:GetObject` high volume or `s3:ListBucket` on multiple buckets | Storage enumeration |
+| AWS | `ec2:RunInstances` with `IamInstanceProfile` (non-standard role) | PassRole → EC2 escalation |
+| AWS | `lambda:UpdateFunctionCode` | Lambda code injection |
+| AWS | `ssm:SendCommand` / `ssm:StartSession` | No-SSH lateral movement |
+| AWS | `sts:AssumeRole` from unexpected principal | Cross-account pivot |
+| AWS | `secretsmanager:GetSecretValue` / `ssm:GetParameters` (new principal) | Secrets harvest |
+| AWS | EC2 IMDS credentials used outside the instance (GuardDuty: UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration) | Credential exfiltration |
+| Azure | `Microsoft.Authorization/roleAssignments/write` | RBAC escalation |
+| Azure | `Microsoft.KeyVault/vaults/secrets/read` | Key Vault enumeration |
+| Azure | `Microsoft.Compute/virtualMachines/runCommand/action` | VM command execution |
+| Azure | Managed Identity sign-in from unexpected IP | Managed Identity abuse |
+| Azure | App role assignment for high-privilege Graph permission | Service Principal escalation |
+| GCP | `iam.serviceAccountKeys.create` | SA key theft |
+| GCP | `compute.instances.setServiceAccount` | Privilege escalation |
+| GCP | `cloudfunctions.functions.create` with high-priv SA | Serverless escalation |
