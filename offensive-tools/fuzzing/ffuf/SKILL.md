@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:
   author: AeonDave
-  version: "1.2"
+  version: "1.3"
 ---
 
 # ffuf
@@ -41,7 +41,7 @@ ffuf -u http://FUZZ.example.com -w subdomains.txt -H "Host: FUZZ.example.com"
 | `-d <data>` | POST data body |
 | `-b <cookies>` | Cookie string |
 | `-r` | Follow redirects |
-| `-k` | No-op kept for compatibility: ffuf never verifies server certificates |
+| `-k` | Ignored (hidden compatibility flag): ffuf never verifies server certificates |
 | `-x <proxy>` | Proxy URL |
 | `-o <file>` | Output file |
 | `-of <format>` | Output format: `json`, `html`, `csv`, `md`, `all` |
@@ -76,16 +76,16 @@ ffuf -u https://authorized.example/api/FUZZ -w items.txt -H 'X-CSRF: TOKEN' \
 
 | Flag | Description |
 |------|-------------|
-| `-mc <codes>` | Match HTTP status codes (default `200,204,301,302,307,401,403,405`) |
+| `-mc <codes>` | Match HTTP status codes (default `200-299,301,302,307,401,403,405,500`) |
 | `-ml <n>` | Match by response lines |
 | `-mw <n>` | Match by word count |
 | `-ms <size>` | Match by response size |
-| `-mr <regex>` | Match by regex in body |
+| `-mr <regex>` | Match by regex in response headers plus body |
 | `-fc <codes>` | Filter (exclude) status codes |
 | `-fl <n>` | Filter by lines |
 | `-fw <n>` | Filter by words |
 | `-fs <n>` | Filter by size |
-| `-fr <regex>` | Filter by regex |
+| `-fr <regex>` | Filter by regex in response headers plus body |
 
 ## Multiple FUZZ Positions
 

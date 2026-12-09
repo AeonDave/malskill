@@ -10,7 +10,7 @@
 | `-ml <n>` | Match line count | `-ml 50` |
 | `-mw <n>` | Match word count | `-mw 100` |
 | `-ms <n>` | Match response size (bytes) | `-ms 4096` |
-| `-mr <regex>` | Match body regex | `-mr "Welcome"` |
+| `-mr <regex>` | Match regex in headers plus body | `-mr "Welcome"` |
 | `-mtime <n>` | Match response time (ms) | `-mtime 500` |
 
 ### Filter (exclude matching responses)
@@ -21,7 +21,7 @@
 | `-fl <n>` | Filter line count | `-fl 10` |
 | `-fw <n>` | Filter word count | `-fw 42` |
 | `-fs <n>` | Filter response size (bytes) | `-fs 1234` |
-| `-fr <regex>` | Filter body regex | `-fr "Not Found"` |
+| `-fr <regex>` | Filter regex in headers plus body | `-fr "Not Found"` |
 | `-ftime <n>` | Filter response time (ms) | `-ftime 5000` |
 
 ### Auto-Calibration (best practice)
@@ -33,6 +33,8 @@ ffuf -u https://target.com/FUZZ -w wordlist.txt -ac
 # -ach: auto-calibrate per-host (multi-FUZZ scenarios)
 ffuf -u https://FUZZ.target.com -w vhosts.txt -H "Host: FUZZ.target.com" -ach
 ```
+
+`-ac` calibrates from random-string probes sent at the start. A block page that appears only for certain payloads, after a rate limit, or once the session is flagged is not in those probes and passes through: filter it with `-fr`.
 
 ## Noise Reduction Strategy
 
@@ -57,11 +59,11 @@ ffuf -u https://target.com/FUZZ -w wordlist.txt -fw 42
 # Page says "Resource not found" → filter regex
 ffuf -u https://target.com/FUZZ -w wordlist.txt -fr "Resource not found"
 
-# WAF block page served with HTTP 200 (F5 ASM default): -fc cannot separate it from real 200s
+# Soft block: WAF block page served with HTTP 200 (BIG-IP ASM / Advanced WAF default response page; the status is configurable). -fc cannot separate it from real 200s
 ffuf -u https://target.com/FUZZ -w wordlist.txt -fr "requested URL was rejected"
 ```
 
-`-fr` is matched against headers plus body. A block page that embeds a request ID can vary in size, so `-fr` is safer than `-fs` for it.
+`-fr` and `-mr` match against the response headers plus the body, and a `FUZZ` keyword inside the pattern is replaced by the current payload. A block page that embeds a support ID varies in size, so use `-fr` rather than `-fs`.
 
 ## Multiple FUZZ Patterns
 
@@ -193,7 +195,7 @@ ffuf -u https://target.com/FUZZ -w wordlist.txt -p 0.1-0.5 -t 10
 ffuf -u https://target.com/FUZZ -w wordlist.txt -p 0.05-2.0 -t 5
 
 # Through Burp proxy (for manual review)
-ffuf -u https://target.com/FUZZ -w wordlist.txt -x http://127.0.0.1:8080 -k
+ffuf -u https://target.com/FUZZ -w wordlist.txt -x http://127.0.0.1:8080
 
 # Custom User-Agent
 ffuf -u https://target.com/FUZZ -w wordlist.txt \
