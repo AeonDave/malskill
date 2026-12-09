@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux, Windows, macOS."
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.2"
 ---
 
 # dnsx
@@ -45,18 +45,19 @@ cat subs.txt | dnsx -a -resp
 | `-r <resolvers>` | Custom resolver file |
 | `-rl <n>` | Rate limit (requests/second) |
 | `-t <n>` | Threads (default 100) |
-| `-timeout <n>` | Timeout (default 5s) |
+| `-timeout <n>` | Timeout (default 3s) |
 | `-silent` | Print results only |
 | `-o <file>` | Output file |
-| `-json` | JSON output |
+| `-json` | JSON lines output |
+| `-nc` | No colour codes in output |
 | `-auto-wildcard` | Filter wildcard subdomains |
 | `-cdn` | Show CDN name for resolved IPs |
 | `-asn` | Show ASN info for resolved IPs |
 | `-recon` | Query all record types at once |
-| `-wt <n>` | Wildcard threshold (default 5) |
+| `-wt <n>` | With `-wd`: hosts sharing one IP before the wildcard test runs (default 5; ignored by `-auto-wildcard`) |
 | `-retry <n>` | Retry failed queries |
 
-`-resp` output is version-dependent. dnsx 1.3.1 prints `host [A] [1.2.3.4]` / `host [CNAME] [target]`, coloured even when piped, with a trailing `[cdn]`/ASN bracket when `-cdn`/`-asn` is set; older docs show untagged `host [value]`. For scripts use `-json` (arrays `a`, `cname`, ...) or `-resp-only` with a single record type, and add `-nc` before parsing text.
+`-resp` prints one line per record, `host [TYPE] [value]`, with a CDN or ASN bracket appended under `-cdn`/`-asn`. The `[TYPE]` tag exists since v1.2.0 (before: `host [value]`). Colour codes are written when piped and, through v1.3.1, into `-o` files; `-nc` removes them. `-resp-only` prints the bare value with no host or type, so use it with one record type. Parse `-json` instead of text: arrays `a`, `aaaa`, `cname`, `mx`, `ns`, `txt`, `ptr` plus `host` and `status_code`; a key is absent when empty (`.cname[]?`).
 
 ## Common Workflows
 
@@ -91,10 +92,10 @@ dnsx -d target.com -mx -txt -resp -silent
 dnsx -d target.com -w subdomains.txt -r resolvers.txt -rl 500
 
 # Wildcard detection + filter
-dnsx -d target.com -w wordlist.txt -auto-wildcard -wt 3 -silent
+dnsx -d target.com -w wordlist.txt -auto-wildcard -silent
 
 # Extract CNAMEs (find dangling/takeovers)
-cat subs.txt | dnsx -cname -resp -silent | grep -v "target.com"
+cat subs.txt | dnsx -cname -json -silent | jq -r '.host as $h | .cname[]? | select(test("(^|\\.)target\\.com$"; "i") | not) | "\($h) \(.)"'
 ```
 
 ## Resources

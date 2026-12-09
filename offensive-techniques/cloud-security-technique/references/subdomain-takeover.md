@@ -36,7 +36,8 @@ curl -s "https://crt.sh/?q=%25.<domain>&output=json" | jq -r '.[].name_value' | 
 puredns bruteforce wordlist.txt <domain> -r resolvers.txt -l 100
 
 # Merge, dedupe, resolve
-sort -u all_subs.txt | dnsx -a -cname -resp -silent -o resolved.txt
+sort -u all_subs.txt | dnsx -a -cname -resp -nc -silent -o records.txt   # host [A|CNAME] [value] lines; CNAME targets for step 2
+cut -d' ' -f1 records.txt | sort -u > resolved.txt                       # host list for subjack
 ```
 
 ## 2. Fingerprinting

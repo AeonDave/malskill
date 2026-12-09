@@ -5,7 +5,7 @@ license: MIT
 compatibility: "AWS, Azure, GCP cloud environments. Requires provider CLI tools (aws-cli, az, gcloud) or in-workload shell access."
 metadata:
   author: AeonDave
-  version: "1.3"
+  version: "1.4"
   language: multi
 ---
 

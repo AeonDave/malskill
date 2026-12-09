@@ -74,10 +74,10 @@ dnsx detects by querying random subdomains and comparing responses.
 
 ```bash
 # Auto-detect and filter wildcards
-dnsx -d target.com -w wordlist.txt -wildcard -silent
+dnsx -d target.com -w wordlist.txt -auto-wildcard -silent
 
-# Adjust threshold (how many random probes to confirm wildcard)
-dnsx -d target.com -w wordlist.txt -wildcard -wt 5
+# Manual wildcard filter: -wt = minimum hosts sharing one IP before the wildcard test runs (-auto-wildcard ignores -wt)
+dnsx -d target.com -w wordlist.txt -wd target.com -wt 5 -silent
 
 # Manual check
 dig randomgarbage123456.target.com
@@ -89,11 +89,9 @@ dig randomgarbage123456.target.com
 CNAME pointing to deprovisioned service = potential takeover.
 
 ```bash
-# Extract dangling CNAMEs
-cat subs.txt | dnsx -cname -resp -silent > cnames.txt
-
-# Find CNAMEs NOT pointing back to target
-grep -v "target\.com" cnames.txt
+# CNAMEs that do not point back to the target, as "host cname" lines
+cat subs.txt | dnsx -cname -json -silent | \
+  jq -r '.host as $h | .cname[]? | select(test("(^|\\.)target\\.com$"; "i") | not) | "\($h) \(.)"' > cnames.txt
 
 # Check common takeover targets
 # AWS S3: *.s3.amazonaws.com, *.s3-website-*.amazonaws.com
@@ -163,17 +161,17 @@ subfinder -d "$TARGET" -silent -all -o "${OUT}/subs_passive.txt"
 
 # Step 2: DNS brute-force
 dnsx -d "$TARGET" -w /usr/share/seclists/Discovery/DNS/subdomains-top1million-20000.txt \
-  -silent -wildcard -o "${OUT}/subs_brute.txt"
+  -silent -auto-wildcard -o "${OUT}/subs_brute.txt"
 
 # Step 3: merge + resolve
 cat "${OUT}/subs_passive.txt" "${OUT}/subs_brute.txt" | sort -u | \
-  dnsx -a -cname -resp -silent -o "${OUT}/resolved.txt"
+  dnsx -a -cname -json -silent -o "${OUT}/resolved.json"
 
 # Step 4: extract IPs
-cat "${OUT}/resolved.txt" | grep -oP '\d+\.\d+\.\d+\.\d+' | sort -u > "${OUT}/ips.txt"
+jq -r '.a[]?' "${OUT}/resolved.json" | sort -u > "${OUT}/ips.txt"
 
 # Step 5: reverse DNS
 cat "${OUT}/ips.txt" | dnsx -ptr -resp-only > "${OUT}/ptr.txt"
 
-echo "Done. Subdomains: $(wc -l < ${OUT}/resolved.txt)"
+echo "Done. Subdomains: $(jq -r .host "${OUT}/resolved.json" | sort -u | wc -l)"
 ```
