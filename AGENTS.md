@@ -30,6 +30,8 @@ Before starting, read `knowledge/skill-creator/SKILL.md` — it defines skill st
 
 Repository maintenance tools belong in the root `scripts/`: discovery, analysis, validation, hygiene, scaffolding, packaging, and repeatable project updates. Use these canonical entrypoints; do not keep copies or compatibility wrappers inside skills. Put their regression tests in root `tests/`. A skill's own `scripts/` may contain helpers for that skill's task, such as artifact triage or creating an extension in another project; these are not malskill maintenance tools. Keep installer callsites and README commands current when moving tooling.
 
+Write shared tooling for Windows, Linux, and macOS. Resolve bundled resources relative to the installed script and test paths containing spaces. If a helper depends on a particular OS, name that prerequisite where the skill invokes it.
+
 ## Repository Structure & Boundaries
 
 `malskill` is an offsec-curated skill set. Support skills (`coding/`, `knowledge/`, `ai/`, etc.) exist only to improve the active security task.

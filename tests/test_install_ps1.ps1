@@ -3,7 +3,6 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $installer = Join-Path $repoRoot 'install.ps1'
 $testRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('malskill-ps1-test-' + [guid]::NewGuid())
 $testRoot = [System.IO.Path]::GetFullPath($testRoot)
-$python = (Get-Command python -ErrorAction Stop).Source
 $pwsh = (Get-Command pwsh -ErrorAction Stop).Source
 $checks = 0
 
@@ -59,6 +58,15 @@ try {
     }
 
     $ScriptDir = $repoRoot
+    $PythonInvocation = Get-PythonInvocation
+    $venvRoot = Join-Path $testRoot '.venv'
+    & $PythonInvocation.Exe @($PythonInvocation.PrefixArgs + @('-m', 'venv', '--without-pip', $venvRoot))
+    Assert-Test ($LASTEXITCODE -eq 0) 'Could not create fixture virtual environment.'
+    $ScriptDir = $testRoot
+    $venv = Get-PythonInvocation
+    $venvExe = if ($IsWindows) { 'Scripts/python.exe' } else { 'bin/python3' }
+    Assert-Test ($venv.Exe -ceq (Join-Path $venvRoot $venvExe)) 'The installer must prefer its native repository virtual environment.'
+    $ScriptDir = $repoRoot
     $SourceRoot = Join-Path $testRoot 'fixture-root'
     $DiscoveryExclusions = @('dist', 'installed-skills', 'node_modules', '__pycache__')
     New-FixtureSkill $SourceRoot
@@ -89,7 +97,6 @@ if paths:
     print(paths)
 raise SystemExit(int(os.environ.get('MALSKILL_SELECTOR_TEST_EXIT', '0')))
 '@)
-    $PythonInvocation = @{ Exe = $python; PrefixArgs = @() }
     $env:MALSKILL_SELECTOR_TEST_LOG = Join-Path $testRoot 'selector-log.txt'
     $env:MALSKILL_SELECTOR_TEST_PATHS = ".`ntechniques/child`ntechniques/child"
     $env:MALSKILL_SELECTOR_TEST_EXIT = '0'

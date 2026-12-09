@@ -83,22 +83,30 @@ function Test-SkillDiscoveryExcluded([string]$RootPath, [string]$CandidatePath) 
 }
 
 function Get-PythonInvocation {
-    $venvPython = Join-Path $ScriptDir ".venv\Scripts\python.exe"
-    if (Test-Path -LiteralPath $venvPython) {
-        return @{ Exe = $venvPython; PrefixArgs = @() }
+    if ($IsWindows) {
+        $venvPython = Join-Path $ScriptDir '.venv/Scripts/python.exe'
+        $names = @('python', 'py', 'python3')
+    } else {
+        $venvPython = Join-Path $ScriptDir '.venv/bin/python3'
+        $names = @('python3', 'python')
     }
 
-    $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
-    if ($pythonCmd) {
-        return @{ Exe = $pythonCmd.Source; PrefixArgs = @() }
+    $candidates = @(
+        if (Test-Path -LiteralPath $venvPython -PathType Leaf) { $venvPython }
+        foreach ($name in $names) {
+            Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+        }
+    )
+    foreach ($exe in $candidates) {
+        $prefixArgs = @()
+        if ($IsWindows -and [IO.Path]::GetFileNameWithoutExtension($exe) -eq 'py') { $prefixArgs = @('-3') }
+        try {
+            & $exe @prefixArgs -c 'import sys; sys.exit(sys.version_info < (3, 10))' *> $null
+            if ($LASTEXITCODE -eq 0) { return @{ Exe = $exe; PrefixArgs = $prefixArgs } }
+        } catch { continue }
     }
 
-    $pyCmd = Get-Command py -ErrorAction SilentlyContinue
-    if ($pyCmd) {
-        return @{ Exe = $pyCmd.Source; PrefixArgs = @('-3') }
-    }
-
-    throw "Python not found. Install Python or activate the repo virtual environment first."
+    throw "Python 3.10+ not found. Install Python or activate a compatible virtual environment."
 }
 
 try {

@@ -92,6 +92,19 @@ class InstallerTests(unittest.TestCase):
         self.require_success(self.run_installer("--skills", ".", "--format", "folder", "--layout", "group"))
         self.assertTrue((self.destination / self.source.name / "SKILL.md").is_file())
 
+    def test_select_existing_destination(self) -> None:
+        home = self.root / "agent home"
+        destination = home / ".agents" / "skills"
+        destination.mkdir(parents=True)
+        result = subprocess.run(
+            [BASH, (self.installer / "install.sh").as_posix(), "--source", self.source.as_posix(),
+             "--skills", "solo", "--format", "folder", "--layout", "flat"],
+            env={**os.environ, "HOME": home.as_posix()}, cwd=self.installer,
+            input=b"1\n", capture_output=True, timeout=45,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((destination / "solo" / "SKILL.md").is_file())
+
     def test_root_skill_target_collision_fails_before_writes(self) -> None:
         self.skill(".")
         self.skill(self.source.name)

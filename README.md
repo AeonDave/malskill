@@ -81,7 +81,7 @@ cp -r offensive-tools/windows/mimikatz ~/.agents/skills/
 ./install.sh --skills offensive-tools/windows/mimikatz --format folder --layout group --destination ~/.agents/skills
 ```
 
-The interactive selector uses arrow keys to navigate, Space to (de)select, `A` for the whole subtree, `C` to continue, and `Q`/`Esc` to cancel; `[x]` is fully selected and `[.]` partially. Local installers need Python 3.10+ with PyYAML and PowerShell 7 (`pwsh`).
+The interactive selector uses arrow keys to navigate, Space to (de)select, `A` for the whole subtree, `C` to continue, and `Q`/`Esc` to cancel. `[x]` marks a full selection and `[.]` a partial one. Both local installers need Python 3.10+ with PyYAML. Use Bash for `install.sh` or PowerShell 7+ (`pwsh`) for `install.ps1`.
 
 Skills are plain folders with no build step - copying one into your agent's skills directory activates it. Output **formats**: `folder` (directory), `.skill` (distributable zip), `zip`. Install **layouts**: `flat` (all under root) or `group` (preserve the category tree).
 
@@ -91,7 +91,7 @@ To update installed skills, delete the old malskill folders from the agent's ski
 
 ## Repository maintenance
 
-Project maintenance tools live in the root `scripts/` (shared by contributors and installers, not bundled inside any skill); regression tests live in `tests/`. Frontmatter validation and packaging need Python 3.10+ with PyYAML.
+Project maintenance tools live in the root `scripts/`, with regression tests in `tests/`. A helper that an installed skill needs for its own task ships in that skill's `scripts/` directory.
 
 ```bash
 # Scaffold a skill only when an existing one cannot cover the task

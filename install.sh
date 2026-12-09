@@ -425,7 +425,7 @@ choose_destination() {
     )
 
     for option in "${known_options[@]}"; do
-        if [[ -d "$option" && " ${ordered_options[*]} " != *" $option "* ]]; then
+        if [[ -d "$option" ]]; then
             ordered_options+=("$option")
         fi
     done
