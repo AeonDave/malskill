@@ -5,7 +5,7 @@ license: MIT
 compatibility: "AgentSkills-compatible agents; aws-cli, gcloud, gsutil required."
 metadata:
   author: AeonDave
-  version: "1.3"
+  version: "1.4"
 ---
 # Cloud CTF
 
@@ -25,14 +25,14 @@ Goal: solve cloud security CTF tasks by enumerating from a known entry point, co
 - Confirm identity before every service call.
 - Run `list-object-versions` / `gsutil ls -a` before concluding a bucket is empty.
 - Run `enumerate-iam` on every new credential set.
-- Verify KMS file format with `file` utility before decrypting.
-- Use Mimikatz (not samdump2) for EC2 Windows SAM.
+- Check with `file` whether a KMS blob is base64 text or raw binary before decrypting.
+- Use Mimikatz or `impacket-secretsdump LOCAL` (not samdump2) for Windows 10 1607+ / Server 2016+ SAM hashes.
 - Record the pivot graph: identity → permission → service → output → next identity.
 
 ## Anti-patterns
 
 - Skipping `list-object-versions` on S3/GCS buckets.
-- Using samdump2 on EC2 Windows SAM → null hash output.
+- Using samdump2 on Windows 10 1607+ / Server 2016+ SAM → blank hashes (AES-encrypted; use Mimikatz or impacket-secretsdump).
 - Using IMDS credentials from your local machine → GuardDuty alert.
 - Cracking bcrypt hashes before trying password reuse from recovered secrets.
 - Treating `AccessDenied` as dead-end — try versioned objects, different key IDs, or other services.
@@ -211,7 +211,7 @@ ARN resolution:
 - **ARN unique ID given**: create IAM trust policy with the ID → view Trust relationships → AWS auto-resolves to full ARN.
 - **Bucket challenge**: always run `list-object-versions` / `gsutil ls -a` first.
 - **KMS challenge**: get role via IMDS from inside the EC2 instance; use that role to decrypt.
-- **Snapshot challenge**: look for `WindowsImageBackup/` dir with `.vhdx`; Mimikatz not samdump2.
+- **Snapshot challenge**: look for `WindowsImageBackup/` dir with `.vhdx`; Mimikatz or impacket-secretsdump, not samdump2.
 - **GCP metadata challenge**: find `compute.instances.setMetadata` in custom role → SSH key injection.
 - **Multi-service chain**: draw the pivot graph before acting; document every identity and permission.
 - **Password reuse**: try all recovered secrets (all SM versions) as login passwords before cracking.

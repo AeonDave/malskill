@@ -5,7 +5,7 @@ license: MIT
 compatibility: "AWS, Azure, GCP cloud environments. Requires provider CLI tools (aws-cli, az, gcloud) or in-workload shell access."
 metadata:
   author: AeonDave
-  version: "1.2"
+  version: "1.3"
   language: multi
 ---
 
@@ -31,7 +31,7 @@ Goal: from **cloud credential, account ID, or workload shell** to **maximum demo
 ## Quality gates
 
 - IAM permissions enumerated before any escalation attempt.
-- Metadata service accessed only from within the workload (not externally) — credentials used via IMDS stay on the instance to avoid GuardDuty detection.
+- Metadata service accessed only from within the workload (not externally) — IMDS credentials used from outside AWS trigger GuardDuty `UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS`; from another AWS account, `.InsideAWS`.
 - Secrets harvest: read the minimum secret needed to prove access; do not dump entire Secrets Manager or Parameter Store.
 - Container escape: primitive confirmed before attempting breakout.
 - Cross-account pivot: trust relationship verified before role assumption.
@@ -105,8 +105,8 @@ aws iam get-user-policy --user-name <user> --policy-name <policy>
 aws iam list-groups-for-user --user-name <user>
 aws iam list-attached-group-policies --group-name <group>
 
-# List roles the user can assume
-aws iam list-roles --query 'Roles[?AssumeRolePolicyDocument]'
+# List all roles and their trust policies (filter for your principal to find assumable roles)
+aws iam list-roles --query 'Roles[].{RoleName:RoleName,Trust:AssumeRolePolicyDocument}'
 
 # Check permissions boundary
 aws iam get-user --user-name <user> --query 'User.PermissionsBoundary'
@@ -148,7 +148,7 @@ gcloud config list
 # List IAM policies at project level
 gcloud projects get-iam-policy <project-id>
 
-# Test specific permission
+# List role bindings per member
 gcloud projects get-iam-policy <project-id> --flatten="bindings[].members" --format="table(bindings.role)"
 
 # List service accounts
@@ -390,7 +390,13 @@ aws lambda get-function-configuration --function-name <name>
 aws lambda invoke --function-name <name> --payload file://event.json output.txt
 
 # Update function code to exfiltrate role credentials (if lambda:UpdateFunctionCode)
-import boto3, os, json
+# Package the handler below as a zip and deploy:
+aws lambda update-function-code --function-name <name> --zip-file fileb://payload.zip
+```
+
+```python
+import boto3
+
 def lambda_handler(event, context):
     sts = boto3.client('sts')
     return sts.get_caller_identity()  # Replace with desired action

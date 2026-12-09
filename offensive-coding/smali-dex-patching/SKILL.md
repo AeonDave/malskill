@@ -5,7 +5,7 @@ license: MIT
 compatibility: "apktool 2.11+ (smali/baksmali 3.0+), Android build-tools 34.0.0+ (apksigner, zipalign), Java 17+. Optional: uber-apk-signer (multi-scheme signing), jadx-cli / jadx-gui (Java view of DEX), apk-mitm (fast pinning bypass), apksigner v4 for idsig files, apk.sh for split-APK bundling."
 metadata:
   author: AeonDave
-  version: "1.3"
+  version: "1.4"
 ---
 
 # Smali / DEX Patching
@@ -94,7 +94,7 @@ Golden rule: **decompile → find in Java → edit in smali → rebuild → alig
 
 - `apksigner verify --verbose patched-signed.apk` — reports which schemes are signed. Fail = broken.
 - `unzip -p patched-signed.apk AndroidManifest.xml | file -` → should be "Android binary XML" (means apktool assembled correctly).
-- `aapt dump badging patched-signed.apk | head` — package name, permissions, min/target SDK.
+- `aapt2 dump badging patched-signed.apk | head` — package name, permissions, min/target SDK.
 - `zipalign -c -v 4 patched-signed.apk` — verify alignment. `-P 16` for 16 KB `.so` alignment on modern APKs.
 
 ---

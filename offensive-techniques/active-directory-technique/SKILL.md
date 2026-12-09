@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Windows Active Directory environments; domain auth context required for most phases."
 metadata:
   author: AeonDave
-  version: "2.1"
+  version: "2.2"
   language: multi
 ---
 
@@ -73,7 +73,7 @@ Do not brute-force domain accounts blindly — AD lockout policies are common. S
 - BloodHound path identified before blind lateral movement attempts.
 - NTLM relay verified: target list only includes hosts without SMB signing.
 - Certificate abuse: template vulnerability class confirmed before request.
-- DCSync: krbtgt hash validated (test decrypt with known user hash).
+- DCSync: krbtgt hash validated (forge test TGT and confirm service access).
 - Domain trust: child domain SID and parent EA SID confirmed before ticket forging.
 - Diamond Ticket: AES256 key used (RC4 triggers detection).
 - NoPac: MachineAccountQuota > 0 verified before exploitation.
@@ -102,7 +102,7 @@ Match the current phase or blocker, then read the named file before acting:
 - [references/kerberos-only-and-badsuccessor.md](references/kerberos-only-and-badsuccessor.md) — Load when NTLM is disabled for LDAP, RC4 is banned for AS-REQ, shadow credentials fail with `KDC_ERR_PADATA_TYPE_NOSUPP`, or you need to exploit BadSuccessor (dMSA) in single-actor or split-identity mode.
 - [references/ntlm-relay.md](references/ntlm-relay.md) — Relay chain setup, coercion methods, relay target selection, SOCKS relay for tool chaining. Read for Phase 3: LLMNR/NBT-NS/mDNS poisoning, SMB signing check, coercion (Coercer, PetitPotam), ntlmrelayx impact options.
 - [references/ad-services-abuse.md](references/ad-services-abuse.md) — AD-integrated DNS (ADIDNS) record injection via LDAP, rogue WSUS server attack chain (DNS poison + TLS cert + SYSTEM exec), MS DNS record format. Read when broadcast poisoning is not viable and a DNS record must redirect a service, or for rogue WSUS.
-- [references/certificate-abuse.md](references/certificate-abuse.md) — ADCS ESC1-15 attack chains (incl. EKUwu/CVE-2024-49019), certificate auth, CA enumeration, PKINIT, shadow credentials, Golden Certificate, TLS service impersonation (non-PKINIT cert abuse for WSUS/SCCM/ADFS). Read for Phase 4 whenever AD CS is present, and for Shadow Credentials after a GenericWrite edge.
+- [references/certificate-abuse.md](references/certificate-abuse.md) — ADCS ESC1-16 attack chains (incl. EKUwu/CVE-2024-49019), certificate auth, CA enumeration, PKINIT, shadow credentials, Golden Certificate, TLS service impersonation (non-PKINIT cert abuse for WSUS/SCCM/ADFS). Read for Phase 4 whenever AD CS is present, and for Shadow Credentials after a GenericWrite edge.
 - [references/lateral-movement-ad.md](references/lateral-movement-ad.md) — Protocol × credential type matrix, WMI/DCOM/RDP/WinRM/SMB patterns, detection signatures to avoid. Read for Phase 5: SMB/WinRM/MSSQL execution, credential extraction after local admin, PrintNightmare.
 - [references/rodc-attacks.md](references/rodc-attacks.md) — RODC Golden Ticket and KeyList Attack: kvno encoding, PRP prerequisite, krbtgt_XXXXX extraction, forge/reveal commands and caveats. Read when an RODC is compromised.
 - [references/domain-persistence.md](references/domain-persistence.md) — AdminSDHolder, Skeleton Key, SSP backdoor, DSRM abuse, DCShadow, Golden Certificate persistence. Read in Phase 6 for persistence.

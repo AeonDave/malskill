@@ -6,11 +6,11 @@ Key Windows Event IDs triggered by AD attacks:
 |----------|---------|-------------------|
 | 4624 | Successful logon | Lateral movement, PTH |
 | 4625 | Failed logon | Password spraying |
-| 4648 | Explicit credential logon | Pass-the-Hash |
+| 4648 | Explicit credential logon | Runas / explicit credential use |
 | 4662 | Operation on directory object | DCSync |
 | 4741 | Computer account created | NoPac, RBCD setup |
 | 4742 | Computer account modified | NoPac (sAMAccountName rename) |
-| 4768 | Kerberos TGT requested | Golden/Diamond Ticket reuse |
+| 4768 | Kerberos TGT requested | Golden Ticket by absence: 4769 with no preceding 4768 for the account |
 | 4769 | Kerberos service ticket requested | Kerberoasting, cross-forest |
 | 4771 | Kerberos pre-auth failed | AS-REP Roasting |
 | 4720 | User account created | RBCD / persistence |

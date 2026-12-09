@@ -209,10 +209,10 @@ If `UNW_FLAG_CHAININFO` is set, after the code array there is another `RUNTIME_F
 ## Exception dispatch flow (user mode)
 
 1. Hardware or software raises → kernel transfers to `KiUserExceptionDispatcher` in ntdll
-2. `RtlDispatchException` walks the function table starting at faulting RIP
-3. For each frame: `RtlLookupFunctionEntry` → `RtlVirtualUnwind` → check for registered handler
-4. Handler decides: `ExceptionContinueSearch` / `ContinueExecution`
-5. If unhandled → `UnhandledExceptionFilter` → VEH chain → process terminate via `NtTerminateProcess`
+2. `RtlDispatchException` walks the VEH chain first; handler returns `EXCEPTION_CONTINUE_EXECUTION` (resume) or `EXCEPTION_CONTINUE_SEARCH` (next handler)
+3. If no VEH handled: walk SEH frames via `.pdata` — `RtlLookupFunctionEntry` → `RtlVirtualUnwind` → if `UNW_FLAG_EHANDLER`, call the language handler
+4. Language handler returns `ExceptionContinueExecution`, `ExceptionContinueSearch`, `ExceptionNestedException`, or `ExceptionCollidedUnwind`
+5. If unhandled → `UnhandledExceptionFilter` → process terminate via `NtTerminateProcess`
 
 ### KiUserExceptionDispatcher
 
@@ -237,7 +237,7 @@ When the kernel detects an exception (fault, INT3, STATUS_GUARD_PAGE_VIOLATION, 
    - If `UNW_FLAG_EHANDLER` set, call the handler
    - Otherwise `RtlVirtualUnwind` to parent frame, repeat
 
-**Offensive use**: VEH registration (`RtlAddVectoredExceptionHandler`) is a pre-SEH hook, runs before stack-based handlers. Common abuse: register VEH, trigger a fault, have VEH set `ContextRecord->Rip` to shellcode, return `ExceptionContinueExecution`. Leaves minimal forensic trace compared to thread creation.
+**Offensive use**: VEH registration (`RtlAddVectoredExceptionHandler`) is a pre-SEH hook, runs before stack-based handlers. Common abuse: register VEH, trigger a fault, have VEH set `ContextRecord->Rip` to shellcode, return `EXCEPTION_CONTINUE_EXECUTION`. Leaves minimal forensic trace compared to thread creation.
 
 ### RtlVirtualUnwind
 

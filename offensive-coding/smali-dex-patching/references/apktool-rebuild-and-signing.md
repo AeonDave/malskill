@@ -65,7 +65,7 @@ Key fields:
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `Error: could not decode arsc file` | Original APK uses unsupported resource format | Retry with `apktool d -s` (skip resources); patch only smali |
+| `Error: could not decode arsc file` | Original APK uses unsupported resource format | Retry with `apktool d -r` (skip resources); patch only smali |
 | `resource id 0x7f0x0000 already used` | Two `public.xml` entries for the same ID | Deduplicate; usually from combining two split APKs |
 | `Method too large` | Smali method has too many instructions after edit | Refactor edit into a helper method; use `.method static synthetic` |
 | `Invalid resource directory name: res/font-v26` | Non-standard folder | Add to `doNotCompress` in `apktool.yml`, or accept the warning |
@@ -151,7 +151,7 @@ Signer #1 certificate SHA-256 digest: <hash>
 | v2 (APK Signature Scheme v2) | Whole-file signature block outside the JAR structure | Android 7+ minimum for compatibility; per-file entries can't be tampered |
 | v3 | v2 + **signature lineage** for key rotation | Android 9+; use if you need to rotate signing keys |
 | v3.1 | v3 with per-signer scope constraints | Android 13+; niche |
-| v4 | Fs-verity / streaming compatibility; produces `<apk>.idsig` sidecar file | Android 11+; required for Play delivery of certain configurations |
+| v4 | Incremental installation; produces `<apk>.idsig` sidecar file; requires v2 or v3 | Android 11+; optional (enables `adb install --incremental`) |
 
 | Target SDK | Minimum |
 |------------|---------|

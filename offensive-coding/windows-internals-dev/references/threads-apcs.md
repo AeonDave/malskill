@@ -28,7 +28,7 @@ NTSTATUS NtCreateThreadEx(
 2. Initial context populated from caller params (start address, parameter, stack info)
 3. If `THREAD_CREATE_FLAGS_CREATE_SUSPENDED` set → thread placed in waiting state
 4. Otherwise queued for execution
-5. First user-mode code on thread is `LdrInitializeThunk` (unless `THREAD_CREATE_FLAGS_SKIP_LOADER_INIT`) — runs DLL TLS callbacks, `DllMain(DLL_THREAD_ATTACH)` for every loaded DLL, then jumps to start address
+5. First user-mode code on thread is `LdrInitializeThunk` (unless `THREAD_CREATE_FLAGS_SKIP_LOADER_INIT`) — runs DLL TLS callbacks, `DllMain(DLL_THREAD_ATTACH)` for every loaded DLL that has not called `DisableThreadLibraryCalls`, then jumps to start address
 
 **Offensive note**: `SKIP_LOADER_INIT` (0x20) skips the entire LdrInit chain — useful for shellcode threads that must not run `DLL_THREAD_ATTACH` across every loaded DLL. `SKIP_THREAD_ATTACH` (0x2) skips only the DLL_THREAD_ATTACH notifications, not TLS callbacks or the loader chain.
 

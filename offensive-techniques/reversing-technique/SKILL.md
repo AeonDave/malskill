@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Cross-platform binaries (PE/ELF/Mach-O), firmware images,.NET assemblies, network captures; User-mode focus; kernel RE referenced but not detailed."
 metadata:
   author: AeonDave
-  version: "1.5"
+  version: "1.6"
   language: asm,c,cpp,rust,go,python,csharp
   objectives: "malware-analysis, software-protection-analysis, patch-diffing, firmware-reversing, dotnet-reversing, protocol-reversing, vulnerability-hunting, binary-variant-querying, exploitability-triage, secrets-extraction, custom-vm-reversing, anti-analysis-bypass, side-channel-re, language-specific-re"
 ---

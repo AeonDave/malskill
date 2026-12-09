@@ -356,7 +356,7 @@ Run Ghidra without GUI for batch triage:
 - Secrets often: XORed with single byte, or AES with embedded key.
 - C2 config: may be JSON/XML in resources, or encrypted blob.
 - API keys/tokens: search for common patterns (`Bearer`, `api_key`, `secret`).
-- Use `radare2` to search for crypto constants: `/R opcode` for ROP, but for crypto search bytes.
+- Use `radare2` to search for crypto material: `/x <hex>` for exact byte patterns, `/ca aes` for expanded AES keys, `/cr` for RSA/ECC private keys, `/cd` for certificates.
 
 **Tool citations:**
 - `ghidra` — identify crypto algorithms, recover keys.

@@ -715,7 +715,7 @@ The goal is to analyze the 64-bit payload in isolation:
 | FindWindow/Process | Detects debugger windows | Hook with `frida` or NOP | `x64dbg` |
 | CRC/integrity | Checks code section hashes | Patch check or suspend thread | `x64dbg` breakpoint |
 | VM detection | Detects VirtualBox/VMware | Use real hardware or hide with VM detection bypass | `ScyllaHide` |
-| Anti-dump | Prevents memory dumping | Use `Scylla` for IAT fix | `x64dbg` + Scylla |
+| Anti-dump | Prevents memory dumping | Dump with Scylla, then rebuild the IAT as a separate step | `x64dbg` + Scylla |
 | Obfuscation (.NET) | Renames, control flow, constants | Use `de4dot`, dnSpyEx decompile | `dnspy` |
 
 ### Unpacking workflow

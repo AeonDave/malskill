@@ -251,7 +251,7 @@ gcloud iam workload-identity-pools providers describe <provider> \
 ### Cloud Function escalation
 
 ```bash
-# Create function with high-priv SA (requires iam:PassRole equivalent + cloudfunctions.functions.create)
+# Create function with high-priv SA (requires iam.serviceAccounts.actAs on the SA + cloudfunctions.functions.create)
 gcloud functions deploy pwn-func \
   --runtime python312 \
   --trigger-http \

