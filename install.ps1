@@ -191,7 +191,8 @@ function Select-Skills([object[]]$Skills) {
     }
 
     if ($SkillRefs.Count -gt 0) {
-        return Resolve-SkillReferences -Skills $Skills -References $SkillRefs
+        $references = @($SkillRefs | ForEach-Object { $_ -split ',' } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+        return Resolve-SkillReferences -Skills $Skills -References $references
     }
 
     Write-Step "Discovered $($Skills.Count) skill folders under $SourceRoot"
@@ -202,7 +203,14 @@ function Select-Skills([object[]]$Skills) {
         })
         $json = ConvertTo-Json -InputObject $selectorSkills -Depth 3
         [System.IO.File]::WriteAllText($skillsFile, $json, [System.Text.UTF8Encoding]::new($false))
-        $selectedPaths = @(& $PythonInvocation.Exe @($PythonInvocation.PrefixArgs + @($SelectorScript, '--skills-file', $skillsFile)))
+        # The selector writes UTF-8; decode it as such whatever the console code page is.
+        $previousEncoding = [Console]::OutputEncoding
+        [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+        try {
+            $selectedPaths = @(& $PythonInvocation.Exe @($PythonInvocation.PrefixArgs + @('-X', 'utf8', $SelectorScript, '--skills-file', $skillsFile)))
+        } finally {
+            [Console]::OutputEncoding = $previousEncoding
+        }
         if ($LASTEXITCODE -ne 0) {
             throw "Skill selection cancelled or failed."
         }
@@ -238,6 +246,8 @@ function Select-Destination {
     foreach ($path in @(
         (Join-Path $homeDir '.agents\skills'),
         (Join-Path $homeDir '.claude\skills'),
+        (Join-Path $homeDir '.pi\agent\skills'),
+        (Join-Path $homeDir '.codex\skills'),
         (Join-Path $homeDir '.copilot\skills')
     )) {
         $resolved = [System.IO.Path]::GetFullPath($path)
@@ -399,8 +409,11 @@ function Test-InstallPathContains([string]$ParentPath, [string]$ChildPath) {
     return $child.Equals($parent, $comparison) -or $child.StartsWith($prefix, $comparison)
 }
 
-function Assert-NoInstallReparsePoints([string]$PathValue, [System.Collections.Generic.HashSet[string]]$CheckedPaths = $null) {
+function Assert-NoInstallReparsePoints([string]$PathValue, [System.Collections.Generic.HashSet[string]]$CheckedPaths = $null, [string]$StopAt = "") {
+    # Check the path and its ancestors up to and including $StopAt. Links above that root are the
+    # system's (macOS /var -> /private/var); Resolve-InstallRoot has already followed them.
     $current = Get-AbsoluteInstallPath $PathValue
+    $stop = if ([string]::IsNullOrWhiteSpace($StopAt)) { "" } else { Get-AbsoluteInstallPath $StopAt }
     while (-not [string]::IsNullOrWhiteSpace($current)) {
         if ($null -ne $CheckedPaths -and $CheckedPaths.Contains($current)) {
             break
@@ -414,8 +427,31 @@ function Assert-NoInstallReparsePoints([string]$PathValue, [System.Collections.G
         if ($null -ne $CheckedPaths) {
             [void]$CheckedPaths.Add($current)
         }
+        if ($stop -and -not (Test-InstallPathContains -ParentPath $stop -ChildPath $current)) {
+            break
+        }
+        if ($stop -and $current -eq $stop) {
+            break
+        }
         $current = [System.IO.Path]::GetDirectoryName($current)
     }
+}
+
+function Resolve-InstallRoot([string]$PathValue) {
+    # Follow links in the ancestors of a root, keep its last component: a root that is itself a link
+    # is still refused by Assert-NoInstallReparsePoints.
+    $code = 'import os, sys; p = os.path.abspath(sys.argv[1]); print(os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p)))'
+    $previous = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    try {
+        $resolved = & $PythonInvocation.Exe @($PythonInvocation.PrefixArgs + @('-X', 'utf8', '-c', $code, $PathValue))
+    } finally {
+        [Console]::OutputEncoding = $previous
+    }
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($resolved)) {
+        throw "Could not resolve path: $PathValue"
+    }
+    return ([string]$resolved).Trim()
 }
 
 function Assert-InstallTargetWithinRoot([string]$TargetPath, [string]$DestinationRoot, [System.Collections.Generic.HashSet[string]]$CheckedPaths = $null) {
@@ -424,7 +460,7 @@ function Assert-InstallTargetWithinRoot([string]$TargetPath, [string]$Destinatio
     if ($target -eq $destinationPath -or -not (Test-InstallPathContains -ParentPath $destinationPath -ChildPath $target)) {
         throw "Install target must be inside the destination root: $target"
     }
-    Assert-NoInstallReparsePoints -PathValue $target -CheckedPaths $CheckedPaths
+    Assert-NoInstallReparsePoints -PathValue $target -CheckedPaths $CheckedPaths -StopAt $destinationPath
 }
 
 function New-InstallSourcePathIndex([object[]]$SourceSkills) {
@@ -475,9 +511,9 @@ function Assert-SafeInstallTargets([object[]]$SelectedSkills, [object[]]$SourceS
     $sourcePathIndex = New-InstallSourcePathIndex $SourceSkills
     # This cache exists only during preflight; writes and deletion recheck the target.
     $checkedPaths = [System.Collections.Generic.HashSet[string]]::new($sourcePathIndex.Paths.Comparer)
-    Assert-NoInstallReparsePoints -PathValue $SourceRoot -CheckedPaths $checkedPaths
+    Assert-NoInstallReparsePoints -PathValue $SourceRoot -CheckedPaths $checkedPaths -StopAt $SourceRoot
     foreach ($sourceSkill in $SourceSkills) {
-        Assert-NoInstallReparsePoints -PathValue $sourceSkill.FullPath -CheckedPaths $checkedPaths
+        Assert-NoInstallReparsePoints -PathValue $sourceSkill.FullPath -CheckedPaths $checkedPaths -StopAt $SourceRoot
     }
     foreach ($skill in $SelectedSkills) {
         if ($FormatChoice -eq 'folder') {
@@ -577,6 +613,7 @@ try {
     Write-Host ""
 
     # ── Skills flow ──
+    $SourceRoot = Resolve-InstallRoot $SourceRoot
     $skills = Get-SkillDirectories -RootPath $SourceRoot
     $selectedSkills = @(Select-Skills -Skills $skills)
     if ($selectedSkills.Count -eq 0) {
@@ -586,7 +623,7 @@ try {
     $resolvedFormat = Select-Format
     $resolvedLayout = Select-Layout
     Assert-UniqueArtifactNames -SelectedSkills $selectedSkills -LayoutChoice $resolvedLayout
-    $destinationRoot = Select-Destination
+    $destinationRoot = Resolve-InstallRoot (Select-Destination)
     Write-Step ("Checking source and destination paths for {0} selected skill(s)" -f $selectedSkills.Count)
     Assert-SafeInstallTargets -SelectedSkills $selectedSkills -SourceSkills $skills -DestinationRoot $destinationRoot -LayoutChoice $resolvedLayout -FormatChoice $resolvedFormat
 

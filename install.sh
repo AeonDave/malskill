@@ -420,6 +420,8 @@ choose_destination() {
     known_options=(
         "$home_dir/.agents/skills"
         "$home_dir/.claude/skills"
+        "$home_dir/.pi/agent/skills"
+        "$home_dir/.codex/skills"
         "$home_dir/.copilot/skills"
         "/etc/codex/skills"
     )
