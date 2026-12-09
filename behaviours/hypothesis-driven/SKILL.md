@@ -5,7 +5,7 @@ license: MIT
 compatibility: "AgentSkills-compatible investigation workflow for debugging, exploit research, CTF solving, incident response, reverse engineering, and data-backed technical research."
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Hypothesis-Driven Investigation
@@ -123,10 +123,7 @@ When reporting investigation results, include:
 
 ## Resources
 
-Load on demand:
-
-- `references/hypothesis-patterns.md` — hypothesis templates and falsifier examples per domain (debugging, CTF/exploit, reversing, incident, research).
-- `references/cognitive-biases.md` — biases that derail investigation and counter-moves to apply during it.
+When a candidate lacks a mechanism or a falsifier, or several runs need comparing, load [references/hypothesis-patterns.md](references/hypothesis-patterns.md) for the template, the observation matrix, and per-domain examples (debugging, CTF/exploit, reversing, incident, research).
 
 Pair with:
 

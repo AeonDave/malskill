@@ -2,6 +2,8 @@
 
 Load when coordinating work in Claude Code. Inspect the installed version, exposed tools, selected agent definition, and effective model settings. Use the current tool schema; a feature described online may be unavailable or disabled in this session.
 
+After auto-compaction Claude Code re-attaches only the start of each invoked skill and can drop the skills invoked earliest. In a long session, invoke a skill again before relying on its later sections or when its rules stop being followed. [Skill content lifecycle](https://code.claude.com/docs/en/skills#skill-content-lifecycle)
+
 ## Select the mechanism
 
 | Mechanism | Use when | Operating rule |

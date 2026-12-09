@@ -27,9 +27,9 @@ Invalid: PDF-Processing  (uppercase)
 
 ## Description Rules
 
-- Must cover both *what* the skill does and *when* to activate it
+- Should cover both *what* the skill does and *when* to activate it
 - Include discriminating task contexts, file types, or domain terms; avoid exhaustive keyword lists
-- Keep it under 1 024 characters
+- Keep it within 1 024 characters
 - The open specification accepts YAML string forms, including folded block scalars. This repository's `quick_validate.py` requires a plain or quoted string and rejects `description: >`, `>-`, and `>+`.
 - This repository's validator also rejects `<` and `>` in descriptions; that is a local compatibility rule, not an open-spec constraint.
 
@@ -67,6 +67,8 @@ On demand:  resources needed for the selected task
 ```
 
 The specification recommends a body under 5000 tokens and a `SKILL.md` under 500 lines. These are upper guidelines, not targets or validator rules; routing sections also consume context. Split independently needed subtasks instead of waiting for a size threshold, and keep each resource focused. Host discovery and context limits can differ.
+
+One host limit is hard: after auto-compaction Claude Code re-attaches only the first 5,000 tokens of each invoked skill, within a 25,000-token budget shared by all invoked skills and filled from the most recent ([skill content lifecycle](https://code.claude.com/docs/en/skills#skill-content-lifecycle)). There, a body over that size loses its tail mid-session, including any routing placed at the end.
 
 ## File Reference Syntax
 

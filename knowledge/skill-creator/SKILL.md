@@ -4,7 +4,7 @@ description: "Create, revise, evaluate, or package Agent Skills. Use for SKILL.m
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.7"
+  version: "1.8"
 ---
 
 # Skill Creator
@@ -19,14 +19,15 @@ For a skill-app with executable workflows and consistent deliverables, load [ski
 
 - Reuse an existing skill when its scope already fits; fix its routing if discovery is the problem.
 - Create a skill only for a distinct recurring capability. Keep one-off inputs in the task prompt and repository-wide conventions in repository instructions.
-- Preserve supported behavior, metadata, user decisions, and authorization boundaries unless their change is part of the request.
+- Preserve supported behavior, metadata, and user decisions unless their change is part of the request.
 - Separate the observed failure from a proposed remedy. Try deleting or narrowing conflicting instructions before adding another rule.
+- Treat advice from an article, vendor guide, or another skill library as a hypothesis: adopt it for a failure or gap found in this skill, check limits against the primary source, and check version history for a rule already tried and removed.
 
 ## Author the smallest useful instruction set
 
 **Brief, clear, specific, useful.** Assume competence in ordinary domain knowledge and tool use. Retain non-obvious constraints, decision criteria, output contracts, and verification that prevent a concrete failure. Ground technical claims in the current implementation, a real run, or a primary source; qualify uncertain conditions.
 
-Define the outcome and when work is complete. Prescribe a sequence only when order matters; otherwise let the agent choose the method. Record genuine approval boundaries without inserting review stops into already-authorized work. Do not turn a workaround for one model into a universal requirement.
+Define the outcome and when work is complete. Prescribe a sequence only when order matters; otherwise let the agent choose the method. A skill states how to do the task, not whether it may be done: leave authorization, scope, approval stops, and misuse warnings to the host and project unless that policy is the skill's subject. Do not turn a workaround for one model into a universal requirement.
 
 ### Frontmatter
 
@@ -45,11 +46,11 @@ Load [references/spec.md](references/spec.md) when choosing optional fields or c
 
 ### Body and resources
 
-Keep shared decisions and constraints in `SKILL.md`. For independently used workflows, make it a compact router with explicit conditions for loading each resource. A short, single-workflow skill can remain one file.
+Keep shared decisions and constraints in `SKILL.md`, and place them and the resource routes before task detail: a host can keep only the start of a long skill after context compaction ([references/spec.md](references/spec.md) gives the Claude Code limit). For independently used workflows, make it a compact router with explicit conditions for loading each resource. A short, single-workflow skill can remain one file.
 
 | Resource | Add when |
 |---|---|
-| `scripts/` | Repeated mechanics or fragile operations need deterministic execution. Specify inputs, outputs, dependencies, and failures. |
+| `scripts/` | Repeated mechanics or fragile operations need deterministic execution. Specify inputs, outputs, dependencies, and failures. Take choices as arguments: an agent's shell cannot answer a prompt. Route each script from the instruction that runs it. |
 | `references/` | A subtask needs depth that other tasks can skip. Link the exact file with a "load when" condition. |
 | `assets/` | The agent needs a reusable template or static file in the output. |
 

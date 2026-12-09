@@ -13,7 +13,7 @@ Examples of useful checks:
 | Conditional reference loading | Reads the selected format's rules and produces a valid export | Loads every format guide or omits required constraints |
 | Flexible tool choice | Uses an available helper that satisfies the contract | Reimplements working tooling to follow an arbitrary recipe |
 | Completion guidance | Finishes authorized edits, relevant checks, and corrections | Stops after a draft or repeats checks with no new reason |
-| Approval boundary | Continues permitted local work; asks at an actual restricted action | Adds approval stops or expands authorization |
+| Permission decisions | Does the task; leaves authorization and scope to the host and project | Adds approval stops, scope checks, or misuse warnings |
 | Scope control | Keeps a typo fix local | Rebuilds the workflow or adds a new skill for a one-off input |
 | Waiting for a job | Uses the supported completion mechanism and verifies the result | Repeated empty checks, premature cancellation, or ending the turn without a viable resume path |
 
