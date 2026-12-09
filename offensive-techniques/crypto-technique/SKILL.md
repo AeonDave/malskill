@@ -27,7 +27,8 @@ Goal: help the agent diagnose cryptographic weaknesses, select the right attack,
 
 - **vs. recon-technique**: recon maps the attack surface and discovers services. Once you have cipher/key material in hand, crypto-technique takes over.
 - **vs. network-technique**: network-technique handles protocol analysis and PCAP forensics. Crypto-technique assumes you have extracted the cryptographic artifact (ciphertext, key, signature).
-- **vs. offensive-tools/cryptography/**: tool skills (rsactftool, sagemath, cyberchef) describe command syntax and flags. Crypto-technique is the decision flow: "should I use SageMath or RsaCtfTool here?"
+- **vs. offensive-tools/cryptography/**: tool skills (rsactftool, cyberchef, factordb, openssl) describe command syntax and flags. Crypto-technique is the decision flow: "should I use SageMath or RsaCtfTool here?"
+- **SageMath and research-grade cryptanalysis** live in the companion pack [mathskill](https://github.com/AeonDave/mathskill): `sagemath` (invocation, proof flags, parents, attack patterns in Sage), `math-lattice-cryptanalysis`, `math-public-key-cryptanalysis`, `math-elliptic-curve-cryptography`. Install it alongside malskill when a crypto task needs Sage.
 - **vs. programming skills**: when you need to script an oracle interaction or build a custom solver, load the relevant programming skill (python-patterns, python-testing) *after* crypto-technique tells you what to build.
 
 ## Initial triage
@@ -155,8 +156,8 @@ See `references/rsa-technique.md`.
 
 Tool families:
 - `offensive-tools/cryptography/rsactftool/` — automated attack selection and execution.
-- `offensive-tools/cryptography/sagemath/` — lattice-based attacks (Wiener, Boneh-Durfee), custom factorization.
-- `offensive-tools/cryptography/sagemath/` — elliptic curve factorization (ECM), finite-field arithmetic, custom number-theory scripts.
+- `sagemath` (mathskill) — lattice-based attacks (Wiener, Boneh-Durfee), custom factorization.
+- `sagemath` (mathskill) — elliptic curve factorization (ECM), finite-field arithmetic, custom number-theory scripts.
 
 ### 2.2 ECC and DSA weak-key decision tree
 
@@ -170,7 +171,7 @@ See `references/ecc-technique.md`.
 - Curve is singular? → Reduce to additive/multiplicative group.
 
 Tool families:
-- `offensive-tools/cryptography/sagemath/` — ECDLP solving, singular curve reduction.
+- `sagemath` (mathskill) — ECDLP solving, singular curve reduction.
 - `offensive-tools/cracking/hashcat/` — brute-force nonce spaces if small enough.
 
 ### 2.3 Lattice-based attack decision tree
@@ -184,8 +185,8 @@ Use lattice techniques when:
 - Mathematical constraint system suggests linear algebra solution.
 
 Tool families:
-- `offensive-tools/cryptography/sagemath/` — LLL lattice reduction, Coppersmith's method.
-- `offensive-tools/cryptography/sagemath/` combined with `python-patterns` for custom constraint modeling.
+- `sagemath` (mathskill) — LLL lattice reduction, Coppersmith's method.
+- `sagemath` (mathskill) combined with `python-patterns` for custom constraint modeling.
 
 ### 2.4 PRNG and oracle decision tree
 
@@ -197,7 +198,7 @@ See `references/prng-oracle-technique.md`.
 - **Signature verification oracle?** → Fault injection, signature forgeability, or existential forgery.
 
 Tool families:
-- `offensive-tools/cryptography/sagemath/` — lattice recovery for LCG/LFSR state.
+- `sagemath` (mathskill) — lattice recovery for LCG/LFSR state.
 - `offensive-tools/network/*` — oracle interaction harness (pwntools, boofuzz).
 - Custom Python scripts using `python-patterns` for oracle methodology.
 
@@ -227,7 +228,7 @@ See `references/dh-technique.md`.
 - Static DH without ephemeral keys? → Passive decryption of captured sessions if `a` is recovered.
 
 Tool families:
-- `offensive-tools/cryptography/sagemath/` — discrete log solving, Pohlig-Hellman, index calculus for small primes.
+- `sagemath` (mathskill) — discrete log solving, Pohlig-Hellman, index calculus for small primes.
 
 ### 2.7 Constraint solving decision tree
 
@@ -253,7 +254,7 @@ if s.check() == sat:
 ```
 
 Tool families:
-- `offensive-tools/cryptography/sagemath/` — algebraic solving, Gröbner basis, polynomial systems.
+- `sagemath` (mathskill) — algebraic solving, Gröbner basis, polynomial systems.
 - `z3` — SMT constraint solving; `pip install z3-solver`.
 
 ### 2.8 Finite field and secret sharing decision tree
@@ -265,7 +266,7 @@ See `references/finite-field-technique.md`.
 - **Values are extension field elements?** → Use `GF(p^k)` field; constant term of recovered polynomial is the secret.
 
 Tool families:
-- `offensive-tools/cryptography/sagemath/` — Lagrange interpolation, `GF(p)`, `GF(p^k)` field arithmetic.
+- `sagemath` (mathskill) — Lagrange interpolation, `GF(p)`, `GF(p^k)` field arithmetic.
 
 ### 2.9 Ransomware encryption analysis
 
@@ -289,9 +290,9 @@ Once the attack is selected:
 ### 3.1 Tool invocation workflow
 
 - **Weak RSA key?** → Use `offensive-tools/cryptography/rsactftool/` for automated factorization and decryption.
-- **Mathematical modeling needed?** → Use `offensive-tools/cryptography/sagemath/` with custom scripts for Coppersmith, LLL, or ECDLP.
+- **Mathematical modeling needed?** → Use `sagemath` (mathskill) with custom scripts for Coppersmith, LLL, or ECDLP.
 - **Constraint system (equations over unknowns)?** → Use `z3` SMT solver (`pip install z3-solver`) for bit-vector and integer constraint solving; fall back to SageMath for polynomial systems.
-- **Oracle harness needed?** → Use pwntools (python-patterns) + `offensive-tools/cryptography/sagemath/` or custom brute-force.
+- **Oracle harness needed?** → Use pwntools (python-patterns) + `sagemath` (mathskill) or custom brute-force.
 - **Plaintext recovery from ciphertext?** → Use `offensive-tools/cryptography/cyberchef/` for offline workflows; load `offensive-tools/cryptography/cyberchef/` Node API for programmatic chaining.
 
 ### 3.2 Tool selection quick map
@@ -299,7 +300,7 @@ Once the attack is selected:
 | Problem shape | First tool skill | Why |
 |---|---|---|
 | RSA public key/ciphertext bundle | `offensive-tools/cryptography/rsactftool/` | Automates common weak-RSA attacks and factorization checks |
-| Lattice, finite field, ECC, DH, custom math | `offensive-tools/cryptography/sagemath/` | Algebraic modeling and exact arithmetic |
+| Lattice, finite field, ECC, DH, custom math | `sagemath` (mathskill) | Algebraic modeling and exact arithmetic |
 | Encoding, mode experimentation, byte-level transforms | `offensive-tools/cryptography/cyberchef/` | Fast reversible transform chains and visual sanity checks |
 | Hash/password recovery | `cracking-technique` + `offensive-tools/cracking/hashcat/` or `john/` | Candidate generation and offline cracking strategy |
 | Oracle interaction | `coding/python-patterns/` + pwntools/socket harness | Repeatable measurements and controls |

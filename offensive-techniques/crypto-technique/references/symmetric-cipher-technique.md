@@ -261,7 +261,7 @@ except:
 - Implementation uses LFSR or linear feedback.
 - Known plaintext is available.
 
-**Tool**: `offensive-tools/cryptography/sagemath/` for linear algebra.
+**Tool**: `sagemath` (mathskill) for linear algebra.
 
 ---
 

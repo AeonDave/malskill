@@ -14,7 +14,7 @@ One skill per tool, organized by attack phase: version-aware setup, useful comma
 | `vuln-scanners/` | burpsuite, dalfox, nuclei, osv-scanner, sqlmap, titus, trivy |
 | `recon/` | dnsx, feroxbuster, gobuster, httpx, massdns, shodan |
 | `network/` | chisel, ligolo-ng, masscan, mitmproxy, nmap, proxychains-ng, socat, wireshark |
-| `cryptography/` | rsactftool, sagemath, cyberchef |
+| `cryptography/` | rsactftool, cyberchef, factordb, openssl |
 | `web/` | commix, jwt-tool, waymore, xsstrike, zap |
 | `fuzzing/` | aflplusplus, arjun, boofuzz, dotdotpwn, ffuf, restler |
 | `osint/` | amass, ghunt, maigret, phoneinfoga, spiderfoot, theharvester |

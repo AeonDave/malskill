@@ -58,7 +58,7 @@ Prefer these tool families when the corresponding signal appears:
 - `strace`
 - `ltrace`
 - `capa`
-- `sagemath`
+- `sagemath` (mathskill)
 - `openssl`
 
 Tool syntax belongs in the tool skills. This skill decides when a tool family fits and what output should validate progress.

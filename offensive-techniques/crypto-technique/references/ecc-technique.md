@@ -65,7 +65,7 @@ assert x * G == Q
 - Problem gives curve order `n` and it's clearly smooth (many small factors).
 - Curve is non-standard or custom-defined.
 
-**Tool**: `offensive-tools/cryptography/sagemath/` (Sage's `discrete_log()` and CRT).
+**Tool**: `sagemath` (mathskill) (Sage's `discrete_log()` and CRT).
 
 ---
 
@@ -107,7 +107,7 @@ for divisor in divisors(cofactor):
 - Curve has cofactor > 1 (check curve specs).
 - Protocol allows you to choose or influence public key choices.
 
-**Tool**: `offensive-tools/cryptography/sagemath/`.
+**Tool**: `sagemath` (mathskill).
 
 ---
 
@@ -163,7 +163,7 @@ x = discrete_log(Mod(Q_t, p), Mod(G_t, p))
 - Curve is custom or unusual (not secp256k1, P-256, Curve25519, etc.).
 - Discriminant computes as zero or nearly zero.
 
-**Tool**: `offensive-tools/cryptography/sagemath/`.
+**Tool**: `sagemath` (mathskill).
 
 ---
 
@@ -212,7 +212,7 @@ secret = smart_attack(p, a, b, Gx, Gy, Qx, Qy)
 - `E.order() == p` — always check this first.
 - A custom curve is generated; verify `order` immediately.
 
-**Tool**: `offensive-tools/cryptography/sagemath/`. Reference impl: `github.com/jvdsn/crypto-attacks` (`attacks/ecc/smart_attack.py`).
+**Tool**: `sagemath` (mathskill). Reference impl: `github.com/jvdsn/crypto-attacks` (`attacks/ecc/smart_attack.py`).
 
 ---
 
@@ -270,7 +270,7 @@ assert x * G == Q
 - Multiple ECDSA signatures available.
 - Check if `r` values repeat (nonce reuse).
 
-**Tool**: Direct Python or `offensive-tools/cryptography/sagemath/`.
+**Tool**: Direct Python or `sagemath` (mathskill).
 
 ---
 
@@ -338,7 +338,7 @@ Each signature gives a linear constraint on the private key and nonce. Lattice r
 - Problem says "nonce bits are known" or "nonce has low entropy."
 - Many signatures available (> 10).
 
-**Tool**: `offensive-tools/cryptography/sagemath/` with lattice techniques (see lattice-lwe-technique.md).
+**Tool**: `sagemath` (mathskill) with lattice techniques (see lattice-lwe-technique.md).
 
 ---
 
@@ -444,7 +444,7 @@ Points off the curve may reduce to small-order subgroups. Recover private key mo
 - Problem allows arbitrary point input.
 - Curve validation is not mentioned or seems missing.
 
-**Tool**: `offensive-tools/cryptography/sagemath/`.
+**Tool**: `sagemath` (mathskill).
 
 ---
 

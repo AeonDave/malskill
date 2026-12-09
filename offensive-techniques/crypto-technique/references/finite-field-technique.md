@@ -269,4 +269,4 @@ Q5: Interpolation seems correct but decryption fails
 - **Sage**: `GF(p)`, `GF(p^k)`, `PolynomialRing(F, 'x').lagrange_polynomial(shares)`.
 - **pycryptodome**: `Crypto.Util.number.long_to_bytes` for key conversion.
 
-Load `offensive-tools/cryptography/sagemath/` for Sage execution environment.
+Load `sagemath` (mathskill) for Sage execution environment.

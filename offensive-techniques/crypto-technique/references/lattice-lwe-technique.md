@@ -775,5 +775,5 @@ Triage: fingerprint the library and version (liboqs, pq-crystals reference, mlke
 - **fplll / fpylll**: https://github.com/fplll/fplll — external lattice reduction library.
 - **Coppersmith implementations**: `github.com/defund/coppersmith`, `github.com/jvdsn/crypto-attacks`.
 
-Load `offensive-tools/cryptography/sagemath/` for operational scripts and pattern reference.
+Load `sagemath` (mathskill) for operational scripts and pattern reference.
 

@@ -39,7 +39,7 @@ Use these as decision engines. This skill adds challenge-oriented triage, time-b
 Prefer these tool families when the corresponding signal appears:
 
 - `rsactftool`
-- `sagemath`
+- `sagemath` (mathskill)
 - `cyberchef`
 - `hashcat`
 - `john`

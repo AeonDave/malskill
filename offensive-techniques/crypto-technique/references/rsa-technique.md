@@ -56,7 +56,7 @@ else:
 - Ciphertext < 683 bits (for 2048-bit n and e=3).
 - Plaintext is not padded (OAEP, PKCS#1 v1.5).
 
-**Tool**: `offensive-tools/cryptography/sagemath/` with Sage's `nth_root()` or custom Newton's method.
+**Tool**: `sagemath` (mathskill) with Sage's `nth_root()` or custom Newton's method.
 
 ---
 
@@ -103,7 +103,7 @@ if p and q:
 - Problem says "private exponent is small" or "non-standard key generation."
 - Manual testing: compute `e * d mod φ(n)` and see if small `d` (< 10^30 for 2048-bit) appears in continued fraction.
 
-**Tool**: `offensive-tools/cryptography/rsactftool/` (has Wiener built-in) or `offensive-tools/cryptography/sagemath/`.
+**Tool**: `offensive-tools/cryptography/rsactftool/` (has Wiener built-in) or `sagemath` (mathskill).
 
 ---
 
@@ -157,7 +157,7 @@ else:
 - Multiple RSA keys or certificates share the same modulus.
 - Organization uses shared infrastructure (all systems share same `n`).
 
-**Tool**: `offensive-tools/cryptography/sagemath/` or direct Python (as above).
+**Tool**: `sagemath` (mathskill) or direct Python (as above).
 
 ---
 
@@ -208,7 +208,7 @@ print(plaintext)
 - Multiple RSA ciphertexts with the same `e`.
 - Same plaintext encrypted for broadcast to multiple recipients.
 
-**Tool**: `offensive-tools/cryptography/sagemath/` (CRT and root finding).
+**Tool**: `sagemath` (mathskill) (CRT and root finding).
 
 ---
 
@@ -256,7 +256,7 @@ while not padding_oracle((pow(s, e, n) * c) % n, n, e):
 - Error messages like "bad padding" vs. "decryption OK."
 - OAEP in use → target Manger, not Bleichenbacher.
 
-**Tool**: `offensive-tools/cryptography/sagemath/` (for modular arithmetic) + custom oracle harness (pwntools).
+**Tool**: `sagemath` (mathskill) (for modular arithmetic) + custom oracle harness (pwntools).
 
 ---
 
@@ -353,7 +353,7 @@ if p and q:
 - Problem mentions "consecutive primes" or "primes of similar size."
 - Manual inspection: check if `sqrt(n)` is very close to an integer.
 
-**Tool**: `offensive-tools/cryptography/rsactftool/` or `offensive-tools/cryptography/sagemath/`.
+**Tool**: `offensive-tools/cryptography/rsactftool/` or `sagemath` (mathskill).
 
 ---
 
