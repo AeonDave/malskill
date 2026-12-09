@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Language-agnostic testing guidance. Pair with python-testing, c-testing, cpp-testing, golang-testing, rust-testing, or asm-testing for concrete commands."
 metadata:
   author: AeonDave
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Testing Reliability
@@ -47,6 +47,7 @@ Make tests detect the behavior they claim to cover and make failures attributabl
 Load on demand:
 
 - [references/testing-anti-patterns.md](references/testing-anti-patterns.md) — load when diagnosing mock/timing failures, coverage without useful assertions, or mutation results.
+- [references/numerical-and-scientific-tests.md](references/numerical-and-scientific-tests.md) — load when a numerical test flakes, a tolerance must be derived and justified, NaN/inf handling or closeness criteria matter, or a numeric baseline changed.
 
 Scripts:
 
