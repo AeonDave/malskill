@@ -1,10 +1,10 @@
 ---
 name: humanizer
-description: "Write or revise prose in the requested language, genre and author voice. Use for humanizing drafts, composing from notes or editing long works while preserving meaning, evidence, intent and source format, including LaTeX. Not for detecting authorship."
+description: "Write or revise prose in the requested language, genre and author voice. Use for humanizing drafts, composing from notes, replying in issue, pull request, review, forum or Reddit threads, or editing long works while preserving meaning, evidence, intent and source format, including LaTeX. Not for detecting authorship."
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Humanizer
@@ -24,7 +24,7 @@ Write prose suited to its purpose, language, reader and author. Improve the choi
 
 Preserve the source language when editing unless translation or localization is requested. For new writing, use the requested language and regional variety; infer from context when clear. Write idiomatically in that language, respecting syntax, forms of address, social distance and dialogue conventions. Do not impose English idioms or sentence patterns across languages.
 
-Use a sample as a voice reference when the user designates it as one. A draft to improve is not automatically a model to imitate. Take recurring habits of directness, syntax, vocabulary, restraint, emphasis and pacing, not the sample's facts, biography or signature phrases. Without a sample, follow the requested register, genre and audience.
+Use a sample as a voice reference when the user designates it as one. A draft to improve is not automatically a model to imitate. Take recurring habits of directness, syntax, vocabulary, restraint, emphasis and pacing, not the sample's facts, biography or signature phrases. Without a sample, follow the requested register, genre and audience. When writing as a particular person or account, that account's recent posts in the same venue are the voice reference: read them before drafting, and keep a follow-up in the register of the earlier messages in the exchange.
 
 Preserve courtesy, reserve, humor, regional usage and stated opinions. Keep a forceful, reflective or impersonal voice when it fits the work. Do not manufacture slang, confessions, typos or irregular rhythm to suggest spontaneity.
 
@@ -73,6 +73,20 @@ Keep citations attached to the precise claims they support when splitting or mov
 Make the purpose, relevant context and intended action easy to understand without adding ceremony. Preserve permissions, obligations, conditions, deadlines, uncertainty and degree of commitment.
 
 Do not convert a possibility into a promise, a draft into an approval, or a request into a completed action. Do not invent urgency, apologies, agreement or next steps. Retain greetings, courtesy and sign-offs that serve the relationship. Keep the message as short as its purpose allows.
+
+### Replies in threads
+
+For a comment on an issue, pull request or review, or a reply on a forum, Reddit or Hacker News. Load [references/thread-replies.md](references/thread-replies.md) before drafting a reply that does more than acknowledge: it holds the reply shapes by situation (decline, close, merge, request for information, investigation report, review, correction, anger) and each venue's formatting and rules.
+
+Read the thread, and a few recent replies from people the venue listens to, before drafting: they set length, form of address, formatting and how much courtesy is normal. The reader has the thread open, so begin with the answer, verdict or finding and restate only the part of their message the answer depends on. To answer one point in a long message, quote that line and reply under it.
+
+Let length follow what the reply carries: a decision and its reason, evidence, a question. One sentence can be the whole reply; a long one is justified by evidence the reader needs (output, steps, versions), not by framing. Answer something specific in the message: a reply that would fit unchanged under another comment adds nothing.
+
+Give the reader something to check or act on in place of assurance: the version, commit, command and output, or a link to the exact section. Say only what the writer did, decided or knows. When the brief holds no first-hand experience, rest the reply on mechanism and sources; state a limit of knowledge once, beside the claim it limits.
+
+Put courtesy where it is true and specific: thank once, for a named thing (the work, the report, the part that was taken); own the writer's actual fault in a clause. Leave out generic praise, agreement the writer does not hold and a generic offer of help. End on the last point, on the one question the writer needs answered, or on where the reader now stands when the brief says it: what is still expected of them, whether the rest is accepted, what would reopen the decision.
+
+Use the venue's plain form: paragraphs, inline code for identifiers and commands, a list only for parallel items the reader will act on or check (changes made, numbered questions), and a table, diff, transcript or screenshot when it is the evidence. Headings, bold labels and summary sections are rare in comments; use them only where the venue's template asks for them.
 
 ### Fiction and narrative
 
