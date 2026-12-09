@@ -17,16 +17,15 @@ Detect before bulk resolution:
 ```bash
 # Query a random subdomain — if it resolves, wildcard is active
 dig DOES-NOT-EXIST-ABCXYZ.target.com A
-
-# dnsx wildcard detection
-dnsx -l subdomains.txt -wd target.com -o resolved.txt
 ```
+
+A public name can resolve to a non-public address (RFC 1918, loopback, link-local, or the 100.64.0.0/10 shared address space). From outside, that address is unreachable and a probe reaches whatever owns the same address on your own network: discard HTTP, TLS and port results for such names and record the DNS record as an internal-address disclosure. dnsx `-json` marks them with `has_internal_ips` and `internal_ips`.
 
 ### Bulk resolution
 
 ```bash
-# dnsx — resolve, filter wildcards, output live hosts
-dnsx -l subdomains.txt -resp -wd target.com -o resolved.txt
+# dnsx — resolve and filter wildcards; -wd ignores other flags such as -resp and writes the surviving host list
+dnsx -l subdomains.txt -wd target.com -o resolved.txt
 
 # massdns — high-throughput resolution
 massdns -r resolvers.txt -t A -o S subdomains.txt > resolved_raw.txt
@@ -46,7 +45,7 @@ Use public resolver lists (e.g., from `public-dns.info`) for massdns — do not 
 
 ```bash
 # Check all record types for a subdomain
-dnsx -l subdomains.txt -a -aaaa -cname -mx -txt -resp -o full_dns.txt
+dnsx -l subdomains.txt -a -aaaa -cname -mx -txt -resp -nc -o full_dns.txt
 ```
 
 ### Subdomain takeover candidates
