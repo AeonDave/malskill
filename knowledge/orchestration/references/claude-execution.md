@@ -6,7 +6,7 @@ Load when coordinating work in Claude Code. Inspect the installed version, expos
 
 | Mechanism | Use when | Operating rule |
 |---|---|---|
-| Subagent | A focused worker can return to the lead | Foreground when its answer gates the next step; background when independent work can continue |
+| Subagent | A focused worker can return to the lead | Use completion notifications or a foreground wait when the client supports it |
 | Agent Team | Workers need sustained discussion, challenges, or shared task ownership | Check that teams are enabled; give teammates distinct ownership, coordinate through messages/tasks, and shut them down when finished |
 | Dynamic Workflow | Scripted fan-out, branching, or repeatable orchestration would remove substantial lead bookkeeping | Check workflow availability, pilot a narrow slice, and retain explicit budgets, result identities, and failure handling |
 
@@ -15,10 +15,10 @@ Use the [subagent guide](https://code.claude.com/docs/en/sub-agents), [team guid
 ## Subagents: make the dispatch effective
 
 - Select an agent by its actual description, prompt, tools, and output contract. A built-in reader fits discovery; a general or custom worker fits tasks requiring edits or execution. Avoid loading unrelated role instructions into a bounded job.
-- Request the chosen model and effort through supported invocation fields. Naming a model in prose is not proof that the host selected it. Do not assume Explore uses a cheaper model; check effective inheritance and overrides.
-- Map the parent's capability choices to the models available in this account. Keep simple extraction inexpensive, ordinary implementation on a capable general model, and difficult diagnosis or integration on a stronger reasoning model. Start from the model's default effort when unsure; raise it for unresolved reasoning complexity, not routine tool latency.
-- Normal named subagents do not receive the parent conversation; explicit conversation forks have different inheritance. Built-in readers can omit project instructions. Carry essential task facts and constraints in the brief; use a fork only when its inherited context is useful. Forking does not create independent judgment.
-- Background work must have enough context and permissions to proceed. Inspect its result or blocker on completion; do not assume it can obtain interactive input while the lead is occupied. Use the exposed result/wait mechanism or completion notifications; if none is available, choose foreground execution before dispatch. Resume a supported worker for targeted follow-up rather than replaying its completed research.
+- The Agent tool accepts a model family alias. An agent definition can pin a full model ID. Check the effective model and any set effort in `/tasks` when the choice matters. A forced subagent model, provider availability, an allowlist or `CLAUDE_CODE_EFFORT_LEVEL` can change the requested pairing. Explore often inherits its parent's model. [Subagent model and effort](https://code.claude.com/docs/en/sub-agents#choose-a-model)
+- A conversation fork inherits history, system prompt, tools and model. Choose a fresh subagent for a different model or an independent review and supply the essential facts. Built-in Explore and Plan omit `CLAUDE.md` and the Git status snapshot at startup. [Fork behavior](https://code.claude.com/docs/en/sub-agents#how-forks-differ-from-other-subagents)
+- In the interactive terminal, VS Code or desktop with fork mode on, most subagents run in the background. Continue independent work and use their completion notifications. Permission prompts can surface in the lead session. In print mode and the Agent SDK the lead can wait. Resume the same worker for targeted follow-up. [Background and foreground execution](https://code.claude.com/docs/en/sub-agents#which-subagents-run-in-the-background)
+- Ordinary subagents share the checkout. For isolated edits request a worktree and verify its starting commit. By default Claude branches a subagent worktree from the default branch, which may omit the lead's feature commits. With teams enabled, a named non-fork call can become a teammate in the main checkout even if its definition requests isolation. Pass `isolation: "worktree"` on the call when it must run as an isolated subagent. [Subagent isolation](https://code.claude.com/docs/en/sub-agents#frontmatter-reference) and [team launch rules](https://code.claude.com/docs/en/agent-teams#how-claude-starts-agent-teams)
 
 For model and effort resolution, environment overrides, and supported fields, consult [model configuration](https://code.claude.com/docs/en/model-config). When creating or changing agent definitions, load [claude-agents-creator](../../../harness-dev/claude-agents-creator/SKILL.md); keep configuration syntax there.
 
@@ -29,7 +29,7 @@ For model and effort resolution, environment overrides, and supported fields, co
 - Keep bulky intermediate results in script variables or artifacts. Give stages compact inputs and return only decision-relevant results to the lead. Reuse stable prompts/configurations when practical for caching; do not strip necessary context to manufacture cache hits.
 - Handle empty input, failed or stopped agents, missing results, and partial completion explicitly. Validate a stage's result before passing it downstream. A null result is missing work, not proof that an item has no findings.
 - Bound dynamic loops and total dispatch/retries explicitly. Concurrency limits, token targets, and cost warnings are different controls; inspect which are enforced by the current runtime. Measure total lead and worker usage before claiming savings.
-- Monitor through the host's run controls. Automatic restarts may lose transcript context while filesystem changes persist; inspect state before repeating side effects. Resume only outputs still valid for the current inputs. Pause/stop requests do not prove that spawned processes have exited.
+- Inspect `/workflows` before relaunching. Replay follows agent start order. A failed agent or changed dispatch can rerun later agents that already succeeded. Check their side effects before retrying. If a stage requires human sign-off, end the workflow there and start the next after the decision. [Replay and run limits](https://code.claude.com/docs/en/workflows#which-agents-run-again)
 
 ## Teams: coordinate without duplicate work
 

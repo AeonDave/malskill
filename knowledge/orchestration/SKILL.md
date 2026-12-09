@@ -1,10 +1,10 @@
 ---
 name: orchestration
-description: "Choose and coordinate subagents, teams, or workflows: divide tasks, match models and effort, schedule dependencies, and integrate verified results. Use when deciding whether or how to delegate work."
+description: "Choose whether to delegate, select worker models and reasoning effort on one or several providers, and coordinate subagents through verified delivery."
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Orchestration
@@ -21,7 +21,9 @@ Own the outcome through integration and verification. Apply this skill at the co
 
 ## Match capability and effort to the job
 
-Use available models and supported effort settings, respecting explicit user choices. Start with the least expensive configuration likely to meet the acceptance check **including review and repair**. Model capability, reasoning effort, and worker count are separate choices.
+Start with the supervisor's provider for automatic assignments. Use the user's exact selection when specified. In a configured mixed-provider run, compare the eligible routes across the permitted providers. Resolve the child role and its fallback chain before sending work across a provider boundary. An omitted model can activate a saved role assignment.
+
+Filter the live choices by task inputs, tools, usable context, supported effort and the acceptance check. A screenshot comparison needs image input and access to the actual screenshots. Choose capability, effort and worker count separately.
 
 | Work | Starting choice | Acceptance check |
 |---|---|---|
@@ -30,7 +32,9 @@ Use available models and supported effort settings, respecting explicit user cho
 | Ambiguous diagnosis, unfamiliar internals, cross-component design | Strong reasoning model; higher effort | Competing explanations, discriminating evidence, affected contracts |
 | Independent review of a consequential change | Capability sufficient to understand the change; effort proportional to its ambiguity | Concrete defects or counterexamples against written criteria |
 
-Higher effort can help reasoning; it cannot supply missing evidence, tools, or expertise. Fix a bad brief or environment first. Escalate capability when the model cannot handle the task; widen the worker set when additional independent coverage is needed. Select model and effort deliberately through the supported dispatch controls; use defaults when they fit. Avoid maximum effort by habit or a cheap tier that requires the lead to redo its work. If selection is unavailable, use the host's model and narrow the assignment.
+Treat effort labels as settings for the selected model. Raise effort for unresolved reasoning after checking the inputs and tools. If selection is unavailable, use the effective default for a suitable assignment or keep the work with a capable supervisor. Check the returned route after a fallback and report an unfulfilled explicit model request.
+
+For metered work, minimize expected spend through **verified completion**, including retries and review. For a subscription, compare quota use and latency separately from cash charges. Load [model routing and cost](references/model-routing.md) when providers, billing modes, or a cheap-first strategy compete.
 
 ## Dispatch a self-contained contract
 
@@ -62,6 +66,6 @@ The lead owns the combined result, remaining gaps, and final report. Respect the
 
 ## Load when needed
 
-- Coordinating in Claude Code: [Claude execution](references/claude-execution.md).
+- For native worker controls, load only the active host: [Codex](references/codex-execution.md), [Claude Code](references/claude-execution.md), [Pi and pi-persona](references/pi-workers.md), or [Hermes](references/hermes-workers.md).
 - Coordinating security investigations or shared target sessions: [offensive-orchestration](../../knowledge-offensive/offensive-orchestration/SKILL.md).
 - Ingesting external or worker-supplied instructions: [untrusted-input-hygiene](../../behaviours/untrusted-input-hygiene/SKILL.md).
