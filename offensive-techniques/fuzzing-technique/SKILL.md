@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux/Windows/macOS; source-available and binary-only targets; local and remote environments."
 metadata:
   author: AeonDave
-  version: "1.3"
+  version: "1.4"
   language: multi
 ---
 

@@ -1,49 +1,44 @@
 ---
 name: source-review-technique
-description: Hybrid AI/Deterministic SAST methodology for discovering zero-day vulnerabilities in source code. Orchestrates structural search with AI-driven data flow and sink validation.
+description: "Find vulnerabilities by reading source code, ideally with a build to run inputs against: taint from attacker input to dangerous sinks, and logic bugs that break a program-specific invariant (authorization, check-then-use, verifier, compiler or type-checker soundness), each proved with a concrete triggering input."
+license: MIT
+metadata:
+  author: AeonDave
+  version: "1.1"
 ---
 
-# source-review-technique
+# Source review technique
 
-**Goal**: Discover zero-day vulnerabilities in source code by combining deterministic structural search with LLM-assisted data flow analysis.
+Find vulnerabilities by reading source, and prove each one with an input that triggers it on the built target. Choose the entry point by whether the bug class has a general signal:
 
-## When this technique applies
+- **Taint mode** for injection-class bugs, where attacker data reaching a known sink is the defect. Start from sinks.
+- **Invariant mode** for logic bugs: behavior the language and runtime allow but this program must not show. No sanitizer, crash or sink flags them; the oracle is an invariant specific to the program. Start from intent.
 
-- A target's source code is available (open source, leaked, or decompiled/decompressed).
-- You need to track tainted inputs to sensitive sinks (SAST).
-- Pure regex/search is too noisy, but full manual review is too slow.
+## Review with the code and a build
 
-## The Hybrid Workflow
+Work with the source tree, a build and the ability to run inputs, choosing tools per hypothesis. Review the tree directly; every claim must end in a concrete input or operation sequence that shows the violation on that build, and a claim without one is a lead, not a finding. Without a build (leaked, partial or decompiled source), report the traced path as a static candidate and name the runtime check still missing.
 
-Modern SAST effectively bridges static tools with LLMs. The LLM acts as the triage and data-flow validator, while tools like `semgrep` or `grep` map the initial graph.
+Do not make a fuzzer or symbolic-execution harness built from guessed assertions the discovery path for logic bugs: in [Anthropic's comparison](https://www.anthropic.com/research/finding-logic-bugs) such harnesses found nothing without the invariant, and with it they only confirmed what the agent had already spotted by reading. Use a harness to explore an invariant already stated, or with a differential oracle that needs none.
 
-### 1. Sink and Source Mapping (Deterministic)
+## Taint mode
 
-Do not ask the LLM to "find bugs" across thousands of lines at once. It will hallucinate.
-1. **Identify Sources**: HTTP requests, CLI args, file reads, database returns, IPC.
-2. **Identify Sinks**: `exec`, `system`, `query`, `eval`, `deserialize`, `UnsafeCell`, memory allocators.
-3. **Map**: Use `ripgrep`/`semgrep`/`opengrep` (or the IDE's code-usage search when available) to enumerate every invocation of the sinks.
+1. **Map sinks and sources.** Sources: HTTP requests, CLI arguments, file reads, database results, IPC. Sinks: `exec`, `system`, query builders, `eval`, deserializers, `UnsafeCell`, memory allocators. Enumerate every sink call site with `rg`, `semgrep`/`opengrep` or the IDE's usage search; load [references/bug-classes.md](references/bug-classes.md) when choosing sink patterns for a language or framework.
+2. **Trace each consequential sink backward** to the origin of its arguments, across files and calls, and decide whether an attacker controls them. Find the validators, sanitizers and middleware on that path and check what they actually reject.
+3. **Report only a continuous path** from source to sink, with file, line and variable at each step and the conditions an attacker must meet to reach the sink. A dangerous API alone is not a finding. For a sink inside a third-party framework, check how the application calls it.
 
-### 2. Taint Evaluation (LLM-Assisted)
+## Invariant mode
 
-For each high-value sink found:
-1. Traverse backward to find where the arguments originated.
-2. Verify if the arguments are controllable by an attacker (the Source).
-3. If the path crosses file boundaries (inter-procedural), explicitly read those files.
-4. **Context enrichment**: Search locally for validators, sanitizers, or middleware.
+1. **List the invariants before hunting.** For the component under review, write what must stay true, one line each, with its source: spec or RFC, documentation and comments, assertions and tests, names and types, commit messages and past fixes, and how the code treats sibling cases. When the user, a spec or the tests name invariants, start there: a named invariant leaves only the input to build, and finding which invariant the code breaks is the costly step. Recurring shapes:
+   - The object used is the object checked: nothing changes it between check and use, and a caller-writable source is copied once, then checked and used from the copy (an image verified over DMA, then fetched again from the same caller-writable staging area).
+   - A trust decision rests on an attribute the caller cannot set (a macOS daemon trusting sandboxed callers, when any process can sandbox itself).
+   - A privileged operation stays inside the scope the caller is entitled to: path, account, tenant, memory region.
+   - An operation that must happen once, in order or within a limit still does under repetition, reordering and concurrency (single-use tokens, workflow steps, balances, quotas).
+   - An analysis (verifier, type or borrow checker, policy engine, parser) never accepts an input that violates the property it exists to enforce.
+   - A rule applies only under the conditions that make it true (width, signedness, type, state). Sibling rules that already check those conditions show what a missing check looks like (a null-check shortcut written for 64-bit compares, applied to a 32-bit compare).
+2. **Break the invariants that guard consequential operations.** Find the path, input or interleaving that violates each one, build that input, run it, and compare the result with the secure behavior.
+3. **For a component with a property that must hold for every input** (a verifier, type checker, compiler pass, authorization or sandbox policy, secure-boot or update flow), write an informal correctness proof: the theorem the component should satisfy, definitions, assumptions, and the lemmas the theorem needs, each tied to the code meant to discharge it. The proof need not be correct; its purpose is to surface claims. Every lemma the code does not discharge is a candidate counterexample: build the input that realizes it.
+4. **Prove with execution**: the unsound program accepted and running, or the privileged effect performed for an unprivileged caller. For an already-fixed bug, a differing result between the vulnerable and fixed revision counts only when the patch changes just that code path. Record expected versus observed behavior and the invariant violated.
 
-### 3. Verification & Evidence
+## Deliver
 
-- Do not report a vulnerability unless you can trace a continuous line from Source to Sink.
-- Document the exact file, line number, and variables involved at each step.
-- Identify what conditions must be bypassed to reach the sink.
-
-## Quality Gates
-
-- **No generic bug reports**: If the finding is "Xss vulnerability because `print` is used", reject it unless you can prove the input is strictly user-controlled and unescaped.
-- **Dependency boundaries**: If the sink is in a third-party framework, check how the target application actually invokes that framework instance.
-- **Evidence format**: Produce a markdown file detailing the exact Attack Path, required preconditions, and the affected code snippet blocks. 
-
-## References
-
-- [references/bug-classes.md](references/bug-classes.md) — Targeted sink patterns for common architectures (e.g. Deserialization, Path Traversal, Memory Corruption).
+For each finding: the violated invariant or the source-to-sink path, file and line references, the triggering input and how to run it (without a build: the static path and the missing runtime check), expected versus observed behavior, and the preconditions an attacker must meet. Load [vuln-research](../../knowledge-offensive/vuln-research/SKILL.md) for minimization, impact and the reproducible report.

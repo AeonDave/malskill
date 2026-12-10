@@ -21,6 +21,7 @@ Define bug signals that are meaningful, reproducible, and low-noise before scali
 4. **Invariant/property oracles**
    - Signals: violations of explicit properties (idempotency, schema validity, monotonic constraints).
    - Useful for API/data pipelines and format round-trip checks.
+   - Assertions inferred in advance rarely include the broken invariant, even when written from the code. For logic bugs, locate and state the invariant through [source review](../../source-review-technique/SKILL.md) first, then fuzz against it.
 
 5. **Exploit-chain oracles**
    - Signals: exact write target/value, saved-frame change, controlled return state, reached pivot, or syscall entry with expected arguments.

@@ -4,7 +4,7 @@ description: "Discover and validate vulnerabilities in applications, services, s
 license: MIT
 metadata:
   author: AeonDave
-  version: "2.1"
+  version: "2.2"
 ---
 
 # Vulnerability Research
@@ -51,7 +51,8 @@ Keep **observed impact**, additional plausible impact, and untested prerequisite
 | Plan vulnerability checks from an asset inventory or validate scanner findings | [assessment-coverage.md](references/assessment-coverage.md) |
 | Binary evidence, direct-call harnesses, or emulated results need validation | [binary-experiments.md](references/binary-experiments.md); [reversing-technique](../../offensive-techniques/reversing-technique/SKILL.md) for artifact analysis; [emulation-technique](../../offensive-techniques/emulation-technique/SKILL.md) for execution models |
 | Analyze a patch diff, check a fix in another build, or find related instances | [patch-and-variant-analysis.md](references/patch-and-variant-analysis.md) |
-| Trace source-level data/control flow or run a fuzzing campaign | [source-review-technique](../../offensive-techniques/source-review-technique/SKILL.md) or [fuzzing-technique](../../offensive-techniques/fuzzing-technique/SKILL.md), respectively |
+| Trace source-level data flow, or hunt logic bugs in source against a program-specific invariant (authorization, check-then-use, verifier or compiler soundness) | [source-review-technique](../../offensive-techniques/source-review-technique/SKILL.md) |
+| Run a fuzzing campaign | [fuzzing-technique](../../offensive-techniques/fuzzing-technique/SKILL.md) |
 | Check bug-bounty or VDP rules before target activity, or prepare/submit a finding | [report-generation-technique](../../offensive-techniques/report-generation-technique/SKILL.md) |
 | Resolve published claims, affected versions, or a downloaded PoC | [deep-research-offensive](../deep-research-offensive/SKILL.md), [cve-search](../cve-search/SKILL.md), or [poc-artifact-review](../poc-artifact-review/SKILL.md), respectively |
 
@@ -67,4 +68,4 @@ Lead with the finding or current decision. Include only what another researcher 
 - Demonstrated impact, remaining prerequisites, and checks not performed.
 - Next discriminating check, or the fix principle and regression check when established.
 
-Label evidence as static or runtime-observed; distinguish a candidate from a reproduced finding. Report `not reproduced` as a test outcome, not automatically a rejection. For a rejected lead, preserve the counterevidence and condition that would justify reopening it. Do not bury one supported finding in a list of speculative weaknesses.
+Label evidence as static or runtime-observed; distinguish a candidate from a reproduced finding. Report `not reproduced` as a test outcome, not automatically a rejection. For a finding made on an older revision, replay the input on the current release and check the project's tracker before calling it unreported. For a rejected lead, preserve the counterevidence and condition that would justify reopening it. Do not bury one supported finding in a list of speculative weaknesses.
