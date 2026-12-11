@@ -25,11 +25,15 @@ content_currency:
   # after the Android enrichment (6edc21a): every changed line and every new link was checked the same way.
   # Committing changed content does not renew its digest: review it and update the attestation, or
   # restore the reviewed content. Retire the date and digest together if a category is intentionally removed.
+  # Review of committed tree 8d98621 on 2026-12-11: see reviews/2026-12-11.md for coverage,
+  # executions, source checks and open categories. Incremental reviews retain the baseline date.
   verified_digest:
     ai: 28b2c75da06316cabef25f723ceafeddff0ad6b1737b5f0b9be8a1eca02127c4
-    behaviours: a8741a8ad7cfc86099bb45c25d8cba683692eb84b3f7d257e5a600fd93ec54e7
-    coding: 98be95a7b18338068caae41a3a32f02c9ae77607d7ad51422ecf295a3712cbd3
-    coding-behaviours: 220f2b5228d562e6df3a5416d188f46ff6c2ac2085760828b77cff8a5e389e4f
+    behaviours: 367c2d7d0d4e565643899122546c65f8e95638df38731a5f99d25802484e7edb
+    coding: 0a0237cf08fdd08e918892536e87eca6a2ad95454ed1b4c4f99e483bc20dbbc2
+    coding-behaviours: a97132a0a35aafa9bd79522f2274d21b3cdb58ea2d6b698abea63e7eeb2bc301
+    hardware: 235e4af3ae3e7fd4f71c60140be051ad30b8128f301a9aeda1cd69718b7f9dcf
+    harness-dev: a7fd6b94d8c0f8f607881058e78400830b58b11a14167c7afd868292256a421a
     knowledge-offensive: f2a9afd14ed3402679a38ebf88bfd415dbc95027564ed1ffec699564a461d3fb
     offensive-coding: 14eb62214645157531c5b834cf7a7aa035e0e27e61353a7793e99bb5f688819a
     offensive-ctf: 9c7540f4d625e3c7c1ed9d54a77c1bb8418d72fa430b5dc9d3114a478536df61
@@ -37,6 +41,8 @@ content_currency:
   # Each date is the day of the full review that still covers the category's base content. What was reviewed
   # on 2026-11-23 is noted beside it, so the next reviewer knows what the date covers.
   last_verified:
+    hardware: 2026-12-11            # 9 skills, 16 Markdown files, four AVR example builds
+    harness-dev: 2026-12-11         # 4 skills, 42 Markdown files, host and template checks
     coding: 2026-11-07              # 22 skills; 2026-11-23 Android JNI/NDK rewrite checked against developer.android.com; fuzzing routing line read 2026-11-23
     offensive-coding: 2026-11-08    # refresh and claim-by-claim audit; later edits read 2026-11-23, including the Android loader reference
     offensive-ctf: 2026-11-07       # reference-claim corrections and writeup coverage; WhatsMyName closure fixed 2026-11-23; objection syntax fixed 2026-11-23
@@ -45,4 +51,4 @@ content_currency:
     behaviours: 2026-11-14          # existing skills read in the gap analysis; owner additions and later edits read 2026-11-23
     coding-behaviours: 2026-11-14   # five existing skills verified; browser-output reference of 2026-11-23 checked
     knowledge-offensive: 2026-11-14 # six skills verified; later additions and edits read 2026-11-23
-    # No full review yet: knowledge, harness-dev, hardware, offensive-hardware, offensive-techniques
+    # No full review yet: knowledge, offensive-hardware, offensive-techniques
