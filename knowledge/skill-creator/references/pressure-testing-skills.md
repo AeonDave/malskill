@@ -36,7 +36,7 @@ Inspect both artifacts and execution traces. Use mechanical checks for objective
 
 Do not grade exact prose, headings, or implementation choices unless the output contract requires them. If both versions succeed, report preserved behavior; fewer words alone do not prove faster or better execution. Repeat variable cases before attributing an improvement to one edit.
 
-For reviews or scans, use [evidence-before-claims](../../../behaviours/evidence-before-claims/SKILL.md) to distinguish refuted findings from unresolved ones. Track known-issue coverage and missed cases alongside false positives; fewer reported findings can reduce both errors and valid detections. State each metric's denominator and reference scope: incomplete labels support recall only for that labeled subset. Separate harness/grader failures from agent errors and resolve material grading defects before comparing quality.
+For reviews or scans, distinguish refuted findings from unresolved ones. If the host lists `evidence-before-claims`, load it by name for the evidence criteria. Track known-issue coverage and missed cases alongside false positives; fewer reported findings can reduce both errors and valid detections. State each metric's denominator and reference scope: incomplete labels support recall only for that labeled subset. Separate harness/grader failures from agent errors and resolve material grading defects before comparing quality.
 
 If a skill is shared across models or hosts, test the relevant targets or explicitly limit the conclusion. A thought experiment or reviewer reading the text is design review, not an execution test.
 

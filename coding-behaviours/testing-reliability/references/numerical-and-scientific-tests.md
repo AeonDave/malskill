@@ -34,7 +34,7 @@ assert not (2.0 == pytest.approx(1.0, rel=0.5, abs=0))
 
 ## Reproduce the discrepancy
 
-Save the smallest failing input, expected result, seed and generator implementation. Include precision, solver settings and relevant library, hardware or parallel reduction details when the failure depends on them. A fixed seed reproduces one draw. To test a distribution, choose a sample size and a rejection rule with a stated false-alarm probability, including repeated comparisons where relevant.
+Save the smallest failing input and expected result. If the input must be regenerated, capture the generator state immediately before the draw, or record the seed and preceding sequence of calls. Include the generator implementation and any precision, solver, hardware or parallel settings that affect replay. To test a distribution, choose a sample size and a rejection rule with a stated false-alarm probability, including repeated comparisons where relevant. [NumPy stream compatibility](https://numpy.org/doc/stable/reference/random/compatibility.html)
 
 When a baseline moves, retain both outputs and locate the first stage where observed error exceeds the justified budget. Check a reduced case with a higher-precision or independently derived oracle before updating a fixture. Record the error and the regime covered by the new expectation.
 

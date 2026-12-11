@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Linux / macOS / Windows."
 metadata:
   author: AeonDave
-  version: "1.0"
+  version: "1.1"
 ---
 
 # grype
@@ -19,12 +19,12 @@ Fast vulnerability scanner with composite risk scoring — CVEs in images, code,
 grype nginx:latest
 
 # Scan directory
-grype dir /path/to/project
+grype dir:/path/to/project
 
 # Scan SBOM file
 grype sbom:sbom.json
 
-# Only show fixable HIGH+
+# Show fixable findings and fail on High or Critical
 grype nginx:latest --only-fixed -f high
 ```
 
@@ -47,15 +47,15 @@ grype registry:<image>           # Force registry source
 | `-f, --fail-on <sev>` | Exit 2 if severity ≥ level: `critical/high/medium/low/negligible` |
 | `--only-fixed` | Show only vulns with available fix |
 | `--only-notfixed` | Show only unfixed vulns |
-| `--ignore-states <states>` | Ignore fix states: `wont-fix,unknown,fixed,not-affected` |
-| `-s, --scope <scope>` | Layer scope: `squashed` (default) / `all-layers` |
+| `--ignore-states <states>` | Comma-separated fix states from `wont-fix`, `unknown`, `fixed`, `not-fixed` |
+| `-s, --scope <scope>` | Layer scope: `squashed` (default) / `all-layers` / `deep-squashed` |
 | `--sort-by <key>` | Sort: `severity` / `epss` / `risk` / `kev` / `package` |
 | `--add-cpes-if-none` | Generate CPEs for packages missing them |
-| `--by-cve` | Group by CVE instead of vulnerability ID |
+| `--by-cve` | Prefer a CVE identifier when the data source supplies one |
 | `--platform <os/arch>` | Platform for multi-arch images (`linux/amd64`) |
 | `--distro <dist:ver>` | Override distro detection |
 | `--vex <file>` | Apply VEX document for result filtering |
-| `--show-suppressed` | Display suppressed findings |
+| `--show-suppressed` | Include suppressed findings in table output. JSON records them in `ignoredMatches` |
 | `-q, --quiet` | Suppress logs |
 | `-v` / `-vv` | Verbose / debug |
 | `-c, --config <file>` | Config file path |
@@ -67,16 +67,13 @@ grype db status          # Show current DB metadata
 grype db check           # Check for updates
 grype db update          # Download latest DB
 grype db list            # Available databases
-grype db search CVE-2021-44228  # Query DB for specific CVE
-grype db search --package curl  # Find vulns for package
+grype db search --vuln CVE-2021-44228
+grype db search --pkg curl
 ```
 
 ## Risk Scoring
 
-grype provides **composite risk score (0.0–10.0)** combining:
-- **CVSS** — base severity
-- **EPSS** — 30-day exploitation probability (percentile)
-- **KEV** — CISA Known Exploited Vulnerabilities catalog status
+Grype reports risk on a **0–100** scale. Use it to prioritize findings. The EPSS probability and its percentile rank are separate values. KEV marks observed exploitation. [Anchore result interpretation](https://oss.anchore.com/docs/guides/vulnerability/interpreting-results/)
 
 ```bash
 # Sort by risk score (highest = most actionable)
@@ -92,9 +89,9 @@ grype nginx:latest --sort-by kev
 ## Common Workflows
 
 ```bash
-# CI gate: fail on HIGH+ unfixed
+# CI gate for High or Critical findings with an available fix
 grype myapp:latest --only-fixed -f high
-echo $?   # 0 = clean, 2 = findings at threshold
+echo $?   # 0 = threshold not met after filtering, 2 = threshold met
 
 # JSON report with all details
 grype nginx:latest -o json --file vuln_report.json
@@ -109,10 +106,10 @@ grype myapp:latest -c .grype.yaml
 grype myapp:latest --scope all-layers
 
 # Scan SBOM from syft
-syft nginx:latest -o json | grype sbom:- --output json
+syft nginx:latest -o json | grype --output json
 
 # Explain a specific CVE
-grype explain --id CVE-2021-44228
+grype explain --id CVE-2021-44228 < vuln_report.json
 
 # Check if image has any KEV-listed vulns
 grype myapp:latest --sort-by kev -o table
@@ -137,4 +134,4 @@ cat scan.json | jq '.matches[] | select(.vulnerability.severity=="Critical" and 
 
 | File | When to load |
 |------|--------------|
-| `references/config-ignore.md` | .grype.yaml ignore rules, registry auth, syft integration, VEX |
+| [Configuration and ignore rules](references/config-ignore.md) | Load when configuring a CI gate, VEX filtering, registry access or SBOM input |

@@ -67,7 +67,7 @@ Mark selected composable previews with `@PreviewTest` in the screenshot test sou
 ## Dropshots (on-device)
 
 - Add plugin `com.dropbox.dropshots` and JUnit rule `@get:Rule val dropshots = Dropshots()`.
-- Assertion: `dropshots.assertSnapshot(activity, name = "profile_edge_to_edge")`.
+- Use `dropshots.assertSnapshot()` for the whole display, including system surfaces. Pass an activity or view for a capture scoped to that target. [Dropshots examples](https://github.com/dropbox/dropshots#usage)
 - Baselines stored under `src/androidTest/screenshots/`. Different from local frameworks — do not conflate directories.
 - Use only for scenarios that need real system UI. A full Dropshots-only suite is slow and expensive in CI.
 

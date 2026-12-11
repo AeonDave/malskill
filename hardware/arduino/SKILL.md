@@ -30,7 +30,7 @@ If the task is mainly about choosing sensors or dealing with noisy detection in 
    - Use a single `.ino` only for small sketches or fast experiments.
    - For reusable or testable firmware, split pure logic from hardware access.
    - For professional or multi-file work, prefer `PlatformIO` with `src/`, `lib/`, `include/`, and `test/`.
-   - When migrating from Arduino sketches to PlatformIO, remember that `.ino` preprocessing disappears: add `#include <Arduino.h>`, proper headers, and forward declarations.
+   - When moving an `.ino` sketch to `src/main.cpp`, add `#include <Arduino.h>` and declare functions before use. PlatformIO can also build Arduino `.ino` sources.
 
 4. Write firmware for bring-up, maintenance, and testability.
    - Keep pin constants, feature flags, calibration values, and timing constants centralized.

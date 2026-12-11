@@ -38,12 +38,19 @@ Use the three-dot menu next to a specific analyzer and choose **Export to TXT/CS
 ## Automation API Workflow
 
 ```python
+from pathlib import Path
+
 from saleae import automation
 
+trace = Path("trace.sal").resolve(strict=True)
+output = Path("export_dir").resolve()
+output.mkdir(exist_ok=True)
 with automation.Manager.connect() as manager:
-    capture = manager.load_capture("trace.sal")
-    capture.export_raw_data_csv("export_dir")
-    capture.close()
+    capture = manager.load_capture(str(trace))
+    try:
+        capture.export_raw_data_csv(str(output))
+    finally:
+        capture.close()
 ```
 
 Key automation capabilities include:
@@ -55,17 +62,16 @@ Key automation capabilities include:
 
 ## Practical Notes
 
-- Official docs note that raw digital CSV only records transitions plus a final trailing sample marker.
+- Digital CSV records state changes, so row counts cannot recover the sampling rate. A trailing row can mark the capture boundary. In exports using the updated format, `X` marks unavailable data. Count an edge only between known states within a continuous capture interval. [CSV formats](https://www.saleae.com/support/logic-software/saving-and-exporting-data/binary-and-csv-export-formats-2025-update)
 - Some analyzers cannot use native per-analyzer export in Logic 2; exporting through the data table is the supported fallback.
 - The automation API is ideal when the end goal is CSV, scripting, or batch protocol parsing.
 
 ## Caveats
 
-- The automation API expects a running local Logic 2 instance unless you launch it programmatically.
+- For `Manager.connect()`, enable the automation server in Logic 2. `Manager.launch()` enables it for the instance it starts. [Automation setup](https://docs.saleae.com/automation/guides/logic2-gui)
 - Exported CSV is not identical to every original waveform detail unless you choose the right channels and ranges.
 - Some workflows still require manual analyzer setup before export choices become meaningful.
 
 ## Resources
 
-No bundled `scripts/`, `references/`, or `assets/`.
-Use Saleae's official export documentation and Logic 2 automation API docs for version-specific details.
+[Logic 2 export controls](https://www.saleae.com/support/logic-software/saving-and-exporting-data/exporting-data) · [Capture API](https://docs.saleae.com/automation/api/automation/Capture)

@@ -10,13 +10,13 @@ description: "GPS/GNSS module interfacing: UART baud rates, NMEA sentence parsin
 ## 1. Hardware Connection
 
 - **Interface**: UART / Serial.
-- **Default Baud Rates**: Usually 9600 bps (NEO-6M) or 38400 bps (NEO-M8N).
+- **UART**: The factory default for the NEO-6M and NEO-M8N is 9600 baud, 8N1. A previously configured receiver or carrier may use another rate. [NEO-M8 defaults](https://content.u-blox.com/sites/default/files/NEO-M8_DataSheet_%28UBX-13003366%29.pdf)
 - **Wiring**: `TX (GPS) -> RX (MCU)`, `RX (GPS) -> TX (MCU)`.
-- **PPS Pin**: Pulse Per Second. Rises exactly on the UTC second boundary. Essential for NTP stratum-1 servers.
+- **PPS**: Check the configured time grid, edge and lock status before using a pulse for timing. An unlocked receiver can emit pulses. Pair a locked edge with a valid time message to identify its second. [u-blox M8 timing behavior](https://content.u-blox.com/sites/default/files/u-blox-M8-FWSPG301-MigrationGuide_AppNote_%28UBX-15028330%29.pdf)
 
 ## 2. NMEA Parsing (Arduino/C++)
 
-GPS modules constantly stream ASCII NMEA sentences over UART.
+The default NMEA output includes sentences such as the following. Multi-GNSS receivers can use other talker IDs such as `GN`.
 - `$GPRMC`: Minimum Recommended Specific GPS/Transit data (Time, Lat, Lon, Speed).
 - `$GPGSV`: Satellites in view.
 
@@ -37,7 +37,7 @@ void setup() {
 void loop() {
   while (gpsSerial.available() > 0) {
     if (gps.encode(gpsSerial.read())) {
-      if (gps.location.isValid()) {
+      if (gps.location.isUpdated() && gps.location.isValid()) {
         Serial.print("Lat: "); Serial.println(gps.location.lat(), 6);
         Serial.print("Lng: "); Serial.println(gps.location.lng(), 6);
       }
@@ -47,5 +47,4 @@ void loop() {
 ```
 
 ## 3. Antenna & Cold Starts
-- **Cold Start**: A GPS module without a battery backup can take 30s to 5 minutes to get a "fix" on satellites.
-- Always test GPS devices outside or near a large window. Concrete buildings block the faint L1-band signals completely.
+- For a repeatable acquisition check, start outdoors with a clear sky view. Cold-start time depends on retained receiver state, antenna placement and signal conditions. An indoor timeout alone cannot distinguish a wiring fault from weak reception.

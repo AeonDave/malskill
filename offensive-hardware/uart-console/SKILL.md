@@ -11,16 +11,14 @@ Use when physical access is available, and you need an interactive root shell wi
 
 - **Visual**: Look for 3-4 unpopulated through-holes or test pads near the SoC.
 - **Multimeter**:
-  1. `GND`: 0 V (continuity with shielding).
-  2. `VCC`: 3.3 V or 5 V (constant).
-  3. `TX`: Idle HIGH (3.3 V), fluctuates during boot.
-  4. `RX`: High-impedance (floats to ~0 V or pull-up).
+  1. Check continuity to a known circuit ground with power removed. A shield can be isolated from signal ground. [Continuity measurement](https://www.fluke.com/en-us/learn/blog/digital-multimeters/how-to-test-for-continuity)
+  2. For voltage measurements, use that reference and compare the I/O rail with the adapter's input ratings. Header supply voltage and signal levels can differ.
+  3. A non-inverted logic-level UART idles high relative to its I/O rail. A steady voltage alone cannot identify TX, RX or a power pin. Use the board documentation to confirm the pinout.
 - **JTAGulator**: Use UART scan capability if pads are unlabeled/dense.
 
 ## 2. Connection
 
-**Rule**: Do NOT connect VCC if the device is self-powered. This causes voltage collision.
-- Connect: `GND → GND`, `RX → TX_pad`, `TX → RX_pad`.
+For passive capture on a self-powered board, connect signal ground and the compatible receiver input only. Leave the adapter's TX and power output disconnected. Check the input's operating range and logic threshold before attaching it. [Analyzer voltage limits](https://www.saleae.com/support/specifications-hardware/electrical-characteristics/supported-voltages)
 
 ```bash
 # Try standard baud rates: 115200, 57600, 38400, 19200, 9600

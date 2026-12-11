@@ -10,19 +10,24 @@ description: "Raspberry Pi hardware interfacing: GPIO, I2C, SPI, UART, and Pytho
 ## 1. Pinout & Buses
 
 The 40-pin GPIO header provides multiple buses. 
-- **Levels**: GPIO logic is **3.3V**. Connecting 5V signals directly will destroy the Pi.
-- **I2C**: Pins 3 (SDA) and 5 (SCL). Requires enabling via `raspi-config`. Built-in pull-up resistors (1.8kΩ) exist on these pins.
+- **Levels**: GPIO inputs are 3.3 V only. Level-shift 5 V signals before connecting them.
+- **I2C**: Physical pins 3 (SDA) and 5 (SCL) have onboard 1.8 kΩ pull-ups to 3.3 V. Enable I2C using `raspi-config` or the matching boot configuration.
 - **SPI**: Pins 19 (MOSI), 21 (MISO), 23 (SCLK), 24 (CE0), 26 (CE1).
-- **UART**: Pins 8 (TX) and 10 (RX). Usually mapped to `/dev/serial0` (disables Bluetooth console on Pi 3/4).
+- **UART**: `/dev/serial0` identifies the primary UART. On most boards it uses physical pins 8/10 (TX/RX); on Pi 5 it defaults to the dedicated debug header. For a peripheral, disable the login console on the chosen UART and enable the UART hardware. [Raspberry Pi UART configuration](https://www.raspberrypi.com/documentation/computers/configuration.html#configure-uarts)
 
 ## 2. Software Interfacing (Python)
 
 Prefer `gpiozero` for simple UI/sensors and `smbus2` or `spidev` for deep bus control.
 
 ### I2C Scanner
+
+List adapters with `i2cdetect -l`. Probe an address only if the device tolerates the SMBus probe transaction; some devices interpret probes as writes. [i2cdetect manual](https://manpages.debian.org/stable/i2c-tools/i2cdetect.8.en.html)
+
 ```bash
 sudo apt install i2c-tools
-i2cdetect -y 1
+i2cdetect -l
+# Example for a probe-compatible device at 0x48 on bus 1
+i2cdetect -y 1 0x48 0x48
 ```
 
 ### Python I2C Example
@@ -34,5 +39,5 @@ with SMBus(1) as bus:
 ```
 
 ## 3. Production Rules
-- **Power**: The 5V pins bypass the polyfuse. Modulating heavy loads (motors) requires an external relay/MOSFET and separate power supply.
-- **Real-Time Limits**: Linux is not a Real-Time OS. Fast bit-banging (like NeoPixels or strict timing protocols) will jitter unless offloaded to the PWM/DMA controllers or a co-processor (like an Arduino/Pico).
+- **Power**: Check the model's power schematic before feeding 5 V through the header. Drive motors through a rated external driver and supply.
+- **Timing**: User-space GPIO toggles on Raspberry Pi OS can miss tight pulse deadlines. Use a hardware peripheral or separate microcontroller for timing-sensitive waveforms.

@@ -2,7 +2,7 @@
 
 ## .grype.yaml Reference
 
-grype looks for config in order: `./.grype.yaml` → `./.grype/config.yaml` → `~/.grype.yaml` → `$XDG_CONFIG_HOME/grype/config.yaml`
+Run `grype config locations` for the search order on the host. Inspect the resolved settings with `grype -c .grype.yaml config --load`.
 
 ```yaml
 # .grype.yaml
@@ -12,7 +12,6 @@ ignore:
   - vulnerability: CVE-2021-12345
     fix-state: unknown
     reason: "Not exploitable in our config"
-    expiration: 2025-12-31
     package:
       name: libcurl
       version: 7.1.5
@@ -22,24 +21,18 @@ ignore:
   # Ignore entire fix-state category
   - fix-state: wont-fix
 
-  # Ignore low severity across all packages
-  - vulnerability: ".*"
-    severity: "Low"
-
 # Fail build threshold
 fail-on-severity: high
 
-# Only show fixable
+# Include findings regardless of fix availability
 only-fixed: false
 
 # Layer scope
-scope: squashed   # or all-layers
+search:
+  scope: squashed
 
 # Output
-output:
-  format: table
-  file: ""
-  pretty: false
+output: [table]
 
 # Database
 db:
@@ -68,15 +61,15 @@ log:
 
 | Field | Values |
 |-------|--------|
-| `vulnerability` | CVE ID or regex pattern |
-| `fix-state` | `wont-fix` / `unknown` / `fixed` / `not-affected` |
+| `vulnerability` | Vulnerability ID. Use `include-aliases: true` to match related IDs as well |
+| `fix-state` | `wont-fix` / `unknown` / `fixed` / `not-fixed` |
 | `package.name` | Package name |
 | `package.version` | Specific version |
 | `package.type` | `deb`, `rpm`, `npm`, `python`, `go-module`, etc. |
 | `package.location` | File path glob |
-| `severity` | `Critical`, `High`, `Medium`, `Low`, `Negligible` |
 | `reason` | Free text (metadata only) |
-| `expiration` | `YYYY-MM-DD` date |
+
+Use the fields listed by the installed version's `grype config`. An unsupported condition on a rule can leave a broader suppression than intended. Inspect `ignoredMatches` in the JSON report and check the package and reason. [Anchore filtering](https://oss.anchore.com/docs/guides/vulnerability/filter-results/)
 
 ## VEX Integration
 
@@ -87,9 +80,9 @@ VEX (Vulnerability Exploitability eXchange) documents filter results based on ac
 grype myapp:latest --vex vex.json
 
 # VEX status values:
-# not_affected   - vulnerable code never invoked (reduces false positives ~80%)
-# affected       - actually exploitable
-# fixed          - patched version deployed
+# not_affected   - publisher states that the specified product is unaffected
+# affected       - publisher identifies the specified product as affected
+# fixed          - the referenced product version contains a fix
 # under_investigation - still analyzing
 ```
 
@@ -97,7 +90,7 @@ grype myapp:latest --vex vex.json
 
 ```bash
 # Generate SBOM with syft, scan with grype
-syft nginx:latest -o json | grype sbom:- --output json
+syft nginx:latest -o json | grype --output json
 
 # Generate SPDX SBOM, then scan
 syft myapp:latest -o spdx-json --file sbom.spdx.json
@@ -120,11 +113,15 @@ on: [push, pull_request]
 jobs:
   grype:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -t myapp:${{ github.sha }} .
       - name: Run Grype scan
+        id: scan
         uses: anchore/scan-action@v7
         with:
           image: myapp:${{ github.sha }}
@@ -132,23 +129,10 @@ jobs:
           severity-cutoff: high
           output-format: sarif
       - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        if: ${{ !cancelled() && steps.scan.outputs.sarif != '' }}
+        uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: results.sarif
+          sarif_file: ${{ steps.scan.outputs.sarif }}
 ```
 
-## grype vs trivy vs osv-scanner
-
-| | grype | trivy | osv-scanner |
-|-|-------|-------|-------------|
-| Container scanning | Yes | Yes | No |
-| Lockfile scanning | Yes | Yes | Yes (primary) |
-| SBOM scanning | Yes | Yes | Via lockfiles |
-| IaC misconfigs | No | Yes | No |
-| Secrets detection | No | Yes | No |
-| Risk scoring | CVSS+EPSS+KEV | Severity | Severity |
-| False positives | Low | Medium | Very low |
-
-**Use grype when:** Container CVE scanning with EPSS/KEV risk prioritization, VEX integration
-**Use trivy when:** All-in-one (vulns + secrets + IaC + k8s)
-**Use osv-scanner when:** Lockfile/dependency scanning with lowest false positive rate
+The scan action exposes the generated report path as a step output. Publishing SARIF also requires code scanning to be available for the repository. [Anchore scan-action outputs](https://github.com/anchore/scan-action#action-outputs)

@@ -36,7 +36,7 @@ Test infrastructure and strategy for native Android apps. Pair with `kotlin-patt
 
 Start with the module's test runner. Add the dependencies below when a selected test needs their APIs:
 
-- **JUnit4** (`junit:junit`) — still the standard for AndroidX Test/Espresso/Compose; JUnit5 requires the `de.mannodermaus.gradle.plugins.android-junit5` plugin and does not work for instrumented tests.
+- **JUnit4** (`junit:junit`) integrates with the AndroidX test rules below. For JUnit Jupiter instrumentation, configure `AndroidJUnitRunner` and the [Android JUnit Framework](https://github.com/mannodermaus/android-junit-framework). JUnit 5 requires a device at API 26 or higher.
 - **AndroidX Test** (`androidx.test:core`, `androidx.test:runner`, `androidx.test:rules`, `androidx.test.ext:junit`).
 - **Robolectric** (`org.robolectric:robolectric`) for JVM-hosted Android tests.
 - **Compose Test** (`androidx.compose.ui:ui-test-junit4`, `androidx.compose.ui:ui-test-manifest` in `debugImplementation`).
@@ -52,7 +52,7 @@ Optional based on need:
 - Screenshot testing: pick **one** primary local framework:
   - **Roborazzi** (`io.github.takahirom.roborazzi:roborazzi`) — Robolectric-based, cross-platform PNG diff, fast.
   - **Paparazzi** (`app.cash.paparazzi:paparazzi`) — LayoutLib-based, no Robolectric, no emulator. Versions ≤ 2.0.0-alpha04 have known issues with AGP 9.
-  - **Compose Preview Screenshot Testing** — AGP-version split: AGP 9.5.0-alpha03+ configures it natively via `testOptions { screenshotTests { create(...) } }` (test suites); older AGP needs the legacy standalone plugin `com.android.compose.screenshot`, which is deprecated. Never mix both setups in one module.
+  - **Compose Preview Screenshot Testing** — use [AGP screenshot test suites](https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites) with AGP 9.5.0-alpha03+ and screenshot engine 0.0.1-alpha16+. Earlier compatible AGP versions use the standalone `com.android.compose.screenshot` plugin.
   - **Dropshots** (`com.dropbox.dropshots:dropshots`) — on-device screenshots for scenarios that require real system UI.
 
 For instrumented tests, configure the AndroidX runner in the module's `build.gradle.kts`:
@@ -78,7 +78,7 @@ AGP 9.0 changes defaults and DSL in ways that touch test wiring:
 - **New-DSL only**: legacy `android` block APIs removed (`android.newDsl=true` default; opt-out removed in AGP 10). Use `androidComponents` instead of `applicationVariants`/`variantFilter`.
 - **Unit-test defaults**: `android.onlyEnableUnitTestForTheTestedBuildType=true` — unit test tasks exist only for `debug` unless re-enabled; CI invoking `testReleaseUnitTest` breaks. Tooling renames "Android Unit Test" → "Android Host Test"; re-check task names when wiring CI.
 - **Runner default**: `android.default.androidx.test.runner=true` — `AndroidJUnitRunner` is the default; keep the explicit `testInstrumentationRunner` only for custom runners (e.g. Hilt).
-- **`android.useAndroidx=true`** and **`android.uniquePackageNames=true`** enforced by default.
+- AGP 9.0 sets `android.useAndroidX` and `android.uniquePackageNames` to `true` by default.
 
 ## Test placement
 
@@ -149,7 +149,7 @@ Matcher order: semantic first (`onNodeWithText`, `onNodeWithContentDescription`,
 
 For a user-visible value that must survive recreation, test the component that owns it. See [Compose state restoration](references/compose-ui-testing.md#state-restoration) for the scope of `StateRestorationTester`.
 
-Simulate window sizes and font scale without devices via `DeviceConfigurationOverride` (Compose 1.8+): wrap the content under test with the overridden `WindowWindowSizeClass`/font-scale values instead of firing up tablet emulators.
+Wrap the content in `DeviceConfigurationOverride` with `ForcedSize` or `FontScale` to exercise local layout changes. The example in [Compose UI testing](references/compose-ui-testing.md#device-configuration-overrides) combines them.
 
 ---
 

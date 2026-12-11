@@ -185,6 +185,6 @@ Use these examples after establishing the stated impact. For a missing HSTS head
 - Missing `Referrer-Policy` / `Permissions-Policy` — hardening, not exposure
 - `.well-known/security.txt` discovered — useful contact only
 - Domain in breach with 0 named accounts — contextual
-- Private bucket exists (HEAD 403) — asset only
+- S3 `HeadBucket` returned 403. Record the status and leave bucket existence and ownership unresolved from that response alone. [Amazon S3 API](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadBucket.html)
 - `vpn.<domain>` resolves but vendor/version unknown (passive only) — attack-surface flag; escalate HIGH-CRIT after active fingerprint matches KEV
 - DMARC RUA → third-party reporting vendor (kdmarc/dmarcian/Valimail/Agari/EasyDMARC) — tenant signal only; vendor compromise exposes every customer's RUA report data (visibility, not a bypass of enforcement)

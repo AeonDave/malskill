@@ -88,20 +88,18 @@ Key fields:
 
 ## zipalign
 
-**Required** before v2+ signing; must run on unsigned APK, then sign.
+When using `apksigner`, align the APK before signing. An APK produced by the Android Gradle plugin normally needs only an alignment check.
 
 ```bash
-zipalign -p -f 4 unsigned.apk aligned.apk        # legacy 4-byte alignment
 zipalign -P 16 -f -v 4 unsigned.apk aligned.apk  # 16 KB page alignment for uncompressed .so files
-zipalign -c -v 4 aligned.apk                     # verify only
+zipalign -c -P 16 -v 4 aligned.apk               # verify native-library and ordinary entry alignment
 ```
 
 Options:
 
 - `-f` — overwrite if exists.
 - `-v` — verbose.
-- `-p` — page-align uncompressed `.so` files (4 KB).
-- `-P 16` — page-align to 16 KB (**required** for APKs targeting Android 15+ with native code from Nov 2025).
+- `-p` is the deprecated 4 KiB mode for uncompressed native libraries. Use `-P 16` to check their 16 KiB ZIP alignment. ELF segment alignment is a separate check. [Android zipalign](https://developer.android.com/tools/zipalign)
 - `4` — the trailing "4" is the byte alignment for other entries; standard.
 
 **Signing before aligning breaks the v2 signature.** Always align first.
@@ -311,22 +309,19 @@ Realistic answer: uninstall and reinstall. For persistent data testing, `adb bac
 
 ## Quick verification checklist
 
+For native libraries, check every LOAD segment in every shipped 64-bit ABI. If `android-jni-ndk` is installed, load its `references/16kb-page-size.md` for the ELF and ZIP checks. [Android page-size verification](https://developer.android.com/guide/practices/page-sizes#alignment-use-tools)
+
 ```bash
 # 1. Signed correctly
 apksigner verify --verbose --print-certs patched.apk
 
 # 2. Aligned correctly
-zipalign -c -v 4 patched.apk
+zipalign -c -P 16 -v 4 patched.apk
 
 # 3. Manifest sane
 aapt2 dump badging patched.apk | head -20
 
-# 4. .so files 16 KB aligned (for API 35+ targets)
-unzip -j patched.apk 'lib/arm64-v8a/*.so' -d /tmp/native/
-find /tmp/native/ -name '*.so' -exec sh -c '
-    align=$(llvm-readelf -lW "$1" | awk "/LOAD/ { print \$NF; exit }")
-    echo "$1 align=$align"
-' _ {} \;
+# 4. For 16 KB device support, also check every LOAD segment in each shipped 64-bit ELF.
 
 # 5. DEX class count sane
 find unpacked/ -name '*.smali' | wc -l    # rough baseline
@@ -340,7 +335,7 @@ adb install patched.apk
 - Signing before zipalign → v2 signature invalid.
 - Using outdated apktool (< 2.9) on modern APKs → resource decode fails.
 - Signing with jarsigner (Java's built-in) → v1 only; modern APKs need v2+.
-- Missing `--min-sdk-version` on apksigner → uses default (usually 24); signature scheme may not match manifest declaration.
+- `apksigner` reads the minimum SDK from the manifest by default. Check an explicit override against the app's supported API range. [Android apksigner](https://developer.android.com/tools/apksigner)
 - Editing `META-INF/*.SF` or `.RSA` files manually → signature invalidated; ignored by apksigner rebuild.
 - Rebuilding without deleting old `dist/` → apktool may cache stale state; `rm -rf dist/` before rebuild.
 

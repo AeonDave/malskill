@@ -13,16 +13,16 @@ LoRa chips communicate via **SPI** and use a few extra interrupt pins to notify 
 - `SCK`, `MISO`, `MOSI` -> Hardware SPI.
 - `NSS` (Chip Select).
 - `RST` (Reset pin).
-- `DIO0`, `DIO1` (Data Input/Output interrupts).
+- SX127x: the Arduino LoRa library uses `DIO0` for interrupt-driven operations. SX1262 drivers typically use `DIO1` for interrupts and `BUSY` for command readiness. Match the driver and wiring to the chip. [RadioLib SX1262 example](https://github.com/jgromes/RadioLib/blob/master/examples/SX126x/SX126x_Settings/SX126x_Settings.ino)
 
-**Logic Level**: Strictly **3.3V**. 
+Power a 3.3 V module and its SPI signals within the module's specifications. Check for onboard regulation and level shifting before connecting a 5 V host.
 
 ## 2. Point-to-Point vs LoRaWAN
 
 - **LoRa (Physical Layer)**: Two nodes talking directly to each other using the `RadioHead` (RH_RF95) or `LoRa` library. No network joining, no encryption by default.
-- **LoRaWAN (MAC Layer)**: Connecting an edge node to public networks like The Things Network (TTN) or Helium. Requires the `LMIC` (LoRaMAC-in-C) library. Uses AES-128 encryption and requires AppSKey/NwkSKey provisioning.
+- **LoRaWAN**: Choose a stack compatible with the transceiver, network version and regional parameters. Over-the-air activation derives session keys at join; activation by personalization provisions the session state. The key set differs between LoRaWAN 1.0.x and 1.1. [LoRaWAN specifications](https://resources.lora-alliance.org/technical-specifications)
 
-## 3. Simple Point-to-Point Example (Arduino)
+## 3. Point-to-point example (SX127x with [Arduino LoRa](https://github.com/sandeepmistry/arduino-LoRa))
 
 ```cpp
 #include <SPI.h>
@@ -33,7 +33,7 @@ void setup() {
   // CS=10, reset=9, DIO0=2
   LoRa.setPins(10, 9, 2);
 
-  // Initialize at 868 MHz (Europe) or 915 MHz (US)
+  // Use the frequency supported by both modules and selected for this link.
   if (!LoRa.begin(868E6)) {
     Serial.println("Starting LoRa failed!");
     while (1);
@@ -50,5 +50,4 @@ void loop() {
 
 ## 4. Spreading Factor (SF)
 You can tune the signal using `LoRa.setSpreadingFactor(sf)`. 
-- **SF7**: Faster transmission, shorter range, less power consumption.
-- **SF12**: Ultra-slow transmission, maximum range, punches through buildings.
+- At fixed bandwidth, coding rate and payload size, a higher spreading factor trades longer airtime for improved receiver sensitivity. Verify packet delivery at the intended location and account for the longer transmit time in the energy budget.

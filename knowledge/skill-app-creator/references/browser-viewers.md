@@ -41,7 +41,7 @@ Reproduce a slow import, filter, navigation or render with representative artifa
 - **Heavy offscreen sections:** consider `content-visibility: auto` when layout/paint is the bottleneck. Reserve suitable dimensions or an intrinsic-size estimate to avoid scroll jumps. It does not eliminate parsing, data storage or the DOM, and is not virtualization. Normal rendering is a valid unsupported-browser fallback. Verify keyboard navigation, find-in-page, anchors and print/export; keep canonical data available independently of deferred rendering. See [content visibility](https://web.dev/articles/content-visibility).
 - **Images:** for already-authorized image resources, avoid lazy-loading the initially visible primary evidence image; lazy-load offscreen thumbnails where useful and reserve dimensions. Apply `fetchpriority="high"` only when measurement supports prioritizing a critical image; it is a hint, not a load guarantee. See [LCP optimization](https://web.dev/articles/optimize-lcp).
 
-Before adding resource hints, remote thumbnails or prefetch/prerender rules, apply the outbound-loading boundary in [browser-output](../../../coding-behaviours/secure-tooling-implementation/references/browser-output.md). Performance work must not silently contact evidence URLs or change the meaning of user actions.
+Before adding resource hints, remote thumbnails or prefetch/prerender rules, check which URLs the browser will contact and when. Keep evidence URLs inert until the intended user action. If the host lists `secure-tooling-implementation`, open `references/browser-output.md` relative to that skill's `SKILL.md` for outbound-loading rules.
 
 ## Verify the delivered interface
 

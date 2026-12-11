@@ -10,7 +10,7 @@ Use when UART is unavailable, or a full firmware extraction/patching loop is req
 ## 1. Identification and connection
 
 - Look for 8-pin or 16-pin SOIC chips near the SoC (e.g., Winbond `W25Q*`, Macronix `MX25L*` or GigaDevice `GD25Q*`).
-- **In-circuit**: Attach a SOIC clip. Ensure the target board is completely powered off to prevent SoC interference.
+- **In-circuit**: Disconnect board power before attaching the clip. Supplying the flash through its VCC pin can back-power other components even with board power disconnected. Check the board's power topology before applying a supply. [flashrom in-system notes](https://github.com/flashrom/flashrom/blob/main/doc/user_docs/in_system.rst)
 - **Out-of-circuit**: Desolder using hot air, clean pads, mount in programming socket. (Safest for signal integrity, but destructive).
 
 ## 2. Reading firmware (flashrom)
@@ -27,7 +27,7 @@ flashrom -p ch341a_spi -r fw_dump2.bin
 # Verification
 md5sum fw_dump1.bin fw_dump2.bin
 ```
-*If hashes differ, reseat the clip, shorten cables, or power the target board VCC slightly if SoC is draining programmer current.*
+If the flash rail sags or components elsewhere on the board become powered, disconnect the programmer. Verify the chip's supply range and the board's rail isolation before reconnecting. Raising VCC to compensate can exceed the flash rating.
 
 ## 3. Writing firmware
 

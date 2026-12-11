@@ -57,4 +57,4 @@ Keep expensive model/GPU checks and repairs separate from ordinary diagnosis. Pr
 - Verify semantic state through the status interface and inspect displayed output. A healthy HTTP response is insufficient. Export offline artifacts when required; disclose network-dependent pieces.
 - Define shutdown order for the actual lifecycle. Preserve final exports and release workers/handles; browser closure must not erase results or change verification.
 
-For browser interaction, compatibility, or rendering performance, load [browser-viewers.md](browser-viewers.md). For hostile content, browser messages, or outbound resource loading, load [browser-output.md](../../../coding-behaviours/secure-tooling-implementation/references/browser-output.md).
+For browser interaction, compatibility, or rendering performance, load [browser-viewers.md](browser-viewers.md). For hostile content, browser messages or outbound resource loading, look up `secure-tooling-implementation` in the host's skill catalog. If available, open `references/browser-output.md` relative to its `SKILL.md`.

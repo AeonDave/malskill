@@ -51,7 +51,7 @@ Prefer, in order:
 ### Robotics / model-making
 - ToF or ultrasonic for obstacle distance
 - IMU for orientation and movement
-- wheel encoders for actual motion measurement
+- wheel encoders for wheel rotation; wheel slip biases travel inferred from encoder counts
 - limit switches for reliable end-stop detection
 
 ## Sensor choice rules of thumb

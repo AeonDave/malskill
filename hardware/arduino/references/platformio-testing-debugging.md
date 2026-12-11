@@ -92,7 +92,7 @@ For Arduino-on-device tests, `Unity` is a strong default. Structure tests so tha
 - Platform: `renesas-ra`
 - Framework: `arduino`
 - Default upload protocol: `sam-ba`
-- Supported upload/debug options include `cmsis-dap`, `jlink`, and `sam-ba`
+- Upload options include `cmsis-dap`, `jlink`, and `sam-ba`. Use a listed debugger such as `cmsis-dap` for breakpoints; `sam-ba` is an upload protocol.
 - `Uno R4 WiFi` is listed as ready for debugging with an onboard debug probe in PlatformIO
 
 ## Upload and serial troubleshooting checklist

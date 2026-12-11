@@ -97,7 +97,7 @@ Example:
 - switch / PIR / break-beam -> stable digital input with explicit pull-up or pull-down
 - `I2C` sensors -> shared bus with address notes
 - `SPI` display or radio -> reserve the whole bus before assigning convenience pins elsewhere
-- servo, buzzer, dimmable LED -> PWM-capable output
+- dimmable LED -> PWM-capable output; servo -> a pin supported by the servo library (timer-driven implementations can use ordinary digital outputs). Check timer conflicts with PWM on other pins.
 
 ## Documentation rule
 

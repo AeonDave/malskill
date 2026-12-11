@@ -76,7 +76,7 @@ A named non-fork worker receives its body, delegation message, applicable instru
 
 An explicit conversation fork inherits the conversation, system prompt, model, and tool pool. A skill with `context: fork` uses the skill-subagent mechanism and does not inherit conversation history. Select the mode based on the required context and capability boundary.
 
-Nested spawning defaults to three layers below the main conversation; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` disables nesting. The concurrent-worker cap is separately controlled by `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`. Wait for active workers to complete rather than retrying a concurrency-limit error. A background worker may finish in a later turn; do not claim its result before delivery. Resume a custom worker when its existing history is needed; Explore/Plan are one-shot.
+Nested spawning defaults to three layers below the main conversation; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` disables nesting. The concurrent-worker cap is separately controlled by `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`. Wait for active workers to complete rather than retrying a concurrency-limit error. A background worker may finish in a later turn; do not claim its result before delivery. For follow-up work that needs the same history, use a custom or general-purpose worker and retain its ID. Explore and Plan can finish without returning a [resumable ID](https://code.claude.com/docs/en/sub-agents#resume-subagents).
 
 With `isolation: worktree`, provide the required base and change set explicitly if current uncommitted work matters. Verify the worktree's revision and inputs before editing; a separate checkout does not automatically contain the parent's changes.
 

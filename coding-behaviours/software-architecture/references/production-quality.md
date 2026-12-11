@@ -129,7 +129,7 @@ Deliver in small reversible changes. Automate build, test, migration validation,
 
 - [Making retries safe with idempotent APIs — Amazon Builders' Library](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
 - [Share Memory By Communicating — Go Blog](https://go.dev/blog/codelab-share)
-- [AWS Well-Architected Framework pillars](https://docs.aws.amazon.com/wellarchitected/latest/framework/the-pillars-of-the-framework.html)
+- [AWS Well-Architected Framework pillars](https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html)
 - [NIST SP 800-218 Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final)
 - [OpenTelemetry observability primer](https://opentelemetry.io/docs/concepts/observability-primer/)
 - [Google Cloud reliability pillar](https://docs.cloud.google.com/architecture/framework/reliability)
