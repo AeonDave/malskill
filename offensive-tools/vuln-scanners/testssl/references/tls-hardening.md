@@ -109,6 +109,12 @@ Check: testssl.sh --logjam target.com
 Fix: Use 2048+ bit DH parameters; disable export ciphers; prefer ECDHE
 ```
 
+## Interpret an HSTS result
+
+Record the hostname, scheme and response examined. Browsers learn HSTS over valid HTTPS and apply it across paths. A missing header on `/login` leaves an unexpired policy intact. In a fresh profile, check preload coverage. In an existing profile, also consider a policy learned on the host or an ancestor with `includeSubDomains`, even on the first visit to that child host. If client state is unknown, report the missing header and keep the impact conditional. [RFC 6797 §§8.1–8.3](https://www.rfc-editor.org/rfc/rfc6797.html#section-8.1)
+
+Use `includeSubDomains` once the affected subdomains support HTTPS. The `preload` token signals consent to submission. Verify actual list membership for the browser in question before claiming coverage. [Chromium preload service](https://hstspreload.org/)
+
 ## nginx TLS Configuration Template
 
 ```nginx
@@ -120,7 +126,7 @@ ssl_session_cache shared:SSL:50m;
 ssl_session_tickets off;
 ssl_dhparam /etc/nginx/dhparam.pem;   # openssl dhparam -out dhparam.pem 2048
 ssl_ecdh_curve X25519:prime256v1:secp384r1;
-add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+add_header Strict-Transport-Security "max-age=31536000" always;
 add_header X-Frame-Options DENY;
 add_header X-Content-Type-Options nosniff;
 ```

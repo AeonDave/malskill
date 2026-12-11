@@ -5,7 +5,7 @@ license: GPL-2.0
 compatibility: "Linux / macOS / Windows (WSL/Cygwin); Bash 3.2+, OpenSSL or LibreSSL."
 metadata:
   author: AeonDave
-  version: "1.0"
+  version: "1.1"
 ---
 
 # testssl.sh
@@ -179,7 +179,7 @@ testssl.sh --sneaky --ids-friendly --nodns min -U target.com
 | DH < 2048-bit | Medium | Use 2048+ bit DH |
 | Self-signed cert | Medium | Replace with trusted CA |
 | Expired cert | High | Renew certificate |
-| No HSTS | Low/Medium | Add Strict-Transport-Security |
+| HSTS header absent on an HTTPS response | Depends on browser policy and impact | Check [effective HSTS coverage](references/tls-hardening.md#interpret-an-hsts-result) before rating |
 | No PFS | Medium | Enable ECDHE ciphers |
 | SHA1 certificate | Medium | Replace with SHA256+ |
 

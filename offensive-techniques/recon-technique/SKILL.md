@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Any OS; external network perimeter, web applications, domain/IP scope."
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.2"
   language: multi
 ---
 

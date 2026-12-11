@@ -1,8 +1,6 @@
 # Attack-Path Hints & Severity Decision Matrix
 
-Load when converting raw OSINT findings into severity and next-pivot hints.
-
-> **Scope note:** this file scores OSINT findings and describes *target-state hints* used to assess severity (e.g. "why is an exposed Redis CRITICAL"). Any examples that look like exploitation (PUT, `CONFIG SET`, kubelet exec, RCE PoCs) are **severity-assessment heuristics only** — actual exploitation belongs to [vuln-exploit-technique](../../vuln-exploit-technique/) and [web-exploit-technique](../../web-exploit-technique/). OSINT stops at evidence of exposure; write-side and post-auth actions belong to those two skills.
+Use this reference to rank OSINT leads and rate evidenced findings. Record the observed exposure separately from effects that still need confirmation.
 
 ---
 
@@ -24,7 +22,7 @@ For every classified endpoint, sum signal points:
 
 **Thresholds**
 
-| Score | Severity |
+| Score | Triage priority |
 |---|---|
 | ≥ 90 | CRITICAL |
 | 70–89 | HIGH |
@@ -32,7 +30,7 @@ For every classified endpoint, sum signal points:
 | 25–49 | LOW |
 | < 25 | INFO |
 
-Score ≥ 70 → attach `attack_path_hint` (§3 below).
+Score ≥ 70 → attach `attack_path_hint` (§3 below). This score orders leads for review. Assign finding severity from the effect supported by evidence.
 
 ---
 
@@ -54,21 +52,18 @@ Below threshold → tag `mobile_review_pending`. Operator override: `--mobile-ow
 
 ## 3. Attack-path hint templates
 
-Attach to every HIGH/CRIT finding so operator immediately knows next move.
-
 | Trigger | Attack-path hint template |
 |---|---|
 | Unauth POST/PUT/DELETE | *"Unauth {method} {path} — try IDOR + privilege escalation; check whether numeric IDs are sequential or guessable."* |
 | Open GraphQL introspection | *"Open GraphQL introspection on {path} — enumerate mutations, look for `createUser`/`setRole`/`transferFunds`-shaped names; pivot to broken-auth or business-logic flaws."* |
-| Reflected CORS + creds | *"Reflected CORS with creds on {path} — host CSRF page on attacker origin; victim browser leaks {sensitive-data}."* |
-| Wildcard CORS + sensitive | *"Wildcard CORS on {path} returning user-tied data without creds — exfil via cross-origin fetch from any page victim visits."* |
+| CORS headers on a sensitive route | Record the origin, credentials mode, and which data the browser exposed to that origin. Reflected headers alone leave disclosure unverified. A wildcard origin fails the browser's CORS check in credentials mode `include`. [Fetch standard](https://fetch.spec.whatwg.org/#cors-protocol-and-credentials) |
 | Verb tampering | *"Verb tampering: {hidden-method} allowed on documented-{visible-method}-only endpoint → likely missing-method-check authz; try {hidden-method} {path} with valid auth."* |
 | API key in URL | *"API key in URL `?{param}=...` — token leaks to access logs, browser history, Referer, third-party CDNs. Check Wayback / Google cache."* |
 | Schema leak in error | *"Schema leak — framework signature `{framework}` exposed; map to known {framework} vulns + craft targeted payloads."* |
 | Sensitive keyword | *"Path contains '{keyword}' — review IDOR, mass-assignment, hidden admin functionality."* |
 | Open Firebase RTDB | *"Open Firebase RTDB at `https://{project}.firebaseio.com/.json` — read all, then PUT `/<random>.json` to gauge ACL."* |
 | Listable cloud bucket | *"Listable {provider} bucket `{bucket}` — recursive list + content-type analysis; backups, logs, customer data, AWS keys in JSON configs."* |
-| .git exposed | *"Exposed `.git/config` on {host} — reconstruct repo with git-dumper/githacker; full history."* |
+| Git metadata | Cite the fields actually returned. A `.git/config` body establishes configuration exposure. Source and history require separate evidence of disclosed content. [Git repository layout](https://git-scm.com/docs/gitrepository-layout) |
 | .env exposed | *"Exposed `.env` on {host} — grep `_KEY`/`_SECRET`/`_TOKEN`/`_PASSWORD`; validate read-only via `secret-patterns-and-validators.md` §2."* |
 | /actuator/env | *"Spring Boot `/actuator/env` exposed — dump env; `spring.datasource.password`, JWT secrets, cloud creds."* |
 | /actuator/heapdump | *"Spring Boot `/actuator/heapdump` — download HPROF, `jhat` / VisualVM, search cleartext secrets in heap strings."* |
@@ -95,10 +90,9 @@ Attach to every HIGH/CRIT finding so operator immediately knows next move.
 
 ## 4. Severity Decision Matrix — worked examples
 
-When in doubt, anchor on these.
+Use these examples after establishing the stated impact. For a missing HSTS header, check [host and browser policy](../../../offensive-tools/vuln-scanners/testssl/references/tls-hardening.md#interpret-an-hsts-result) before assigning severity.
 
 ### CRITICAL
-- `.git/config` reachable on prod webapp — full source disclosure; secret history reconstructable
 - `.env` reachable on prod — plaintext DB/cloud/API creds
 - Open Firebase RTDB returning data — all app data readable, often writable
 - Listable S3 bucket with PII — direct data exfil
@@ -134,12 +128,11 @@ When in doubt, anchor on these.
 - Sourcemap (`.js.map`) on prod — frontend source disclosure
 - Open GraphQL introspection on prod — schema → mutations + business logic
 - Subdomain takeover possible (Heroku / GH Pages) — trusted-domain phishing
-- Reflected CORS + creds on `/api/billing` — CSRF-via-CORS billing data
+- An untrusted origin could read private billing records from an authenticated browser session. Report which records were exposed.
 - Verb tampering: DELETE on documented-GET-only — authz bypass, destructive
 - `phpinfo.php` on prod — paths, env vars, modules → vuln-version pivot
 - Tomcat `/manager/html` reachable — default creds, WAR upload = RCE
 - Jenkins script console accessible — Groovy = RCE
-- Missing HSTS on `/login` (escalated from MED) — login pages must enforce
 - Sensitive deep-link handler (`myapp://reset-password`) — other apps trigger sensitive flows
 - F5 BIG-IP TMUI accessible — TMUI = admin panel
 - VMware ESXi exposed without VPN — multiple CVEs (ESXiArgs)
@@ -157,7 +150,6 @@ When in doubt, anchor on these.
 - Careers portal collects PII over plain HTTP — cleartext PII at scale; GDPR/CCPA/DPDP/LGPD exposure
 
 ### MEDIUM
-- Missing HSTS on standard pages — hardening gap
 - Missing CSP — XSS mitigation gone
 - Internal IP / K8s service DNS in JS — internal topology disclosure
 - Apache `/server-status` reachable — live request visibility
@@ -166,7 +158,6 @@ When in doubt, anchor on these.
 - Exported Android component without permission — IPC attack surface
 - Slack webhook URL leaked — send-to-channel; social-eng
 - Twilio Account SID leaked (no auth token) — half cred pair; account enum
-- Wildcard CORS on data-returning API — lower than reflected+creds, still exfil
 - Public Notion page w/ internal SOPs — operational intel; sometimes creds
 - Public Confluence space w/ onboarding docs — seed creds + tech-stack reveal
 - DMARC `p=none` on prod sending domain — spoof feasible

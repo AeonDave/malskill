@@ -197,7 +197,7 @@ After httpx scan, rank by:
 2. **Login pages** — title/path suggests auth (`/login`, `/signin`, `/auth`)
 3. **API endpoints** — `/api/`, `/v1/`, `/graphql`, swagger docs
 4. **Forgotten/legacy tech** — PHP on modern infrastructure, Apache 2.2, Tomcat 7
-5. **403 responses** — resource exists but access denied (worth bypass attempts)
+5. **403 responses** — record which layer refused the request, if known. If a known-absent path returns the same denial page, the response leaves existence at the origin unresolved. [HTTP 403 semantics](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.4)
 
 ### EyeWitness visual triage
 

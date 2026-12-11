@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Online research; any OS with browser; No live network scanning - passive sources only."
 metadata:
   author: AeonDave
-  version: "1.2"
+  version: "1.3"
 ---
 
 # OSINT Technique
@@ -182,7 +182,7 @@ Reference tool `SKILL.md` files for flags and workflows; use this technique for 
 - [recon-operations-playbook.md](references/recon-operations-playbook.md) — load for claim-specific evidence, independent corroboration, discriminating checks, stopping criteria and relationships in an asset graph.
 - [identity-fabric-enumeration.md](references/identity-fabric-enumeration.md) — Microsoft Entra/Okta/ADFS/Google Workspace/generic OIDC tenant discovery, IP-based Microsoft IDP correlation, GetCredentialType deep-mode, M365 federation (Teams, SharePoint, OneDrive personal-site, OAuth client_id, device-code phishing, Power Platform), GraphQL field-suggestion enum and bypasses.
 - [secret-patterns-and-validators.md](references/secret-patterns-and-validators.md) — 48-pattern secret regex catalog (AWS, GCP, GitHub, AI APIs, package registries, observability, SaaS) with severity + false-positive notes, read-only validators for 9 providers (Postman/AWS/GitHub/Slack/Anthropic/OpenAI/npm/Atlassian/DataDog), post-validation enumeration (IAM simulate, GitHub scopes, Slack workspace, JWT triage). Helper: `scripts/secret_scan.py`.
-- [attack-path-and-severity.md](references/attack-path-and-severity.md) — Endpoint interest scoring (0-100, 9 signals), mobile-app ownership confidence, attack-path hint templates for 32 trigger classes, severity decision matrix with worked examples per tier (CRITICAL → INFO).
+- [attack-path-and-severity.md](references/attack-path-and-severity.md) — load when ranking endpoint leads, assessing mobile-app ownership, or assigning severity to a finding with demonstrated impact.
 - [code-and-package-leaks.md](references/code-and-package-leaks.md) — 13 GitHub code-search dorks, package registry sweep workflow (npm/PyPI/RubyGems/Cargo/Packagist/NuGet/Maven/Docker Hub), version-history walk, typosquat candidate generation.
 - [threat-intel-and-vuln-prio.md](references/threat-intel-and-vuln-prio.md) — load for CTI/PIR assessment, TI feeds, sample triage, bulk EPSS/KEV enrichment, support-lifecycle lookup or HackerOne disclosed-report mining via `scripts/h1_reference.py`.
 - [linkedin-and-tech-stack-osint.md](references/linkedin-and-tech-stack-osint.md) — LinkedIn employee enumeration (search techniques, Google dorks, free vs Sales Navigator), P0–P5 role tier rubric, sock-puppet hygiene, job-posting tech-stack extraction across 10 ATS platforms.
