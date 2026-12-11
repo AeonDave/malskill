@@ -2,7 +2,7 @@
 
 ## Skill change workflow
 
-Before starting, read `knowledge/skill-creator/SKILL.md` — it defines skill structure, frontmatter rules, and validation flow that every change below depends on.
+Before creating or editing a skill, read [skill-creator](knowledge/skill-creator/SKILL.md). When writing or reviewing an `AGENTS.md`, use [agent-md-creator](knowledge/agent-md-creator/SKILL.md).
 
 1. Hold the mantra: **quality and added value only — brief, clear, specific, useful**. Every skill must help an agent act on its task. A line earns its place by changing what an agent does on a real task: name the failure or gap the current text leaves (wrong rule, missing mechanism, stale fact), or drop the edit. No justification, storytelling, statistics, or filler.
 2. **Context and method, not basics.** Assume competence: leave out what the reader already knows (definitions, tutorials, generic background). Keep what changes the outcome — non-obvious mechanics, tradecraft, decision criteria, failure modes, and working flows that reach the goal.
@@ -15,15 +15,20 @@ Before starting, read `knowledge/skill-creator/SKILL.md` — it defines skill st
    - **enrich an existing reference** — deep-dive exists but has a real gap
    - **one canonical home per fact** — a technique that spans layers (tool/technique/ctf) is documented once where it is most actionable and cross-referenced from the others, never copied
    - **wire new depth into routing** — a new reference, helper script, or major section is dead weight unless the parent `SKILL.md` points to it with an explicit "load when…" trigger; a script is named by its `scripts/<file>` path in the instruction that runs it
-6. After the edit, validate the changed skill dir with the repository's `scripts/quick_validate.py` (frontmatter only), `scripts/sweep_skills.py <dir>` (broken links, placeholder markers, leaked workstation paths), and `scripts/check_changed_files.py` — before finishing. Keep README categories and documented commands aligned with the actual tree.
+6. Finish with the [skill change checks](#skill-change-checks). Keep README categories and documented commands aligned with the actual tree.
+
+## Skill change checks
+
+Run these commands from the repository root:
+
+- `python scripts/quick_validate.py <skill-dir>` for each changed skill. Fix the specific frontmatter error it reports. The validator can exit successfully with an unfinished-content warning. Resolve it before packaging.
+- `python scripts/sweep_skills.py <skill-dir>` for Markdown links, placeholder markers and workstation paths. Sweep the affected category when several skills in it change. A broken link fails the command. Inspect reported markers and paths even on success, and fix genuine findings in the change. Use `--ctf-check` to check non-CTF material for challenge-specific wording.
+- `python scripts/check_changed_files.py` once for changed-file hygiene.
 
 ## Tooling & Commands
 
 - Scaffold a new skill: `python scripts/init_skill.py <skill-name> --path <target-dir> --resources references`
-- Validate one skill: `python scripts/quick_validate.py <skill-dir>`
 - Validate all skills: `python scripts/validate_all.py .`
-- Validate changed-file hygiene: `python scripts/check_changed_files.py`
-- Sweep a category or skill dir for broken links, placeholder markers, and workstation paths: `python scripts/sweep_skills.py <path> [--ctf-check] [--top N]`
 - Audit the whole tree and refresh the assurance evidence package — frontmatter/link proofs, routing-wiring, CATALOG/README alignment, and per-category content-currency staleness (attestation dates/cadence in `.assurance/claims.yaml`): `python scripts/assurance_check.py [--no-write] [--strict]`
 - Package one skill: `python scripts/package_skill.py <skill-dir>`
 - Install interactively: `.\install.ps1` (PowerShell) or `./install.sh` (Bash)
@@ -59,9 +64,6 @@ Write shared tooling for Windows, Linux, and macOS. Resolve bundled resources re
 - **No Workspace Spillage**: Do not commit workstation-specific absolute paths or usernames. Use portable placeholders (`<workspace-root>`, `/path/to/thing`).
 - **Code Comments**: English, technical, precise, brief. Explain intent/edge cases, not obvious syntax.
 
-## Testing & PRs
+## Pull requests
 
-- **Validation**: `quick_validate.py <skill-dir>` checks frontmatter only — pair it with `sweep_skills.py <skill-dir>` to catch broken links, placeholders, and leaked workstation paths in the body. Expand to the whole category only when the change spans multiple skill directories.
-- **Hygiene**: Run `check_changed_files.py` (prefer this over dense PowerShell one-liners).
-- **Debugging**: If validation fails, inspect the specific frontmatter/body issue before broad rewrites.
 - **PR Titles**: `[skill-name] Short descriptive title`. Make one new skill per PR, or group related fixes together.

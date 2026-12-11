@@ -4,7 +4,7 @@ description: "Create, audit, or streamline root and nested AGENTS.md files. Use 
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.2"
+  version: "1.3"
 ---
 
 # Agent MD Creator
@@ -32,7 +32,7 @@ Include only sections that have concrete content:
 
 - **Commands:** exact command, working directory, prerequisites, and change trigger where they matter. Verify against scripts or CI; do not invent missing commands.
 - **Constraints:** non-obvious architecture, compatibility, generated-file ownership, or enforced contribution rules. Prefer a short instruction with its operational reason over broad prohibitions.
-- **Completion:** the required result and relevant evidence. Name checks that establish it; state when broader validation is necessary. Preserve required gates without demanding unrelated tests for every edit.
+- **Completion:** name the required checks and when the change warrants broader validation. If a check can pass with findings, put the output to inspect and the action it requires beside the command.
 - **Authorization:** retain real approval boundaries and current user decisions. Where useful, identify the already-authorized local work the agent should finish without another approval. Do not add blanket gates for research, debugging, dependencies, or routine edits.
 - **Routing:** only the paths that save repeated discovery, with explicit conditions for loading specialized docs. Omit file inventories and duplicated README content.
 
