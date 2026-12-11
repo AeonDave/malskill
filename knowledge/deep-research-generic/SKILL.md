@@ -1,10 +1,10 @@
 ---
 name: deep-research-generic
-description: "Investigate a topic or compare options through in-depth, multi-source research. Use when a reliable answer needs several subquestions, competing explanations, or evidence beyond a quick lookup."
+description: "Investigate a question online, compare competing claims, or review the literature when a reliable answer needs multiple sources and evidence beyond a quick lookup."
 license: MIT
 metadata:
   author: AeonDave
-  version: "2.1"
+  version: "2.2"
 ---
 
 # Deep Research — Generic
@@ -18,6 +18,8 @@ Identify the question, intended decision, relevant dates/versions/population, an
 Break broad questions into useful subquestions. For each, identify what evidence could answer it and what would challenge the likely conclusion. Prioritize uncertainties that could change the answer. Set a practical stopping boundary from the task's time, access, and depth constraints; do not invent a source-count quota.
 
 For one missing technical idea or a stalled task, load [known-problem-hint-research](../known-problem-hint-research/SKILL.md). For assessment-specific applicability and exploit evidence, load [deep-research-offensive](../../knowledge-offensive/deep-research-offensive/SKILL.md).
+
+Load [literature search](references/literature-search.md) when a review must account for its search coverage, relate multiple publications to one study, or resolve which version supports a result.
 
 ## Choose the source and access path
 
@@ -33,13 +35,11 @@ Inspect tools actually available in the host, including connected repositories, 
 
 Use specialist indexes, repository-native search, or official data portals when they expose evidence general web search misses. Use the subject's language and terminology when translations lose relevant sources. Secondary reporting, forums and technical blogs can reveal leads or original observations; evaluate their evidence, not an automatic credibility tier.
 
-- **Search** discovers sources. Split distinct questions into focused queries; vary terminology and query framing when results repeat or miss the issue. Domain/date filters should narrow a known lane, not silently exclude contrary evidence or foundational work.
-- **Read/extract** known sources with a supported connector, direct fetch, or extraction tool. Search snippets and generated answers are leads. Returned full source content can be used after checking its provenance and completeness; do not refetch it mechanically.
-- **Browser/Playwright** is useful for missing interactive or rendered content. For a scanned PDF, figure, or table, inspect the page image or use available OCR/document tools; text extraction alone can lose decisive context.
-- **Map/crawl** is useful when a relevant site's structure or dispersed documentation is the gap. Constrain it to the needed paths; do not crawl simply because a tool exists.
-- **Tavily**, when available: Search for discovery, Extract for selected URLs, Map/Crawl for bounded site exploration, Research for a multi-source investigation worth delegating. Give Research the question, known context, constraints and evidence needs; inspect its cited sources and unresolved claims before adopting its synthesis. Follow the exposed schema, not assumed endpoints, parameters, scores or fallback behavior.
+For unknown sources, use an available search tool such as Tavily or Exa. Split distinct questions into focused queries and change the terminology or source family when results repeat. For a known URL, read it directly through a connector, fetch, or extraction tool. Check that the returned material contains the passage, version or view the claim depends on. Once it does, continue the investigation from that evidence.
 
-Batch independent queries or reads within tool limits. Delegate independent subquestions when useful; require evidence pointers and limitations, then reconcile the results centrally. If a tool fails or content is incomplete, try a materially different access path or source. Record inaccessible evidence as a gap, not as a negative finding.
+Load [web source access](references/web-source-access.md) when choosing among available providers, continuing a partial extraction, recovering interactive content with Playwright or BladeBro, or reading a particular view in the browser directly.
+
+Batch independent queries or reads within tool limits. When delegating subquestions, request source locators and limitations, then reconcile the results. Follow a reader's continuation if it can supply the missing passage. Switch access paths when the current one cannot return the evidence. Report any remaining gap.
 
 ## Investigate in evidence-led passes
 

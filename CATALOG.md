@@ -150,7 +150,7 @@ Cross-cutting operating disciplines that shape *how* an agent works. Load these 
 | `evidence-before-claims` | Gate security claims on reproducible evidence and honest uncertainty |
 | `handoff` | Verified session transfers and readable handoffs for colleagues, reviewers, or managers |
 | `humanizer` | Write or revise natural prose from drafts or notes, including replies in issue, pull request and forum threads, preserving author voice, facts, and evidence limits |
-| `hypothesis-driven` | Force explicit hypotheses and falsifiable predictions for hard problems |
+| `hypothesis-driven` | Frame research questions and choose evidence that distinguishes competing explanations |
 | `implementation-planning` | Turn approved designs into executable, verifiable task plans |
 | `irreversible-action-gate` | One-line impact/rollback/scope brief before destructive operations, then execute the operator's call; target-safety ordering |
 | `loop-control-and-pivots` | Retry discipline; pivot dead paths, honest BLOCKED reporting |

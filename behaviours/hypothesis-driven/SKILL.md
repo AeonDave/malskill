@@ -1,135 +1,43 @@
 ---
 name: hypothesis-driven
-description: "Investigate an uncertain cause using testable hypotheses and discriminating evidence. Use for persistent bugs, flaky behavior, incident diagnosis, or conflicting research observations; skip routine edits with a known solution."
+description: "Frame open research questions, brainstorm competing explanations, or choose evidence that would distinguish them. Use when the next question is unclear, observations conflict, or a cause remains uncertain."
 license: MIT
-compatibility: "AgentSkills-compatible investigation workflow for debugging, exploit research, CTF solving, incident response, reverse engineering, and data-backed technical research."
 metadata:
   author: AeonDave
-  version: "1.2"
+  version: "1.5"
 ---
 
 # Hypothesis-Driven Investigation
 
-## When to activate
+Use this to decide what is worth asking or what would settle a question already on the table. Skip it for a fully specified routine change.
 
-- A bug, crash, regression, or flaky behavior resists two or more direct fixes.
-- A CTF, exploit, or reversing challenge has many possible paths and no obvious next step.
-- An incident, outage, or unexpected production behavior has unclear scope or cause.
-- Research, fuzzing, or scanner output points in multiple directions and must be triaged.
-- The symptom is far from the likely cause: heap corruption, async timing, protocol state, ABI mismatch, cache coherence, cryptographic oracle, side channel, supply chain.
-- The agent notices itself looping, repeating searches, or escalating tools without new evidence.
+## When the question is still open
 
-Do not activate for trivial fixes, single-line typos, or tasks where the user already gave a step-by-step procedure. Prefer the smallest competent workflow.
+Start with what someone wants to know or decide. Separate the property they care about from the proxy currently used to judge it. Imagine two plausible situations in which the current evidence looks the same but the right conclusion differs. Which additional observation would tell them apart?
 
-## Core rules
+If all your ideas rely on the same assumption, change perspective. Work backward from the consumer's decision, vary a condition that every example held fixed, or ask how the observation itself was produced. If another field suggests an analogy, identify the relationship that would need to carry over and one difference that could break it. Keep the alternative if it yields a different prediction or exposes a missing premise. When asked for ideas, give the most useful question first, the evidence that could answer it, and why its answer matters. Stop there.
 
-- **Hypotheses must be falsifiable.** If no observation could disprove it, it is not a hypothesis — it is a belief.
-- **Reduce before deep-diving.** Shrink noisy inputs, traces, repro steps, or artifact scope until the failure still occurs with minimal irrelevant detail.
-- **Make comparisons interpretable.** Control relevant variables and predict how competing explanations would differ. One experiment may distinguish several hypotheses; avoid unrelated simultaneous changes.
-- **Record consequential results.** Keep a compact working note when it prevents repeated investigation or supports a handoff; a separate log is unnecessary for a short diagnosis.
-- **Evidence wins over preference.** When data contradicts a favorite hypothesis, kill the hypothesis, not the data.
-- **Bound negative claims.** No observed failure is not proof of impossibility. A deductive proof can establish a claim within explicit assumptions; empirical results cover the tested conditions. Name which basis supports the conclusion and what remains outside it.
-- **Reassess repeated failure.** Recheck assumptions, measurements, and environment when attempts stop yielding information; a retry count alone does not identify the cause.
+Load the reference that matches the distinction the question turns on:
 
-## Workflow
+- [Security assessments](references/exploratory-review.md) for a perimeter claim, reported defect, vulnerability applicability, or disagreement between incident records.
+- [Software reviews](references/software-review-questions.md) for frontend state, unclear design contracts, or generated code that agrees with its own tests.
+- [Mathematical claims](references/mathematical-claims.md) when a pattern, witness, or finite search is being used to support a broader statement.
+- [Cryptographic conformance](references/cryptographic-conformance.md) when two implementations agree and an independent observation is needed to interpret that agreement.
+- [Measurements and benchmarks](references/measurement-questions.md) when an aggregate result could change because the population or workload changed.
 
-1. **Frame the problem**
-   - Restate the symptom in one precise sentence: what is observed, where, when, under which conditions.
-   - List what is known, what is assumed, and what is unknown. Separate facts from inference.
-   - Preserve a reproducer or evidence baseline. If the input/artifact/log is large, reduce it first while keeping the same failure signal.
-   - Define a falsification target: "this hypothesis is wrong if I see X."
+## When testing an explanation
 
-2. **Generate hypotheses (breadth before depth)**
-   - Enumerate plausible causes when evidence leaves a real ambiguity. Do not manufacture alternatives to meet a quota; causes may coexist.
-   - Group candidates when the list becomes hard to compare, and retain assumptions that have not yet been tested.
-   - Build a diagnostic "why" tree before jumping to a solution "how" tree; solution ideas are premature until the cause branch is supported.
-   - For each candidate, note the mechanism: how would this cause produce the observed symptom?
-   - Mark candidates that cannot currently be tested as unresolved; missing access or tooling does not refute them.
+1. **Establish the baseline.** State what was observed and under what conditions. Keep the original evidence. Reduce a noisy case only while it preserves the same discrepancy. Separate observations, assumptions and unknowns.
+2. **Generate alternatives.** Explain how each candidate could account for the observation. Causes can coexist. Include an error in the measurement when that would also fit the evidence. Leave untestable candidates open.
+3. **Choose the next check.** Predict how each plausible outcome would change the answer or the next decision, including an inconclusive result. Weigh those differences against the cost and credibility of the check. Splitting four candidates into two equal groups can be less useful than isolating the one that changes what you do. When individual observations are ambiguous, check whether their combination or a deductive argument distinguishes the candidates.
+4. **Test the prediction.** Write down the expected observation and what would count against the explanation before inspecting the result. Control competing influences or state how the comparison distinguishes them. Use a known case to check the observation method when a missing or unexpected result matters. If you change the method mid-run, record which results are comparable.
+5. **Update the explanation.** Record the conditions, observation and verdict. Distinguish support, refutation, an inconclusive comparison and a check that could not be made. A result predicted by several explanations leaves them in contention. Reopen a discarded explanation when new evidence challenges its dismissal.
+6. **Conclude at the strength of the evidence.** For a diagnosis, connect the proposed cause to the observation and explain which expectation was violated. Give the best surviving alternative if the evidence cannot distinguish it. For a general claim, state the domain covered and what would justify extending it.
 
-3. **Prioritize**
-   - Score each hypothesis on three axes: prior likelihood, cost to test, and information gained if disproven.
-   - Test cheapest-and-most-informative first. A fast experiment that eliminates a whole branch beats a slow one that only refines a narrow guess.
-   - Prefer experiments that bisect the unknown space (binary search of the hypothesis tree).
+If the task includes a correction, make the smallest change the explanation predicts, then compare the original case with a relevant control. Report recovery separately when the cause is still uncertain. Stop when the question has been answered to the required standard or the remaining gap cannot be closed with the available evidence and reasoning. For an unresolved question, name the missing observation or argument and what it would settle.
 
-4. **Design the experiment**
-   - State the prediction: "if hypothesis H is true, then doing X will produce Y."
-   - State the falsifier: "if I see Z instead, H is wrong."
-   - Choose the smallest reliable observation: log, breakpoint, sanitizer, packet capture, syscall trace, oracle query, diff, replay, controlled input.
-   - Prefer probes that expose structure: assertions/contracts for invariants, dependency tracing or slicing for value origins, and hypothesis-tagged instrumentation for runtime facts.
-   - Add a negative control when possible: an input or condition where the hypothesis predicts no effect.
+For a short investigation, the question, evidence, limits and next decision suffice. When comparing several runs or handing work off, keep the mechanism, prediction, falsifier, input or source, conditions, result and verdict together. Load [hypothesis patterns](references/hypothesis-patterns.md) for an observation matrix and worked comparisons, or [cognitive biases](references/cognitive-biases.md) when successive attempts share the same reasoning error.
 
-5. **Run and record**
-   - Execute the experiment unchanged. Resist the urge to modify mid-run.
-   - Capture raw evidence: command, input, output, timestamp/context, environment, version. Tag temporary logs or probes with the hypothesis ID so evidence stays attributable.
-   - Record the verdict next to the hypothesis: supported, refuted, inconclusive, blocked.
+If an external fact could distinguish candidates and online research is permitted, check the primary source directly with the available search, fetch or browser tools. Optional research skills are [known-problem-hint-research](../../knowledge/known-problem-hint-research/SKILL.md) for a missing clue and [deep-research-generic](../../knowledge/deep-research-generic/SKILL.md) for a question that needs multiple sources. In offline work, identify the unresolved premise and use the evidence at hand.
 
-6. **Update beliefs (Bayesian, not stubborn)**
-   - If refuted: cross it out and move on. Do not resurrect without new evidence.
-   - If supported: refine into a more specific sub-hypothesis. One supportive experiment is not proof.
-   - If inconclusive: ask why the experiment was weak before designing the next one. Often the falsifier was not sharp enough.
-   - Pause and re-frame whenever evidence contradicts a foundational assumption.
-
-7. **Converge to a diagnosis**
-   - A supported diagnosis accounts for the relevant observations and survives a discriminating check. Note unexplained evidence and competing contributors; a single correct prediction is not proof.
-   - Before acting on it, write the causal chain end-to-end: defect → faulty state → mechanism → observed symptom. If a link is hand-waved, the diagnosis is incomplete.
-   - Show both causality and incorrectness: why this state caused the failure, and why the state itself is wrong rather than merely surprising.
-
-8. **Act, then verify**
-   - Apply the smallest change that the diagnosis predicts will work.
-   - Re-run the original reproducer and a relevant control when it distinguishes the proposed cause from alternatives.
-   - When safe, run a counter-experiment: revert the fix or reintroduce the condition and confirm the original symptom returns.
-   - If the symptom is resolved but the cause remains uncertain, distinguish verified recovery from a confirmed root cause.
-
-## Hypothesis log format
-
-Keep it short. Update in place; do not let it grow into prose.
-
-```text
-H1: <one-line hypothesis>
-  Mechanism: <how it would cause the symptom>
-  Predicts:  <observation expected if H1 is true>
-  Falsifier: <observation that would disprove H1>
-  Test:      <command / experiment>
-  Evidence:  <raw output, link, or summary>
-  Verdict:   supported | refuted | inconclusive | blocked
-```
-
-For a recurring reasoning failure, load [references/cognitive-biases.md](references/cognitive-biases.md).
-
-## Domain-specific accents
-
-- **Debugging**: minimize the reproducer, isolate environment, then bisect the code/data path with the cheapest instrumentation. Add assertions around invariants and trace data/control dependencies when the bad value's origin is unclear. Pair with `systematic-debugging` and `test-driven-development`.
-- **CTF / exploit research**: enumerate attack surfaces before deep-diving one. Use oracles and probes that return distinguishable outputs (yes/no, timing, length). Bias toward experiments that eliminate whole categories (auth vs injection vs deserialization vs logic).
-- **Reverse engineering**: separate observations (what the binary does) from inferences (why). Confirm guessed semantics with a controlled input before generalizing.
-- **Incident response**: enumerate possible contributors before naming a root cause; distinguish root cause, trigger, contributing factors, impact, and mitigation. Correlate timelines, deploys, configs, and dependencies. Action items should be owned, measurable, and aimed at prevention or faster detection, not blame.
-- **Research and data analysis**: pre-register the prediction before running the query; otherwise the analysis silently fits the data to the favorite story.
-
-## Stop conditions
-
-- The diagnosis is complete: the causal chain is explicit and reproduces the symptom on demand.
-- The next experiment requires access, authorization, or destructive action beyond approved scope — pause and escalate.
-- Repeated fixes add no evidence: stop patching and re-open assumptions.
-- Evidence contradicts a load-bearing assumption: re-frame before generating more hypotheses on a broken foundation.
-
-## Output contract
-
-When reporting investigation results, include:
-
-- **Symptom**: the precise observable being explained.
-- **Diagnosis**: the supported causal chain, or "no diagnosis yet" with current best hypotheses.
-- **Evidence**: experiments that confirmed it and at least one that ruled out a credible alternative.
-- **Limits**: what was not tested, what assumptions remain.
-- **Next step**: smallest action to either act on the diagnosis or sharpen it.
-
-## Resources
-
-When a candidate lacks a mechanism or a falsifier, or several runs need comparing, load [references/hypothesis-patterns.md](references/hypothesis-patterns.md) for the template, the observation matrix, and per-domain examples (debugging, CTF/exploit, reversing, incident, research).
-
-Pair with:
-
-- `systematic-debugging` for code-level reproduction, instrumentation, and patching once the hypothesis narrows to a code defect.
-- `loop-control-and-pivots` when three attempts have failed and the mental model likely needs re-framing before more work.
-- `evidence-before-claims` before reporting a cause, vulnerability, or fix as confirmed.
-- `verification-before-completion` before claiming the investigation is done.
-- `design-before-implementation` when the diagnosis triggers a non-trivial change.
-- [known-problem-hint-research](../../knowledge/known-problem-hint-research/SKILL.md) when external evidence could identify or discriminate hypotheses, including when no useful hypothesis is available yet.
+Use `design-before-implementation` when the remaining choice is what to build, `systematic-debugging` for a narrowed code defect, and `loop-control-and-pivots` when repeated attempts add no evidence. Use `evidence-before-claims` for a consequential conclusion and `verification-before-completion` for a delivery claim.
