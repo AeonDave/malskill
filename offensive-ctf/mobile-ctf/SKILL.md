@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux/macOS; APK/IPA/AB artifacts; jadx, apktool, Python 3, optional frida/objection for dynamic tasks."
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Mobile CTF
@@ -78,9 +78,8 @@ When `strings` or jadx shows `SecretKeySpec`, `Cipher.getInstance`, or a suspici
 
 Trace the byte-exact dataflow from source/charset through decode, concat/repeat,
 slice/pad/truncate, key/IV construction, transformation, ciphertext decode, and
-`doFinal`. Mirror only operations proven in code and validate by re-encryption or a
-known ciphertext. Load `references/apk-crypto-patterns.md` for canonical recipes,
-including provider-sensitive CFB feedback width.
+`doFinal`. Load [APK crypto patterns](references/apk-crypto-patterns.md) to check
+the recovered bytes against independent evidence, including padding and CFB feedback width.
 
 ### Asset and resource analysis
 
@@ -104,16 +103,9 @@ print(repr(data[-200:]))  # check tail for appended data
 cat jadx_out/resources/res/values/strings.xml | grep -i "key\|secret\|flag\|token\|pass"
 ```
 
-### Firebase and remote config leaks
+### Firebase configuration
 
-```bash
-# Google Services config — Firebase API key, project ID
-cat apk_out/google-services.json 2>/dev/null
-
-# Firebase Realtime Database (default rules often public)
-# URL pattern: https://<project-id>.firebaseio.com/.json
-curl "https://<project-id-from-config>.firebaseio.com/.json"
-```
+When identifying a Firebase backend in a compiled APK, follow the [APK network communication checks](../../offensive-techniques/reversing-technique/references/apk-analysis.md#network-communication). An embedded project identifier alone establishes neither database access nor a connection.
 
 ---
 
@@ -277,7 +269,7 @@ objection -n <package_name> start            # -g and explore are deprecated ali
 | Large image in `assets/` | Stego → zsteg / visual inspection |
 | `.ab` file, photos in extracted backup | View ALL photos — flag may be on photographed document |
 | `libil2cpp.so` + `global-metadata.dat` | Unity/IL2CPP → Il2CppDumper |
-| `Firebase` config in APK | Check Realtime DB public endpoint |
+| Firebase config in APK | Trace the configured service to its SDK caller |
 | Multi-dex, no obvious strings | jadx + grep → Frida if static fails |
 | Native `.so` with JNI_ exports | reversing-technique for binary analysis |
 

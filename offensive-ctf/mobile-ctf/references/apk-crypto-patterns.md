@@ -12,7 +12,6 @@ Common cryptographic secret patterns in Android CTF challenges and how to extrac
 - [Pattern 3 — XOR with hardcoded key](#pattern-3--xor-with-hardcoded-key)
 - [Pattern 4 — RSA with hardcoded private key](#pattern-4--rsa-with-hardcoded-private-key-in-assets)
 - [Pattern 5 — Android Keystore / Tee-backed keys](#pattern-5--android-keystore--tee-backed-keys)
-- [Pattern 6 — Firebase Realtime Database public read](#pattern-6--firebase-realtime-database-public-read)
 - [Quick crypto identification from DEX strings](#quick-crypto-identification-from-dex-strings)
 
 ## Trace the complete key dataflow
@@ -35,51 +34,38 @@ strings classes.dex | grep -E "^[A-Za-z0-9!@#$%^&*]{8,32}$" | head -20
 grep -r "SecretKeySpec\|\"AES" jadx_out/ -A3 | head -40
 ```
 
-**Decrypt — AES ECB:**
+**AES with PKCS padding (ECB or CBC).** Use the mode and padding selected by the app. In the example, `key`, `iv` (CBC only) and `ciphertext` are already decoded bytes. Preserve the plaintext bytes until the consuming parser establishes their format. [PKCS padding rules](https://www.rfc-editor.org/rfc/rfc5652#section-6.3)
+
 ```python
 from Crypto.Cipher import AES
-import base64
+from Crypto.Util.Padding import unpad
 
-key = b'<exact_16_24_or_32_byte_key>'  # reproduce the app's derivation exactly
-
-ct = base64.b64decode('...')         # ciphertext from app resources or DEX
-cipher = AES.new(key, AES.MODE_ECB)
-pt = cipher.decrypt(ct)
-# Strip PKCS7 padding
-pad = pt[-1]; pt = pt[:-pad]
-print(pt.decode())
+if mode == "ECB":
+    cipher = AES.new(key, AES.MODE_ECB)
+elif mode == "CBC":
+    cipher = AES.new(key, AES.MODE_CBC, iv=iv)
+else:
+    raise ValueError(f"Unexpected mode for this example: {mode}")
+plaintext = unpad(cipher.decrypt(ciphertext), AES.block_size)  # rejects malformed PKCS#7
 ```
 
-**Java AES/CFB/NoPadding:** confirm the provider's feedback width. PyCryptodome defaults CFB to 8 bits; use `segment_size=128` only when the Java/Android provider resolves the transformation to full-block CFB (`CFB8` maps to 8). `NoPadding` means do not PKCS#5/#7-unpad. Preserve the exact 16-byte IV and ciphertext length, then validate by re-encryption or a known ciphertext. If Java repeats an input until 32 characters, truncates to 32, then UTF-8 encodes it, reproduce that exact sequence.
+Check the result against an independently known plaintext/ciphertext pair or bytes produced by the application's decoder for the same input. A wrong key can round-trip its own output. Valid padding alone cannot establish that the key or the recovered value is correct.
+
+**Java AES/CFB/NoPadding:** confirm the provider's feedback width. PyCryptodome defaults CFB to 8 bits; use `segment_size=128` only when the Java/Android provider resolves the transformation to full-block CFB (`CFB8` maps to 8). Preserve the exact 16-byte IV and ciphertext length and skip unpadding. If Java repeats an input until 32 characters, truncates to 32, then UTF-8 encodes it, reproduce that exact sequence.
 
 ```python
 from Crypto.Cipher import AES
 
 def decrypt_java_cfb(seed: str, iv: bytes, ciphertext: bytes, *, segment_size: int) -> bytes:
-    """Pass the exact IV/ciphertext bytes recovered from the application."""
+    """This example assumes a nonempty ASCII seed (one Java char per byte)."""
+    if not seed or not seed.isascii():
+        raise ValueError("Check the app's UTF-16 slicing and byte encoding for this seed")
     key = (seed * ((32 + len(seed) - 1) // len(seed)))[:32].encode("utf-8")
     return AES.new(key, AES.MODE_CFB, iv=iv, segment_size=segment_size).decrypt(ciphertext)
 
 # Use segment_size=128 only after confirming full-block CFB in the Java provider.
 pt = decrypt_java_cfb(recovered_seed, recovered_iv, recovered_ciphertext, segment_size=128)
 ```
-
-**Decrypt — AES CBC:**
-```python
-from Crypto.Cipher import AES
-import base64
-
-key = b'<16_or_32_byte_key>'
-iv  = b'<16_byte_iv>'          # often hardcoded adjacent to key
-ct  = base64.b64decode('...')
-
-cipher = AES.new(key, AES.MODE_CBC, iv=iv)
-pt = cipher.decrypt(ct)
-pad = pt[-1]; pt = pt[:-pad]
-print(pt.decode())
-```
-
----
 
 ## Pattern 2 — Base64-encoded string (trivial)
 
@@ -113,31 +99,7 @@ find apk_out/assets/ -name "*.pem" -o -name "*.key" -o -name "private*"
 
 ## Pattern 5 — Android Keystore / Tee-backed keys
 
-These are NOT extractable statically — they live in hardware. Requires Frida hooking.
-
-```javascript
-// Frida: hook Cipher.doFinal to capture plaintext output
-Java.perform(function() {
-    var Cipher = Java.use('javax.crypto.Cipher');
-    Cipher.doFinal.overload('[B').implementation = function(ct) {
-        var result = this.doFinal(ct);
-        console.log('[Cipher.doFinal] PT: ' + Java.array('byte', result));
-        return result;
-    };
-});
-```
-
----
-
-## Pattern 6 — Firebase Realtime Database public read
-
-```bash
-# Extract project ID from google-services.json or strings
-strings classes.dex | grep "firebaseio\|firebase.app"
-# Test public access
-curl "https://<project_id>.firebaseio.com/.json"
-curl "https://<project_id>.firebaseio.com/flags.json"
-```
+For an Android Keystore key, report the alias and the operation it serves. An alias in the APK does not contain key bytes. Claim hardware backing only with evidence for that specific key, such as a `KeyInfo` security level of `TRUSTED_ENVIRONMENT` or `STRONGBOX`. Interpret a `doFinal` result using the operation selected at `Cipher.init`: encryption returns ciphertext, decryption returns plaintext. [Android Keystore](https://developer.android.com/privacy-and-security/keystore)
 
 ---
 

@@ -117,13 +117,13 @@ Use smali when jadx output is damaged by obfuscation.
 | Screen capture, live view | MediaProjection with a `mediaProjection` service | Capture intent, encoder, VNC or WebRTC session | [RedWing](https://zimperium.com/blog/redwing-a-mobile-malware-as-a-service-operation) |
 | Protection defence | Commands or config that disable defenses | `<disable_google_play>`-style commands; install plus VPN in one app | [Rokarolla](https://zimperium.com/blog/rokarolla-android-banker-with-complete-device-takeover-capabilities), [StreamRat](https://www.threatfabric.com/blogs/from-meta-ads-to-full-device-takeover-uncovering-streamrat) |
 
-Target lists are frequently delivered or updated by the C2: a sample that overlays nothing in the lab is not benign, it is unconfigured.
+If no overlay appears during a run, record the tested app and trigger. Attribute the result to a missing target list only when the configuration or execution trace shows that the list was required and absent.
 
 ## Network communication
 
 1. Search for URL/IP construction: `URL`, `HttpURLConnection`, `OkHttp`, `Retrofit`, `Volley`
 2. Check for hardcoded endpoints in strings, SharedPreferences, assets, or raw resources
-3. Firebase: `google-services.json` in assets, Firebase Realtime DB URLs
+3. For Firebase, inspect decoded string resources for `project_id` and, when present, `firebase_database_url`. The Gradle plugin generates these from the build-time `google-services.json`. Trace which SDK call uses the value. [Google Services plugin](https://firebase.google.com/docs/android/google-services-plugin-and-file#values-in-xml-file)
 4. MQTT, WebSocket, raw socket connections
 5. Telegram bot API usage: `api.telegram.org`
 6. Legitimate services as transport: Firebase Realtime Database, Storage and Remote Config, FCM, Google Apps Script and Drive, GitHub, pastebin. Hostname allow-lists do not separate them from benign traffic: pivot on embedded project IDs, bot tokens, URLs, and on an SDK the app has no feature for. Examples: [Arsink](https://zimperium.com/blog/the-rise-of-arsink-rat) (Firebase, Telegram, Google Apps Script), [Necro](https://securelist.com/necro-trojan-is-back-on-google-play/113881) (Remote Config as C2), [LianSpy](https://securelist.com/lianspy-android-spyware/113253/) (cloud and pastebin).
@@ -189,8 +189,8 @@ Attribute by behavior and code, not by a label found in strings.
 
 - Package name, main activity, target SDK and the platform rules that bound the behavior
 - Permissions with risk assessment, grouped by capability
-- C2 endpoints with provenance (hardcoded, config, native, legitimate service)
-- Encryption algorithm and key material if recoverable
+- For each candidate endpoint, cite its source (split/DEX and method descriptor, or asset/resource and field) and the caller that consumes it. Record app-attributed DNS, connection or request evidence separately. A configured fallback can remain unused. Assign a command-and-control role only when the handler or exchange shows what commands it carries.
+- For a decoded configuration value, identify the input blob, its transformation and the independent check on the recovered bytes.
 - Dynamic loading behavior and recovered stages
 - Persistence mechanism
 - Family attribution if supported
