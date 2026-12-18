@@ -130,7 +130,7 @@ dict://127.0.0.1:6379/info              # Redis via dict
 For generating Gopher payloads targeting internal services:
 
 ```bash
-pip3 install gopherus
+# The PyPI name does not belong to this tool.
 gopherus --exploit redis        # Redis RCE
 gopherus --exploit mysql        # MySQL query injection
 gopherus --exploit fastcgi      # PHP-FPM RCE

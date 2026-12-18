@@ -394,10 +394,11 @@ strings image.dmg    # May show fragments
 # Look for files with non-zero Resource Fork size
 # Suspicious: nodeID 1337 or similar CTF-typical IDs
 
-# 3. Check.fseventsd logs for historical file operations
-pip install FSEventsParser
-python FSEventsParser.py -s image.dmg -o events.csv
-# Reveals creation/deletion of files across the volume
+# 3. Check .fseventsd logs with the upstream parser (not on PyPI).
+git clone https://github.com/dlcowen/FSEventsParser.git
+python FSEventsParser/FSEParser_V4.1.py -s image.dmg -t image -o fsevents_out
+# Image mode requires dfvfs; for extracted logs, point -s at the .fseventsd directory and use -t folder.
+# Writes tab-delimited reports and an SQLite database: creation/deletion/renames across the volume
 
 # 4. Extract Resource Fork data with 010 Editor:
 # - Load disk image with HFS+ template

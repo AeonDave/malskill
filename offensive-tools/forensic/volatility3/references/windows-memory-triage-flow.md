@@ -52,8 +52,8 @@ python3 vol.py -f memory.raw --symbol-dirs /path/to/symbols/ windows.pslist
 python3 vol.py -f memory.raw isfinfo 2>&1 | head -20
 
 # Build ISF from PDB (for custom/updated kernels)
-pip install pdbconv
-pdbconv.py -o ntkrnlmp.json ntkrnlmp.pdb
+# PDB conversion is bundled with Volatility 3.
+python3 -m volatility3.framework.symbols.windows.pdbconv -f ntkrnlmp.pdb -o ntkrnlmp.json
 # Place in volatility3/volatility3/symbols/windows/ntkrnlmp.json
 ```
 

@@ -207,7 +207,7 @@ Key registry paths to monitor:
 
 ```bash
 # Install
-pip install fakenet-ng
+# FakeNet-NG: see the upstream release or the installation guide in this skill.
 
 # Run (intercepts all DNS/HTTP/HTTPS/TCP/UDP)
 sudo fakenet

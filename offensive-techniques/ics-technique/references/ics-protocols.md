@@ -160,7 +160,7 @@ nmap --script dnp3-info -p 20000 <target>
 use auxiliary/scanner/scada/dnp3_device_info
 
 # scapy DNP3 — manual frame crafting
-pip3 install scapy scapy-ics
+# No verified PyPI distribution exists under this name.
 ```
 
 ---

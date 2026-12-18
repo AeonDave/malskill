@@ -365,7 +365,7 @@ if solver.check() == sat:
 Each float output is a linear function of internal MT state bits over GF(2). The precomputed magic matrix in `not_random` inverts this relationship.
 
 ```python
-# Install: pip install not_random
+# This historical implementation is not distributed on PyPI.
 # GitHub: https://github.com/fx5/not_random
 
 from not_random import rebuild_random

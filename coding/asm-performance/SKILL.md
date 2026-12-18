@@ -219,13 +219,14 @@ llvm-mca -mcpu=skylake -bottleneck-analysis -iterations=200 < snippet.s
 ### Static analysis — uiCA (more accurate for recent Intel)
 
 ```bash
-# uiCA: simulation-based, tracks µop cache and frontend effects
-pip install uiCA
-uiCA snippet.s -arch SKL   # Skylake
-uiCA snippet.s -arch ICL   # Ice Lake
+# uiCA: simulation-based, tracks µop cache and frontend effects (Python 3; clone + setup — not on PyPI)
+git clone https://github.com/andreas-abel/uiCA.git && cd uiCA && ./setup.sh   # Ubuntu: gcc python3-pip graphviz + pip3 install plotly; Windows: .\setup.cmd
+as snippet.s -o snippet.o                 # input is an object file (or raw machine code with -raw)
+./uiCA.py snippet.o -arch SKL             # Skylake; also SNB IVB HSW BDW SKX KBL CFL CLX ICL TGL RKL, or all
+./uiCA.py snippet.o -arch ICL             # Ice Lake
 ```
 
-> uiCA is more accurate than llvm-mca for Intel cores (MAPE ~26% vs ~33%).
+> uiCA predicts basic-block throughput for the selected supported Intel microarchitecture. Validate whole-loop performance on the target CPU; the simulated throughput is not a wall-clock measurement.
 > Use llvm-mca for AMD Zen targets where uiCA lacks models.
 
 ### C/C++ — Google Benchmark

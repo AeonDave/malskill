@@ -50,7 +50,8 @@ sudo apt-get install -y upx-ucl
 ### Tier 4 — Dynamic
 ```bash
 sudo apt-get install -y strace ltrace tshark
-pip install volatility3 scapy fakenet-ng
+pip install volatility3 scapy
+# FakeNet-NG is distributed via https://github.com/mandiant/flare-fakenet-ng/releases
 ```
 
 ## Windows (native)

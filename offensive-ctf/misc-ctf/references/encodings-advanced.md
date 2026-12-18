@@ -351,14 +351,13 @@ MaxiCode is a hexagonal 2D barcode used by UPS, occasionally found in CTF forens
 # Decode using zxing library:
 # Online: https://zxing.org/w/decode.jspx (upload image)
 
-# Python:
-# pip install zxing pyzbar
+# Python: zxing-cpp reads MaxiCode (pyzbar/zbar has no MaxiCode support; the PyPI "zxing" package is an archived Java wrapper)
+pip install zxing-cpp pillow
 python3 -c "
-from pyzbar.pyzbar import decode
+import zxingcpp
 from PIL import Image
-results = decode(Image.open('maxicode.gif'), symbols=[pyzbar.ZBarSymbol.CODE128])
-# Note: pyzbar may not support MaxiCode directly
-# Use zxing Java library instead:
+for r in zxingcpp.read_barcodes(Image.open('maxicode.gif'), formats=zxingcpp.BarcodeFormat.MaxiCode):
+    print(r.text)   # structured text, RS/GS shown as ␞/␝; raw bytes via bytes(r.bytes)
 "
 
 # Java zxing command-line:

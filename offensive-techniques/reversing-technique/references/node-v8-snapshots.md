@@ -133,8 +133,7 @@ Interceptor.attach(Module.getGlobalExportByName('node::LoadEnvironment'), {   //
 ### 2.3 nexe extraction
 
 ```bash
-pip install nexe-extract   # community tool
-nexe-extract ./target_binary ./output/
+# No upstream PyPI package is documented for this extractor.
 # Or manually: payload is appended after Node.js binary, preceded by sentinel
 strings -o binary | grep NEXE
 ```
