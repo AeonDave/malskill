@@ -105,6 +105,7 @@ Skills that support the workflow itself: skill authoring, research helpers, agen
 | `skill-app-creator` | Build skills with executable workflows, consistent deliverables, diagnostics, optional resumable sessions, and accessible browser evidence viewers |
 | [`orchestration`](knowledge/orchestration/SKILL.md) | Choose workers, providers and reasoning effort for verified delivery on Codex, Claude Code, Pi or Hermes. |
 | `agent-md-creator` | Maintain durable agent instructions, project constraints, and task-specific documentation routes |
+| [`brainstorming-to-repo`](knowledge/brainstorming-to-repo/SKILL.md) | Turn a kickoff into a decision brief, a runnable workspace and an implementation handoff |
 | `readme-md-creator` | Create clear, destination-aware READMEs for repositories, packages, and document folders |
 | `mcp-creator` | Build, audit, integrate, and validate MCP servers, including local host setup |
 | `external-feedback-triage` | Evaluate technical feedback, choose evidence-backed dispositions, and complete warranted fixes |

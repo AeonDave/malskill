@@ -35,17 +35,15 @@ zeek --version
 ## Basic Usage
 
 ```bash
-# Analyze PCAP — generates log files in current directory
-zeek -r capture.pcap
-
-# JSON output (easier to parse)
-zeek -r capture.pcap LogAscii::use_json=T
+# Independent runs, separate output directories. Start from the capture directory.
+mkdir tsv && (cd tsv && zeek -r ../capture.pcap)
+mkdir json && (cd json && zeek -r ../capture.pcap LogAscii::use_json=T)
 
 # Live capture
 zeek -i eth0 -C   # -C ignores checksum errors (common on virtualized interfaces)
 
-# Apply the site-specific local policy if available
-zeek -r capture.pcap local
+# Apply the site-specific local policy if available, separately from the baseline
+mkdir site && (cd site && zeek -r ../capture.pcap local)
 ```
 
 ---
@@ -74,7 +72,7 @@ Run each offline analysis in a fresh directory. Record the version, loaded polic
 
 ## zeek-cut: Fast Log Querying
 
-`zeek-cut` extracts specific columns from Zeek tab-separated logs.
+Run the `zeek-cut` examples inside the TSV output directory, keeping the headers. For JSON use the [field and transaction examples](references/forensic-log-pivoting.md#file-correlation). Compare runs using packet evidence rather than assuming matching `uid` values.
 
 ```bash
 # Extract specific fields from conn.log
@@ -124,7 +122,7 @@ cat conn.log | zeek-cut conn_state | sort | uniq -c | sort -rn
 # All queried domains
 cat dns.log | zeek-cut query | sort | uniq -c | sort -rn
 
-# DNS records by observed responder port (a port alone does not establish protocol)
+# Count DNS records by observed responder port; a port alone does not identify a protocol.
 zeek-cut id.resp_p < dns.log | sort | uniq -c | sort -rn
 
 # Unusually long DNS names (tunneling indicator)
@@ -133,11 +131,14 @@ cat dns.log | zeek-cut query | awk 'length($0) > 50'
 # Answers may include non-address records. Exclude only the default unset marker.
 zeek-cut query answers < dns.log | awk -F '\t' '$2 != "-"'
 
-# Distinguish an error response from an unanswered query.
-zeek-cut query rcode_name < dns.log | awk -F '\t' '$2 != "-" && $2 != "NOERROR"'
+# Default TSV unset marker: keep missing codes distinct from DNS error responses.
+zeek-cut query rcode_name answers < dns.log | awk -F '\t' '
+  $2 == "-"       { print "no code observed", $1; next }
+  $2 != "NOERROR" { print $2, $1; next }
+                    { print "NOERROR", $1, $3 }'
 
-# Find specific domain
-cat dns.log | zeek-cut ts query answers | grep "evil.com"
+# Match the exact query field, not a substring of the answer.
+zeek-cut ts query answers < dns.log | awk -F '\t' 'tolower($2) == "example.test"'
 ```
 
 ### Workflow 3: HTTP analysis
@@ -287,4 +288,4 @@ cat dns.log | zeek-cut query | sort -u > all_domains.txt
 
 | File | When to load |
 |------|--------------|
-| [references/forensic-log-pivoting.md](references/forensic-log-pivoting.md) | Log pivoting workflows; load when connecting Zeek logs to other evidence sources |
+| [references/forensic-log-pivoting.md](references/forensic-log-pivoting.md) | Load for per-transaction file joins, partial captures, DNS/TLS corroboration or interval analysis |

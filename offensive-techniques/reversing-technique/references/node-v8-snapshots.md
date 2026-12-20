@@ -13,17 +13,15 @@ strings binary | grep -iE "snapshot_blob|v8\.getHeap|SEA_FUSE|pkg/prelude|nexe"
 strings binary | grep -E "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2"
 ```
 
-**Strong indicators by bundler:**
+**Packaging clues, not unique identifiers:**
 
-| Bundler | Indicator string / pattern |
+| Bundler | What the evidence supports |
 |---|---|
-| `pkg` (vercel) | `pkg/prelude`, `PKG_ENTRYPOINT`, `"/snapshot/"` paths in strings |
-| Node.js SEA (v20+) | `NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2:<0/1>` sentinel |
-| `nexe` | `NEXE_PAYLOAD_SENTINEL`, `__nexe` |
-| `pkg` + snapshot | `snapshot_blob.bin` string; V8 has no fixed ASCII magic — look for the snapshot header structure and Node runtime references |
+| [`pkg`](https://github.com/vercel/pkg#snapshot-filesystem) | Snapshot paths and the runtime prelude support a packaged filesystem. A `/snapshot/` path alone is ambiguous: nexe can emit the same prefix. |
+| [Node.js SEA](https://nodejs.org/api/single-executable-applications.html) | The stock runtime can contain the fuse ending in `:0`. The builder flips it to `:1` for an injected resource. A match on the name alone does not establish an application or a V8 snapshot. |
+| [`nexe`](https://github.com/nexe/nexe/blob/master/src/compiler.ts) | The footer marker is `<nexe~~sentinel>`. An occurrence in the runtime's own code is not by itself a footer. |
 
-**V8 startup snapshot layout note:**
-V8's `SnapshotData` header is `uint32_t`-based (`[magic|external_refs] [num_reservations] [payload_len] ...`), not a fixed ASCII string. Detect V8 snapshots by adjacency to Node runtime strings and by feeding candidate blobs to a matching Node binary (§2.2).
+A `snapshot_blob.bin` string does not identify a serialization layout. Record the producer version: for example, [Node 26.3.0’s V8 `SnapshotData`](https://github.com/nodejs/node/blob/v26.3.0/deps/v8/src/snapshot/snapshot-data.h) has 32-bit magic and payload-length fields, not a universal ASCII signature or a header for the entire SEA resource. Failure to load with an unrelated runtime does not establish corruption.
 
 ### 1.2 Binary structure (pkg)
 

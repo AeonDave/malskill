@@ -124,10 +124,12 @@ python3 vol.py -f memory.raw windows.mftscan.ADS
 
 ## Shimcache / Execution Evidence
 
+[AppCompatCache](https://cloud.google.com/blog/topics/threat-intelligence/caching-out-the-val/) can contain entries for binaries that never ran. Preserve path, OS build and timestamp type. A file modification timestamp is not a launch time; compare with process creation records before inferring execution.
+
 ```bash
-# AppCompatCache — binaries that ran, even if deleted
-python3 vol.py -f memory.raw windows.shimcachemem 2>/dev/null
-python3 vol.py -f memory.raw windows.shimcachemem 2>/dev/null | grep -iE "temp|appdata|programdata|users"
+# Preserve unfiltered output and plugin errors before narrowing the paths.
+python3 vol.py -f memory.raw windows.shimcachemem > shimcache.txt 2> shimcache.err &&
+grep -iE "temp|appdata|programdata|users" shimcache.txt
 ```
 
 ---
@@ -139,17 +141,13 @@ python3 vol.py -f memory.raw windows.shimcachemem 2>/dev/null | grep -iE "temp|a
 | Raw dump | `.raw` `.mem` `.bin` | winpmem, avml, LiME |
 | Windows crash dump | `.dmp` | WinDbg, Windows kernel |
 | Hibernation | `hiberfil.sys` | Windows auto |
-| VMware snapshot | `.vmem` + `.vmss` | VMware snapshot |
+| VMware snapshot or suspended VM | `.vmem` with matching `.vmsn` or `.vmss` | Keep files from the same capture together |
 | VirtualBox | `.elf` | vboxmanage debugvm |
 | LiME (Linux) | `.lime` | LiME kernel module |
 
-```bash
-# VMware: pair .vmem + .vmss
-python3 vol.py -f vm.vmem --single-location vm.vmss windows.pslist
+For a VMware pair, open the memory file with `vol -f vm.vmem windows.info`. The [VMware stacker](https://volatility3.readthedocs.io/en/stable/_modules/volatility3/framework/layers/vmware.html) looks for same-stem metadata beside it, trying `.vmss` before `.vmsn`. Do not mix generations or pass the metadata as a second primary image. Verify the resulting layers and OS details before process triage.
 
-# Hibernation file (Windows handles natively)
-python3 vol.py -f hiberfil.sys windows.pslist
-```
+For hibernation files, check format and build support in the installed reader. A filename is not evidence that the file is a supported raw memory image. Preserve the source and document the converter, output hash and missing ranges if conversion is needed.
 
 ---
 

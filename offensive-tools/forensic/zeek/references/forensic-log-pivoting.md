@@ -2,6 +2,15 @@
 
 Keep each capture, policy and analysis run separate. Record the Zeek version, checksum handling, sensor location and capture interval. Check `#fields`, `#types`, `#separator` and `#unset_field` in TSV logs before using `zeek-cut`. For newline-delimited JSON use `jq`; optional fields may be absent. One record does not define the schema for the run.
 
+## Select the evidence fields
+
+| Question | Fields to preserve | Interpretation limit |
+|---|---|---|
+| Which peer sent data? | `conn.log`: `uid`, `id.orig_h`, `id.resp_h`, ports, `proto`, `orig_bytes`, `resp_bytes`, `missed_bytes` | Originator is a flow role, not necessarily the authenticated user. |
+| Which name resolved? | [`dns.log`](https://docs.zeek.org/en/current/reference/logs/dns.html): `uid`, `trans_id`, `query`, `qtype_name`, `rcode_name`, `answers`, `TTLs` | `NOERROR` need not include an address. An absent code is not an NXDOMAIN reply. |
+| Which HTTP exchange carried a file? | [`http.log`](https://docs.zeek.org/en/current/scripts/base/protocols/http/main.zeek.html): `uid`, `trans_depth`, `method`, `host`, `uri`, `status_code`, `orig_fuids`, `resp_fuids` | An HTTP status alone does not establish a complete transfer. |
+| What did the TLS sensor observe? | `ssl.log`: `uid`, `server_name`, `version`, `cipher`, `resumed`, `established` | A resumed handshake or incomplete capture can lack certificate details. |
+
 ## Connection state
 
 Interpret [`conn_state`](https://docs.zeek.org/en/current/scripts/base/protocols/conn/main.zeek.html) as observed by this sensor. Check `proto`, `history`, `missed_bytes`, direction and capture boundaries before assigning a cause.
@@ -23,14 +32,28 @@ Interpret [`conn_state`](https://docs.zeek.org/en/current/scripts/base/protocols
 In [current files.log](https://docs.zeek.org/en/current/scripts/base/frameworks/files/main.zeek.html), `fuid` identifies a file observation and optional `uid` identifies a connection. [Older schemas](https://docs.zeek.org/en/v6.0.9/scripts/policy/frameworks/files/deprecated-txhosts-rxhosts-connuids.zeek.html) can carry a set of `conn_uids`. Preserve the full set and match exact membership.
 
 ```bash
-# Work in a new directory when generating JSON logs.
-zeek -r capture.pcap LogAscii::use_json=T
+# In one JSON run directory, choose an observed connection and transaction.
 conn_id='Cexample'
-jq -c --arg id "$conn_id" 'select(.uid == $id) | {ts,uid,trans_depth,host,uri,status_code,resp_fuids}' http.log
+jq -c --arg id "$conn_id" 'select(.uid == $id) | {ts,uid,trans_depth,method,host,uri,status_code,request_body_len,response_body_len,orig_fuids,resp_fuids}' http.log
 jq -c --arg id "$conn_id" 'select(.uid == $id or ((.conn_uids // []) | index($id) != null)) | {ts,fuid,source,filename,seen_bytes,total_bytes,missing_bytes,overflow_bytes,extracted_cutoff}' files.log
 ```
 
-A reused HTTP connection can carry multiple transactions. Narrow the match with `trans_depth` and the request or response file IDs, not just `uid`. For [file extraction](https://docs.zeek.org/en/current/frameworks/file-analysis.html), use a separate run directory:
+The second query lists connection-level candidates. For a reused connection, select one transaction and retain the direction of each file. Require exactly one transaction record and a fresh output directory for the intermediate result:
+
+```bash
+jq -es --arg id "$conn_id" --argjson depth 1 '
+  map(select(.uid == $id and .trans_depth == $depth))
+  | if length == 1 then .[0] else error("Expected one HTTP transaction") end
+' http.log > transaction.json &&
+jq -c --slurpfile tx transaction.json '
+  . as $file
+  | (["request", $tx[0].orig_fuids], ["response", $tx[0].resp_fuids])
+  | select((.[1] // []) | index($file.fuid) != null)
+  | {direction: .[0], fuid: $file.fuid, bytes: $file.seen_bytes, missing: $file.missing_bytes}
+' files.log
+```
+
+For large logs, preselect the connection before slurping. Missing file IDs leave the transaction-to-file link unresolved. For [file extraction](https://docs.zeek.org/en/current/frameworks/file-analysis.html), use a separate run directory:
 
 ```bash
 zeek -r capture.pcap policy/frameworks/files/extract-all-files.zeek FileExtract::prefix=extracted/
