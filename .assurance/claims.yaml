@@ -110,9 +110,19 @@ content_currency:
         offensive-tools/forensic/tcpdump/references/forensic-capture-flow.md: "32a202d358850110f1e3fee27b563083219e31fb834b235397e70c259fb74805"
         offensive-tools/forensic/volatility3/SKILL.md: "2c18de2c8b095a1c8adc533c07569c7055ddc71b147bebb93f08d8a107fee3ce"
         offensive-tools/forensic/volatility3/references/linux-rootkit-triage.md: "eda1ac34f35a46abb8f56812697b960763ed193e62ac4bfa439b564c5610b1b6"
-        offensive-tools/forensic/volatility3/references/windows-memory-triage-flow.md: "6bc1c830eae99b3a14f65160ba8e6d7c08cce9e5f85869a1955aed503550aa89"
-        offensive-tools/forensic/zeek/SKILL.md: "5b26efde73e65b5a5ccaea9865d6bb33fc2e6f7b53e9781691d8037f14e0af79"
-        offensive-tools/forensic/zeek/references/forensic-log-pivoting.md: "595cfc5d012df379df6c8ef5610b8d58e273a375b3688020225280e3959f458f"
         offensive-tools/network/wireshark/references/pcap-forensics-workflows.md: "eed8afc9117ac82de57773ebbf9b55e02f4b7ccdb436228dd9a45e138746194c"
         offensive-tools/vuln-scanners/grype/SKILL.md: "efda736f0a46a53fec5d0180a7b200bb77d5698b8da35e75b808f1899ad3f893"
         offensive-tools/windows/evil-winrm/SKILL.md: "715f35669c511612f53501726e051a7bb12475151fbe42fff09a30664e1ebf8c"
+    - reviewed: 2026-12-20
+      base: "f7e26772dc30ea1aff7ae8657f07d490be0084c6"
+      revision: "fe18e50cc4caf60823ced3d2a0cadad0f519e80f"
+      files:
+        offensive-tools/forensic/volatility3/references/windows-memory-triage-flow.md: "b50c51dceedd11f99aca16671f64a425aaff32fdb4104724a228f85abce564d6"
+        offensive-tools/forensic/zeek/SKILL.md: "299629733f363daa3d01a0868add43c105fa32bbf6238eb97494ac1211709bd4"
+        offensive-tools/forensic/zeek/references/forensic-log-pivoting.md: "990dce74117f7ba877293cfa60cc162650b171e4dee870e28afd52d5e2d77d60"
+    - reviewed: 2026-12-20
+      base: "1898ef4253b8a65b04c926b823eea1172c361449"
+      revision: "fe18e50cc4caf60823ced3d2a0cadad0f519e80f"
+      files:
+        knowledge/brainstorming-to-repo/SKILL.md: "ce0a408a633df2e9b8cf3f188d2e3dc3af4491ffe75f4db8b91c3cfb29dcf69f"
+        offensive-techniques/reversing-technique/references/node-v8-snapshots.md: "7a4d50435b8550df1267a4484ad14ad8ea79685a79a2ab9d0ffb1657252284e6"
