@@ -85,7 +85,18 @@ if solver.check() == sat:
 
 ## Python MT19937: integers vs floats
 
-The [not_random demonstration](https://github.com/fx5/not_random) uses truncated integer observations from `randint`, not `random.random()` floats. Its bundled matrix does not apply to the float path. Use [secrets](https://docs.python.org/3/library/secrets.html) rather than `random` for authentication tokens.
+Python's `random` is a Mersenne Twister whose output functions leak different fractions of the state:
+
+| Target exposes | Recovery | Requirement |
+|---|---|---|
+| `randint(0, 255)` or small `getrandbits(k)` (1–8 bits per output) | [`not_random`](https://github.com/fx5/not_random): `rebuild_random(magic_data_<k>, data)` (Python 2) rebuilds a `random.Random` from the observed bytes | 3115 consecutive bytes at 8 bits observed |
+| Full 32-bit words (`getrandbits(32)`) | [`randcrack`](https://github.com/tna0y/Python-random-module-cracker): `submit(n)` ×624, then `predict_*` | 624 consecutive words from a fresh seed |
+| `random.random()` floats | No bundled matrix: each float is `(a·2²⁶+b)/2⁵³` built from 27 bits of one output and 26 of the next ([CPython `_randommodule.c`](https://github.com/python/cpython/blob/main/Modules/_randommodule.c)), so about 377 consecutive floats define a GF(2) system over the 19 968 state bits; solve it with a bit-vector solver | consecutive floats and the call offset |
+| Token = hash of a predicted value | Replay the target's exact formatting (`'%.16f' % x`, `str(x)`) before hashing | same Python version's float repr |
+
+**Attack flow (password reset token prediction):** collect enough consecutive outputs from an endpoint sharing the seeded `random` state with the token generator; trigger the reset; recover the state; predict the next value; replay the formatting and hash; compare with the delivered token. Other consumers of the global generator between the observations and the token shift the stream: synchronize them or enumerate the offset.
+
+Use [secrets](https://docs.python.org/3/library/secrets.html) rather than `random` for authentication tokens.
 
 ## Time-Based Seed Attacks
 

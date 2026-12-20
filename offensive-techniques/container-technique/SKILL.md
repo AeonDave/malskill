@@ -45,7 +45,9 @@ Determine the isolation boundaries.
 
 ## Evidence and impact
 
-Report the boundary actually demonstrated: access to a mounted path, control of a daemon, and code execution on the node are different findings. A [bind mount](https://docs.docker.com/engine/storage/bind-mounts/) can expose data without conferring host execution. A [rootless daemon](https://docs.docker.com/engine/security/rootless/) runs in a user namespace; UID 0 inside it is not evidence of host root.
+Report the boundary actually demonstrated: access to a mounted path, control of a daemon, and code execution on the node are different findings.
+
+**Proof of action**: once a boundary is crossed, record the smallest output that only the new context can produce — `cat /etc/shadow` from a host bind mount, `id`/`capsh --print` inside a privileged container, a node-level `hostname` or `uname -a` — then redact hashes and key material in the report while keeping the raw output with the evidence set. Do not weaken the finding by substituting a marker file for the real boundary; do not turn proof into collection beyond the scope. A [bind mount](https://docs.docker.com/engine/storage/bind-mounts/) can expose data without conferring host execution. A [rootless daemon](https://docs.docker.com/engine/security/rootless/) runs in a user namespace; UID 0 inside it is not evidence of host root.
 
 Correlate the workload and node IDs with deployment records and host-side telemetry. A prearranged non-sensitive marker can establish shared file visibility, not execution. Record whether the mount was read-only; avoid collecting credential files as proof. Kernel and cgroup changes can disrupt unrelated workloads on the same host.
 

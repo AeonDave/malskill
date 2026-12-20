@@ -202,8 +202,10 @@ zeek-cut name < weird.log | sort | uniq -c | sort -rn
 # Short observed durations; exclude unset values. Duration alone does not classify behavior.
 zeek-cut id.orig_h id.resp_h duration < conn.log | awk -F '\t' '$3 != "-" && $3 < 0.1'
 
-# Long connections are not periodic connections. Compare start intervals per tuple
-# using the timing example in the log reference.
+# Connection starts per endpoint pair and port in time order, with the mean interval
+zeek-cut ts id.orig_h id.resp_h id.resp_p < conn.log | sort -n | awk -F '\t' '{k=$2" > "$3":"$4; n[k]++; if (t[k]) {d=$1-t[k]; s[k]+=d; c[k]++}; t[k]=$1} END {for (k in n) if (c[k]>=2) printf "%s starts=%d mean=%.1fs\n", k, n[k], s[k]/c[k]}'
+zeek-cut ts < conn.log | TZ=UTC gawk '{print strftime("%Y-%m-%d %H:%M", $1)}' | sort | uniq -c
+# Mean and standard deviation per tuple: periodic.zeek in the log reference.
 
 # Large observed payloads (inspect direction and application before inferring transfer purpose)
 cat conn.log | zeek-cut id.orig_h id.resp_h orig_bytes resp_bytes | \
@@ -241,7 +243,20 @@ duration      - connection duration
 orig_bytes    - bytes sent by originator
 resp_bytes    - bytes sent by responder
 conn_state    - S1/SF/S0/REJ/RSTO etc
+history       - per-direction packet history flags (SYN, ACK, data, FIN, RST)
+missed_bytes   - bytes Zeek estimates it did not see (gap or checksum drop)
 ```
+
+**conn_state values (what the sensor observed, not why):**
+| State | Meaning |
+|-------|---------|
+| `SF` | Established and closed normally |
+| `S0` | SYN seen, no reply seen (host down, filtered, or one-sided capture) |
+| `S1` | Established, termination not yet seen (ongoing or truncated capture) |
+| `S2`/`S3` | Originator / responder closed first |
+| `REJ` | Attempt rejected (RST) |
+| `RSTO`/`RSTR` | Reset by originator / responder after establishment |
+| `OTH` | Mid-stream traffic without a SYN |
 
 For `conn_state` interpretation and incomplete captures, use [connection evidence](references/forensic-log-pivoting.md#connection-state).
 
@@ -288,4 +303,4 @@ cat dns.log | zeek-cut query | sort -u > all_domains.txt
 
 | File | When to load |
 |------|--------------|
-| [references/forensic-log-pivoting.md](references/forensic-log-pivoting.md) | Load for per-transaction file joins, partial captures, DNS/TLS corroboration or interval analysis |
+| [references/forensic-log-pivoting.md](references/forensic-log-pivoting.md) | Load for the log field reference, per-transaction file joins, connection states, periodicity and DNS tunneling scripts, JA3 setup |

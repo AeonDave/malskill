@@ -244,6 +244,34 @@ Identify the next layer by content, not filename. Keep the parent unchanged and 
 - Prefer an offline filesystem reader. If mounting a working copy, suppress filesystem-specific recovery: [ext4](https://docs.kernel.org/admin-guide/ext4.html) can replay its journal even with `ro`; use `ro,noload`. A dirty filesystem seen without replay can be inconsistent. For Btrfs see [snapshot recovery](#btrfs-subvolumesnapshot-recovery).
 - Enumerate candidates rather than piping the first path into the next iteration. Unmount before detaching the associated loop device. A missing driver or failed mount is a coverage gap, not an empty layer.
 
+```bash
+#!/bin/bash
+# Unwrap nested layers without modifying any parent; each child is decoded into a new file.
+set -eu
+layer="disk.img"
+for i in $(seq 1 20); do
+    echo "=== Layer $i: $layer ==="
+    kind=$(file -b "$layer")
+    echo "$kind"
+    next="layer-$((i+1)).bin"
+    case "$kind" in
+        *XZ*)         xz -dc -- "$layer" > "$next" ;;
+        *gzip*)       gzip -dc -- "$layer" > "$next" ;;
+        *ext2*|*ext3*|*ext4*|*ISO*|*XFS*|*HFS*|*AmigaDOS*)
+            mkdir -p "mnt-$i"
+            # ro,noload suppresses ext journal replay; other filesystems may ignore noload or need norecovery
+            sudo mount -o ro,noload,loop "$layer" "mnt-$i" || { echo "mount failed: $kind"; break; }
+            find "mnt-$i" -type f \( -name '*.img' -o -name '*.xz' -o -name '*.gz' \) | head
+            child=$(find "mnt-$i" -type f \( -name '*.img' -o -name '*.xz' -o -name '*.gz' \) | head -n 1)
+            [ -n "$child" ] || { echo "no nested image"; break; }
+            cp -- "$child" "$next"
+            sudo umount "mnt-$i" ;;
+        *) echo "unrecognized layer"; break ;;
+    esac
+    layer="$next"
+done
+```
+
 ## Anti-Carving via Null Byte Interleaving
 
 Files stored with null bytes inserted at every other position defeat magic-byte-based file carving tools (binwalk, foremost, scalpel):

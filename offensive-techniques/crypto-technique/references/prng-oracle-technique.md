@@ -357,45 +357,31 @@ if solver.check() == sat:
 
 ---
 
-### 1.7 MT19937 Float Recovery via GF(2) Matrix
+### 1.7 MT19937 State Recovery from Truncated Outputs
 
-**Pattern:** `random.random()` produces a 53-bit float. If only low bits are observed (e.g., `int(f * 256)` → 8 bits per call), the `not_random` library reconstructs the state from 3360+ observations.
+**Pattern:** the target exposes truncated Mersenne Twister output — `random.randint(0, 255)` / `getrandbits(k)` keeps 1–8 bits of each 32-bit output. The `not_random` scripts (https://github.com/fx5/not_random, Python 2 only, not on PyPI) rebuild the state from 3115 bytes at 8 bits observed.
 
 **Why it works:**
-Each float output is a linear function of internal MT state bits over GF(2). The precomputed magic matrix in `not_random` inverts this relationship.
+Each kept bit is a linear function (over GF(2)) of internal MT state bits. A precomputed magic vector per state bit, ANDed with the observed bytes and XOR-folded, yields that bit; the rebuilt state is loaded into a `random.Random`.
 
 ```python
-# This historical implementation is not distributed on PyPI.
-# GitHub: https://github.com/fx5/not_random
+# git clone https://github.com/fx5/not_random; Python 2 (cPickle, izip, xrange)
+import gzip, cPickle
+from rebuild_random import rebuild_random
 
-from not_random import rebuild_random
-import random
-
-# Collect 3360+ 8-bit observations
-# In the target application, we see md5(random.random()) but can measure
-# probability distributions to recover bits
-observations = []
-for _ in range(3360):
-    f = get_float_observation()       # e.g., int(random.random() * 256) from target
-    observations.append(f)
-
-# Reconstruct RNG state
-rebuilt_rng = rebuild_random(observations)
-
-# Predict subsequent outputs
-next_val = rebuilt_rng.random()
-print(f"Predicted next float: {next_val}")
-
-# Common application: predict md5(random.random()) for password reset tokens
-import hashlib
-predicted_token = hashlib.md5(str(next_val).encode()).hexdigest()
-print(f"Predicted token: {predicted_token}")
+magic = cPickle.load(gzip.GzipFile('magic_data_8'))   # one magic_data_<k> set per observed bit count (1-8)
+data = ''.join(chr(b) for b in bytes_observed)        # >= 3115 bytes of random.randint(0, 255) output at 8 bits
+ran = rebuild_random(magic, data)                     # random.Random in the same state
+ran.randint(0, 255)                                   # predicts the next output
 ```
 
+It models `randint`/`getrandbits` outputs only: `random.random()` draws 53 bits from two outputs, which these vectors do not cover.
+
 **When to suspect:**
-- Application exposes floating-point values influenced by `random.random()`.
-- Password reset tokens or session IDs are short MD5 digests of random floats.
-- High-volume API endpoints return values that correlate statistically with a PRNG.
+- Enough outputs of `random.randint`/`getrandbits` with a small range are visible (3115 bytes at 8 bits per output).
+- Tokens derive from `random.random()`: each float exposes 53 bits drawn from two outputs, which no `magic_data_<k>` set covers; this needs a dedicated GF(2) solve over those bits.
+- Full 32-bit outputs are visible (`getrandbits(32)`): [`randcrack`](https://github.com/tna0y/Python-random-module-cracker) predicts after 624 consecutive values from a fresh seed.
+- The XOR/shift LCG-style matrix recovery in [prng.md](../../../offensive-ctf/crypto-ctf/references/prng.md) applies to custom PRNGs, not to MT19937 floats.
 
 ---
 

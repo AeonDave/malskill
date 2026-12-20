@@ -114,11 +114,7 @@ c.disconnect()
 ### S7 attack tools
 
 ```bash
-# Metasploit S7 modules
-use auxiliary/scanner/scada/s7_enumerate
-use auxiliary/scanner/scada/s7_300_400_passwords
-
-# nmap s7-info script
+# Stock Metasploit has no S7 scanner modules: enumerate with snap7 (get_cpu_info, read_szl, db_read) or nmap s7-info
 nmap -sV --script s7-info -p 102 <target>
 ```
 
@@ -143,8 +139,7 @@ python3 -m cpppo.server.enip.client --print '<target>' '@0x01/1/1'   # identity 
 # Read controller tags (if tag access enabled)
 python3 -m cpppo.server.enip.client --print '<target>' 'MyTag'
 
-# Metasploit EtherNet/IP
-use auxiliary/scanner/scada/ethernet_ip_reveal
+# Stock Metasploit has no EtherNet/IP enumeration module; auxiliary/admin/scada/multi_cip_command only sends STOPCPU/CRASHCPU/CRASHETHER/RESETETHER
 ```
 
 ---
@@ -154,13 +149,40 @@ use auxiliary/scanner/scada/ethernet_ip_reveal
 Distributed Network Protocol — used in power/water SCADA. Supports authentication in DNP3 SA (Secure Authentication v5) but most deployments use no auth.
 
 ```bash
-nmap --script dnp3-info -p 20000 <target>
+# nmap has no DNP3 script or probe (port 20000 shows as "dnp" by port name) and stock Metasploit has no DNP3 module
+# scapy carries DNP3 in Raw: it has no DNP3 layer (the contrib PR is still open) and "scapy-ics" is not a package
+pip3 install scapy
+python3 - <<'EOF'
+from scapy.all import IP, TCP, Raw, send, sr1
 
-# Metasploit DNP3
-use auxiliary/scanner/scada/dnp3_device_info
+def crc16_dnp(data):
+    """CRC-16/DNP: poly 0x3D65 reflected, init 0, xorout 0xFFFF."""
+    crc = 0
+    for b in data:
+        crc ^= b
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0xA6BC if crc & 1 else crc >> 1
+    return crc ^ 0xFFFF
 
-# scapy DNP3 — manual frame crafting
-# No verified PyPI distribution exists under this name.
+def dnp3_frame(dst, src, func, fcb=0, fcv=0, user_data=b""):
+    """Master link frame: DIR|PRM set, 4-bit function code; header CRC covers start, length, control, dst, src."""
+    out = bytes([0x05, 0x64, (5 + len(user_data)) & 0xFF, 0xC0 | (fcb << 5) | (fcv << 4) | (func & 0x0F)])
+    out += dst.to_bytes(2, "little") + src.to_bytes(2, "little")
+    out += crc16_dnp(out).to_bytes(2, "little")
+    for i in range(0, len(user_data), 16):        # user data: a CRC after every 16-byte block
+        blk = user_data[i:i + 16]
+        out += blk + crc16_dnp(blk).to_bytes(2, "little")
+    return out
+
+link_status = dnp3_frame(dst=1024, src=1, func=0x09)                                   # Request Link Status: discovery, an outstation answers Link Status (0x0B)
+class0_poll = dnp3_frame(dst=1024, src=1, func=0x04, user_data=bytes.fromhex("c3c1013c01063c02063c03063c0406"))  # Read class 0/1/2/3
+sr1(IP(dst="10.0.0.2")/TCP(sport=20000, dport=20000)/Raw(link_status))   # reply: Link Status (0x0B)
+send(IP(dst="10.0.0.2")/TCP(sport=20000, dport=20000)/Raw(class0_poll))
+# Both frames are read requests and change no outstation state. Class 0 data comes back in further link frames:
+# capture them with sniff(filter="tcp port 20000", timeout=5) rather than relying on send().
+EOF
+# Check crafted frames against Wireshark's DNP3 dissector; test/captures/dnp_coverage.pcap.gz in the wireshark repo holds reference frames
+# pydnp3 (github.com/Kisensum/pydnp3, OpenDNP3 binding) is the full-stack alternative
 ```
 
 ---
@@ -198,11 +220,11 @@ bacwp <device_id> analog-value 0 PRESENT-VALUE 16 -1 4 75.0   # write REAL 75.0 
 Modern industrial interoperability protocol with optional security. Commonly deployed without authentication in OT.
 
 ```bash
-# python-opcua
-pip3 install opcua
+# asyncua (successor of the unmaintained python-opcua; same synchronous Client API)
+pip3 install asyncua
 
 python3 - <<'EOF'
-from opcua import Client
+from asyncua.sync import Client
 c = Client("opc.tcp://<target>:4840/")
 c.connect()
 root = c.get_root_node()
@@ -223,11 +245,11 @@ EOF
 | Protocol | Default port | Enum tools | Attack tools |
 |----------|-------------|-----------|-------------|
 | Modbus TCP | 502 | nmap modbus-discover, pymodbus | modbuster, M.A.T.R.I.X, Metasploit modbusclient |
-| S7comm | 102 | nmap s7-info, snap7 | snap7, Metasploit s7_enumerate, s7_300_400_passwords |
-| EtherNet/IP | 44818 | nmap enip-info, cpppo | cpppo, Metasploit ethernet_ip_reveal |
-| DNP3 | 20000 | nmap dnp3-info | Metasploit dnp3_device_info, scapy-ics |
+| S7comm | 102 | nmap s7-info, snap7 | snap7 |
+| EtherNet/IP | 44818 | nmap enip-info, cpppo | cpppo, Metasploit multi_cip_command (STOP/CRASH/RESET) |
+| DNP3 | 20000 | Link Status request (scapy Raw frame) | hand-crafted frames in scapy Raw |
 | BACnet | 47808/UDP | nmap bacnet-info, bacwi | bacwp |
-| OPC-UA | 4840 | python-opcua | Metasploit opcua_* modules |
+| OPC-UA | 4840 | asyncua, Metasploit opcua_enum | — |
 | Profinet DCP | L2 EtherType 0x8892 | nmap multicast-profinet-discovery, Wireshark pn_dcp | — |
 | Profinet PN-CM | 34964/UDP | nmap profinet-cm-lookup | — |
 | IEC 104 | 2404 | iec104 library | — |

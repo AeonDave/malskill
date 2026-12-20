@@ -6,7 +6,13 @@ Keep long-lived provider secrets on the backend. A client integration using a pr
 
 Distinguish notifications from enforcement. [Google Cloud alerts-only budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets) do not stop billing. For [OpenAI projects](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform), check whether hard-limit enforcement was enabled for that project and period. Reporting lag and in-flight work can still produce overshoot.
 
-Enforce per-account quotas before dispatch. Reserve budget atomically for concurrent requests, reconcile against metered usage and account for retries. Test two simultaneous requests that each fit the remaining quota but exceed it together; the denied request must not reach the provider.
+Provider controls to verify per project, answering the enforcement question for each:
+
+- OpenAI: project usage limits — check whether a hard limit was enforced for the period; notifications alone do not stop requests.
+- Anthropic: spend limits configured per workspace in the Console — check the current value and whether a breach warns or blocks.
+- Google Cloud: budgets with alert thresholds; only services that support spend caps stop billing.
+
+Enforce per-account quotas before dispatch. Reserve budget atomically for concurrent requests, reconcile against metered usage and account for retries. Track token usage per user and apply daily or monthly caps per user or tier, returning a clear error when a limit is exceeded. Do not rely on provider caps alone: usage reporting lags. Test two simultaneous requests that each fit the remaining quota but exceed it together; the denied request must not reach the provider.
 
 ## Prompt Injection
 

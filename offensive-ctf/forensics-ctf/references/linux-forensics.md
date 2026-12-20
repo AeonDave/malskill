@@ -48,6 +48,17 @@ Build a timeline from the collected host, not absolute paths on the analyst's ma
 - A history entry is evidence of recorded shell input, not a successful command. Note missing timestamps, concurrent shells and rotation gaps.
 - For a transfer, correlate the flow direction, byte count and time window with the resulting file. A filename in a request does not establish completion or identify the contents.
 
+```bash
+# Session and account leads: pair each "session opened" with its "session closed", PID and source address
+grep -E 'session (opened|closed)' /var/log/auth.log*
+# Shell history: recorded input, not proof of success; HISTTIMEFORMAT timestamps may be absent
+cat /home/*/.bash_history
+# Files created or modified after a reference event on the collected host
+find / -xdev -newer /var/log/auth.log -type f 2>/dev/null | head
+# Transfer evidence: TFTP file names in a capture; confirm completion from the peer's ACKs and the file bytes
+tshark -r capture.pcap -Y tftp -T fields -e frame.time -e ip.src -e ip.dst -e tftp.type -e tftp.source_file -e tftp.destination_file
+```
+
 ## UAC Bodyfile Timestamp Oracles
 
 UAC collections commonly export a mactime bodyfile with fields `md5|path|inode|mode|uid|gid|size|atime|mtime|ctime|crtime`. Treat the four timestamp columns as raw POSIX epoch seconds until the final report; do not let the analyst host's timezone decide the answer.

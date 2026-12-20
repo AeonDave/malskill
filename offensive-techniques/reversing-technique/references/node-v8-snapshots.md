@@ -35,14 +35,9 @@ The payload section contains:
 - The entry point path
 
 ```bash
-# Locate payload offset
-strings -o binary | grep -i "PKG_ENTRYPOINT\|snapshot\|/snapshot/"
-# Or: search for the pkg payload sentinel
-python3 -c "
-data = open('binary','rb').read()
-pos = data.rfind(b'\\xBF\\x55\\x74\\xA2\\x4C')   # pkg payload marker (varies by version)
-print(hex(pos))
-"
+# Locate the payload: entrypoint and VFS paths are plain strings near the end of the file
+strings -o binary | grep -E 'pkg/prelude|/snapshot/' | tail -5
+# Dump the VFS with pkg-unpacker (see §2.1)
 ```
 
 ### 1.3 Binary structure (Node.js SEA, v20+)
@@ -85,11 +80,12 @@ otool -s NODE_SEA NODE_SEA_BLOB ./binary       # or use lief.MachO to dump secti
 ### 2.1 pkg — extract VFS (JS files)
 
 ```bash
-# pkg-fetch to download the matching Node.js runtime base
-npx pkg-fetch --node-range node18 --platform linux --arch x64
+# pkg-unpacker (Bun; also handles nexe, caxa, Node SEA and Bun binaries) — not on npm
+git clone https://github.com/LockBlock-dev/pkg-unpacker && cd pkg-unpacker && bun install
+bun run start -- -i ./target_binary -o ./unpacked     # writes the VFS under its snapshot paths; JS comes out as V8 bytecode unless the binary was built with --no-bytecode
 
-# pkg-js-hooks (community): extract embedded VFS
-npx pkg-js-hooks extract ./target_binary ./output_dir
+# pkg-fetch: matching Node.js runtime base for running extracted bytecode (vercel/pkg is deprecated; node18 is its last base)
+npx pkg-fetch --node-range node18 --platform linux --arch x64
 
 # Manual: search for JS source markers
 strings binary | grep -E "^\s*(const|let|var|function|require|module\.exports)"
@@ -101,12 +97,8 @@ strings binary | grep -E "^\s*(const|let|var|function|require|module\.exports)"
 
 When JS is compiled into a V8 startup snapshot, source is not directly present. Options:
 
-**Option A — Run with modified Node.js (best when binary executes)**
-```bash
-# Run the binary while capturing snapshot deserialization output
-node --snapshot-blob /dev/null target_binary 2>&1
-# Or patch the binary to call v8.getHeapSnapshot() at startup
-```
+**Option A — Run the binary and take the script where its own runtime hands it to V8 (best when the binary executes)**
+The snapshot only loads inside the runtime that built it: a stock `node --snapshot-blob <file> <script>` reads `<file>` for node itself (an empty or foreign blob aborts on startup) and never runs the packaged binary. So run the target and capture at the loader (Option C), or attach a debugger to `node::LoadEnvironment`.
 
 **Option B — Ghidra / radare2 static approach (partial)**
 ```bash
@@ -131,9 +123,17 @@ Interceptor.attach(Module.getGlobalExportByName('node::LoadEnvironment'), {   //
 ### 2.3 nexe extraction
 
 ```bash
-# No upstream PyPI package is documented for this extractor.
-# Or manually: payload is appended after Node.js binary, preceded by sentinel
-strings -o binary | grep NEXE
+# nexeDecompiler (Python; not on PyPI): unpacks the bundle into <binary>_decompiled (or --dest) and reports the entrypoint
+pip install -U git+https://github.com/unex/nexeDecompiler.git
+nexedecompiler --dest ./output ./target_binary
+
+# nexeruncator (Go): extracts only the embedded script (writes <entrypoint>.js into the current directory)
+go install github.com/blue-devil/nexeruncator@latest
+nexeruncator extract --file ./target_binary
+
+# Manual: the file ends with <nexe~~sentinel> followed by two little-endian doubles (launch-code size, resource size);
+# before them the bundle, before that the launch code, at the start the Node binary
+grep -a -b -o '<nexe~~sentinel>' binary | tail -1
 ```
 
 ---
@@ -219,6 +219,6 @@ cp node custom_binary_name
 - `ghidra` / `radare2` — locate snapshot blob, static string analysis
 - `frida` — intercept module loading, script extraction at runtime
 - `strings` — initial detection and string mining
-- `pkg-js-hooks` / `pkg-fetch` — VFS extraction (external npm tools)
+- `pkg-unpacker` (Bun) / `nexeDecompiler` / `nexeruncator` — VFS and bundle extraction (see §2.1, §2.3); `pkg-fetch` (npm) — runtime base for extracted bytecode
 - `synchrony` / `deobfuscate` — JS deobfuscation (external npm tools)
 - `node --inspect-brk` — browser DevTools debugging of extracted JS

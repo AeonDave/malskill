@@ -6,6 +6,17 @@
 
 For [Data API access](https://supabase.com/docs/guides/api/securing-your-api), distinguish exposed schemas, schema access, table or column grants, and row policies. A table in `public` is not necessarily public data. Supabase's Table Editor enables RLS by default; SQL migrations should enable it explicitly where required. Do not blanket-enable it across unrelated tables: roles subject to RLS get default denial without applicable policies.
 
+Inventory exposed relations and their RLS flag before changing anything:
+
+```sql
+SELECT c.relname, c.relkind, c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS forced
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm')
+ORDER BY 1;
+```
+
+`rls_enabled = false` on a table with API grants means the API role reads and writes every row. Enabling RLS there without a policy denies that role everything, so ship the policies in the same migration.
+
 Bundle grants and policies for the intended roles in the same migration. Test with the application role, not the table owner. For an owner-only table, include the owner's allowed operation and a second user's denied operation. For tenant sharing, use membership rather than individual ownership as the boundary.
 
 ### Existing rows vs proposed rows
@@ -24,7 +35,21 @@ CREATE POLICY edit_own ON public.tasks FOR UPDATE TO authenticated
   WITH CHECK ((SELECT auth.uid()) = user_id);
 ```
 
-For this policy set, updating another user's row should affect zero rows; transferring one's own row to a different owner should fail the new-row check. Verify the resulting state, not just a successful request status. Applicable [permissive policies combine with OR and restrictive policies with AND](https://www.postgresql.org/docs/current/ddl-rowsecurity.html). Adding a narrow permissive policy does not narrow an existing broad one. `USING (true)` can be intentional for a public read-only catalog.
+For this policy set, updating another user's row should affect zero rows; transferring one's own row to a different owner should fail the new-row check. Verify the resulting state, not just a successful request status. Applicable [permissive policies combine with OR and restrictive policies with AND](https://www.postgresql.org/docs/current/ddl-rowsecurity.html). Adding a narrow permissive policy does not narrow an existing broad one. Two convenience policies expose every row to any authenticated user:
+
+```sql
+-- BAD: any logged-in user can read all rows
+CREATE POLICY "Users can view data" ON public.documents
+  FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Users can view data" ON public.documents
+  FOR SELECT TO authenticated USING (auth.uid() IS NOT NULL);
+
+-- GOOD: users can only read their own rows
+CREATE POLICY "Users can view own data" ON public.documents
+  FOR SELECT TO authenticated USING ((SELECT auth.uid()) = user_id);
+```
+
+`USING (true)` can be intentional for a public read-only catalog. Ownership policies constrain rows, not columns: keep roles, balances and subscription state server-managed and check column-level privileges.
 
 ### Sensitive Fields on User-Accessible Tables
 
@@ -43,7 +68,14 @@ Define access separately for junction tables, audit logs and metadata. A parent 
 
 ### SECURITY DEFINER Functions
 
-[`SECURITY DEFINER`](https://www.postgresql.org/docs/current/sql-createfunction.html) uses the function owner's privileges. It does not itself disable RLS. Owners normally bypass RLS on their own tables unless forced; superusers and roles with `BYPASSRLS` bypass it. Prefer invoker rights. Where elevation is required, use a least-privileged owner, schema-qualified objects and a trusted `search_path`. Revoke default `PUBLIC` execution and grant only intended roles in the creation transaction.
+[`SECURITY DEFINER`](https://www.postgresql.org/docs/current/sql-createfunction.html) runs with the function owner's privileges, so a function owned by the table owner bypasses that owner's RLS. If it is created in an exposed schema, the Data API can call it. Always:
+
+- keep it in a schema that is not exposed through the API;
+- set `SET search_path = pg_catalog, pg_temp` (or an empty path with fully qualified names) so untrusted objects cannot shadow lookups;
+- validate all inputs inside the function;
+- revoke default `PUBLIC` execution and grant only the intended roles in the creation transaction.
+
+Prefer `SECURITY INVOKER` (the default) unless elevation is required; superusers and roles with `BYPASSRLS` bypass RLS regardless.
 
 ### Storage Buckets
 

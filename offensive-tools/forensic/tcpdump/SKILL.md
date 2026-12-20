@@ -265,6 +265,14 @@ tcpdump -nn -r capture.pcap 'udp' | awk '{print $5}' | sort | uniq -c | sort -rn
 
 For one endpoint pair and service, compare start times of distinct conversations, not adjacent packet times. Use epoch seconds (`tcpdump -tt`) rather than subtracting formatted clock strings. Account for retransmissions, capture gaps and scheduled legitimate traffic. See the [offline stream workflow](references/forensic-capture-flow.md#tcp-stream-reassembly).
 
+```bash
+# SYN without ACK = connection attempts. tcpdump form:
+tcpdump -nn -tt -r capture.pcap 'tcp[13] & 0x12 == 0x02'
+# Same selection with start-time statistics per endpoint pair and port (checked with TShark 4.6)
+tshark -n -r capture.pcap -Y 'tcp.flags.syn==1 && tcp.flags.ack==0' -T fields -e frame.time_epoch -e ip.src -e ip.dst -e tcp.dstport | sort -n | awk -F '\t' '{k=$2" > "$3":"$4; n[k]++; if (n[k]>1) {d=$1-t[k]; s[k]+=d; ss[k]+=d*d; c[k]++}; t[k]=$1} END {for (k in n) if (c[k]>=2) {m=s[k]/c[k]; printf "%s starts=%d mean=%.3fs sd=%.3fs\n", k, n[k], m, sqrt(ss[k]/c[k]-m*m)}}'
+```
+A low standard deviation with many starts suggests automation; compare against known polling and update jobs before calling it beaconing.
+
 ### Workflow 5: Extract files from PCAP
 
 ```bash

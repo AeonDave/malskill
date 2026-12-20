@@ -520,7 +520,7 @@ MBA replaces simple operations with equivalent but complex bitwise/arithmetic ex
 **Bypass options:**
 1. **D-810 IDA plugin** — MBA simplification rules.
 2. **GOOMBA Ghidra plugin** — P-Code-level simplification.
-# The PyPI name does not belong to this tool.
+3. **sspam (Python 2 only):** `git clone https://github.com/quarkslab/sspam && cd sspam && pip2 install -r requirements.txt && python2 setup.py install` (not on PyPI; the code uses Python 2 `print` statements); `sspam '(x & y) + (x | y)'` → `x + y`.
 4. **Symbolic execution (Z3):** Treat the expression as a black box and verify simplification:
 
 ```python

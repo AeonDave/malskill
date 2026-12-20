@@ -168,6 +168,13 @@ TZ=UTC mactime -d -y -b bodyfile.txt > timeline.csv
 
 `fls` walks reachable directory entries, not every inode. Preserve the source bodyfile. Use [timeline normalization](references/disk-timeline-workflow.md#timeline-timezone-normalization) for date ranges and multiple sources.
 
+```bash
+# Quick timeline in time order (ISO dates, UTC), then cluster creation/modification bursts on a date of interest
+fls -r -m /disk -o 2048 disk.img > bodyfile.txt &&
+TZ=UTC mactime -y -b bodyfile.txt > timeline.txt
+grep "2024-03-15" timeline.txt
+```
+
 **Bodyfile format (mactime compatible):**
 ```
 MD5|name|inode|mode_as_string|UID|GID|size|atime|mtime|ctime|crtime

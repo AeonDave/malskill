@@ -156,6 +156,17 @@ fi
 sudo umount image-ro && sudo losetup -d "$loop"
 ```
 
+Virtual disks (VMDK, VHD/VHDX, qcow2): expose the partitions read-only through qemu-nbd, or convert a working copy with `qemu-img convert -O raw` first.
+
+```bash
+sudo modprobe nbd max_part=16
+sudo qemu-nbd --read-only -c /dev/nbd0 disk.vmdk
+ls /dev/nbd0p*            # partition nodes appear for the guest's partition table
+sudo mount -o ro /dev/nbd0p1 /mnt/vmdk
+# After inspection: unmount, then disconnect
+sudo umount /mnt/vmdk && sudo qemu-nbd -d /dev/nbd0
+```
+
 Prefer an offline parser. With EWF, use the decoded media file exposed by `ewfmount` instead of `disk.dd`; unmount that outer FUSE view last. Skip the partition offset for a filesystem-only image. [Read-only loop mapping](https://man7.org/linux/man-pages/man8/losetup.8.html) and [ext4 journal suppression](https://docs.kernel.org/admin-guide/ext4.html) solve different problems. A dirty filesystem without replay can present an inconsistent state. Other filesystems need their own recovery options.
 
 ## Hash Verification Chain

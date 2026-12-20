@@ -42,9 +42,24 @@ icat -o 2048 disk.img 8 > journal.raw
 
 Journal metadata can describe earlier filesystem states without containing file contents. For tools that expect an ext filesystem, pass a partition image, not the surrounding disk. Define recovery windows from evidence timestamps rather than the analyst's current time. Write recovered files elsewhere.
 
+[`ext4magic`](https://manpages.debian.org/trixie/ext4magic/ext4magic.8.en.html) reads the journal to recover deleted ext3/4 files by time window (`-a` after, `-b` before, epoch seconds), with `-r` for deleted files and `-R` for the whole directory tree:
+
+```bash
+# Files deleted after a recorded event on a partition image (not the whole disk)
+ext4magic -r -d recovered/ -a "$(date -d '2024-03-15 08:00' +%s)" partition.img
+# Names and inodes first, then a filtered recovery
+ext4magic -L partition.img | head
+ext4magic -r -d recovered/ -f 'report' partition.img
+```
+
 ## FAT32/exFAT Specifics
 
-Use `fls -r -d -p -o 2048 fat_disk.img` to enumerate deleted names. FAT metadata addresses in TSK are derived from directory entry locations, not file data cluster numbers. The legacy FAT deleted-name marker is not a general exFAT rule. Check for reuse and fragmentation before treating recovered bytes as a complete file.
+Use `fls -r -d -p -o 2048 fat_disk.img` to enumerate deleted names. FAT metadata addresses in TSK are derived from directory entry locations, not file data cluster numbers. The legacy FAT deleted-name marker is not a general exFAT rule. Check for reuse and fragmentation before treating recovered bytes as a complete file. Where metadata is gone, carve by signature into a fresh directory:
+
+```bash
+foremost -i fat_disk.img -o carved_output/
+photorec fat_disk.img        # interactive; writes to a chosen directory
+```
 
 ## NTFS Deep Dive
 
@@ -62,7 +77,8 @@ icat -o 2048 disk.img 2 > logfile.raw
 # Resolve the $J stream of $Extend/$UsnJrnl on this volume.
 fls -r -p -o 2048 disk.img > ntfs-names.txt
 grep -F '$UsnJrnl:$J' ntfs-names.txt
-# Use the complete record-type-id from fls with icat; see below.
+# Use the complete metadata address from that fls line (record-type-id) with icat, then parse the $USNJRNL
+icat -o 2048 disk.img <inode-type-id> > usnjrnl.j
 
 # $Recycle.Bin
 fls -r -o 2048 disk.img | grep -i "recycle\|\$R\|\$I"
