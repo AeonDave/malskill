@@ -43,12 +43,12 @@ evil-winrm -i dc01.checkpoint.htb -r checkpoint.htb -K /tmp/ticket.ccache
 evil-winrm -i 10.129.20.206 -u 'alex.turner' -p 'Checkpoint2024!' -S
 ```
 
-## Proxychains / MCPwn Agent Gotchas
+## Proxychains and agent-driven execution gotchas
 
 When running evil-winrm through `proxychains` (e.g. via a chisel SOCKS pivot):
 
-- **Must be interactive**: `proxychains evil-winrm ...` needs a PTY. In MCPwn, use `start_interactive_shell`, not `execute_command`.
-- **`run_in_shell` works for commands** but its completion-marker injection **breaks `download`/`upload`**: the marker string gets appended to the path argument, corrupting it. Use `send_to_shell` + `read_shell_output` for file transfers.
+- **Must be interactive**: `proxychains evil-winrm ...` needs a PTY. Through an agent harness, start a persistent interactive shell session rather than a one-shot command.
+- **In-process commands work** (`run_in_shell`-style execution), but a wrapper's completion-marker injection **breaks `download`/`upload`**: the marker string gets appended to the path argument, corrupting it. Send those commands to the raw shell and poll its output instead.
 - **`download` path resolution**: evil-winrm resolves relative to CWD. Absolute paths in the argument get mangled (backslashes stripped). Fix: `cd` to the target directory first, then `download <filename> /local/dest`.
 - **Non-interactive `-c` / single-command mode**: through proxychains it often SIGTERM's before output returns. Use the interactive shell approach instead.
 

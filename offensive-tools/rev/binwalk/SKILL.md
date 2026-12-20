@@ -27,7 +27,7 @@ Firmware analysis and extraction — identify and extract embedded files from bi
 
 Follow the [firmware workflow](../../../offensive-techniques/reversing-technique/references/firmware-rev.md) before extraction. Start with a signature/entropy scan; make recursive extraction (`-M`) opt-in; extract into a fresh `--directory` and monitor total output size externally.
 
-On MCPwn, use `firmware_analyze` or `binwalk_analyze` with `detach=True`. `firmware_analyze` exposes the external aggregate tree budget; `binwalk_analyze` does so only when `extract=true`, because scan-only mode creates no extraction tree. `unblob_analyze` is also detached and session-owned. `auto_malware_hunt` defaults to scan-only, so request recursive extraction explicitly only after triage.
+When an agent harness wraps binwalk, run recursive extraction as a detached job and monitor the output tree size externally; scan-only invocations create no extraction tree.
 
 ## Installation
 

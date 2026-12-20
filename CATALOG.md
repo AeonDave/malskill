@@ -25,7 +25,6 @@ One skill per tool, organized by attack phase: version-aware setup, useful comma
 | `shells/` | reverse-ssh, revshells, shellerator, weevely3 |
 | `cracking/` | hashcat, hydra, john |
 | `exploits/` | beef, metasploit, pwntools, searchsploit, foundry-cast |
-| `mcp/` | mcpwn, neuromatrix |
 
 ## `offensive-coding/` - Offensive development skills
 
