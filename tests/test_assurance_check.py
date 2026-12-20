@@ -1,6 +1,7 @@
 """Regression tests for scripts/assurance_check.py."""
 import contextlib
 import datetime
+import hashlib
 import io
 import json
 import sys
@@ -245,6 +246,135 @@ class AssuranceCheckTests(unittest.TestCase):
             renewed = build_package(root, catalog, unchanged)
             self.assertEqual(_currency(renewed)["status"], "attested")
             self.assertNotIn("content_currency", {t["claim_id"] for t in renewed["renewal_triggers_active"]})
+
+    def test_reviewed_delta_survives_repeat_audit_without_certifying_category(self):
+        with tempfile.TemporaryDirectory(prefix="review space ") as tmp:
+            root = Path(tmp)
+            skill = _make_skill(root, "cat", "alpha")
+            path = skill / "SKILL.md"
+            catalog = _make_catalog(root)
+            path.write_bytes(path.read_text(encoding="utf-8").replace("Body.", "Reviewed.").encode())
+            other = _make_skill(root, "other", "beta") / "SKILL.md"
+            digests = {p.relative_to(root).as_posix(): hashlib.sha256(
+                p.read_text(encoding="utf-8").encode()).hexdigest() for p in (path, other)}
+            with catalog.open("a", encoding="utf-8") as f:
+                f.write("  reviewed_changes: " + json.dumps([{
+                    "reviewed": datetime.date.today().isoformat(),
+                    "base": "a" * 40, "revision": "b" * 40, "files": digests,
+                }]) + "\n")
+
+            path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes().replace(b"\n", b"\r\n"))
+            first = build_package(root, catalog, None)
+            self.assertEqual(_currency(first)["status"], "stale")
+            self.assertEqual([u["scope"] for u in first["unverified"]], ["other"])
+            self.assertIn("reviewed_changes", first)
+            report = first["reviewed_changes"]
+            self.assertEqual(report["current"], ["cat/alpha/SKILL.md", "other/beta/SKILL.md"])
+            self.assertEqual(report["pending"], {})
+            self.assertEqual(report["receipts"][0]["base"], "a" * 40)
+            self.assertEqual(report["receipts"][0]["revision"], "b" * 40)
+            self.assertEqual(report["receipts"][0]["paths"], report["current"])
+            self.assertEqual({name: first["markdown_digests"][name] for name in digests}, digests)
+            (skill / "unrelated.md").write_text("New", encoding="utf-8")
+            self.assertEqual(build_package(root, catalog, first)["reviewed_changes"], report)
+
+            path.write_bytes(b"Changed again.\n")
+            other.rename(other.with_name("renamed.md"))
+            for previous in (None, first):
+                rerun = build_package(root, catalog, previous)
+                self.assertEqual(rerun["reviewed_changes"]["current"], [])
+                self.assertEqual(rerun["reviewed_changes"]["pending"], {
+                    "cat/alpha/SKILL.md": "changed", "other/beta/SKILL.md": "missing",
+                })
+                self.assertNotEqual(_currency(rerun)["status"], "attested")
+
+    def test_delta_expiry_and_invalid_review_records(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = _make_skill(root, "cat", "alpha") / "SKILL.md"
+            catalog = root / "claims.yaml"
+            record = {
+                "reviewed": (datetime.date.today() - datetime.timedelta(days=3)).isoformat(),
+                "base": "a" * 40, "revision": "b" * 40,
+                "files": {"cat/alpha/SKILL.md": hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()},
+            }
+
+            def run(records):
+                catalog.write_text(json.dumps({"content_currency": {
+                    "cadence_days": {"cat": 2}, "reviewed_changes": records,
+                }}), encoding="utf-8")
+                return build_package(root, catalog, None)
+
+            result = run([record])
+            self.assertEqual(_currency(result)["status"], "unverified")
+            self.assertIn("reviewed_changes", result)
+            self.assertEqual(result["reviewed_changes"]["pending"], {"cat/alpha/SKILL.md": "expired"})
+            for invalid in (None, {}, [record, record], [{**record, "files": {}}],
+                            [{**record, "files": {"../doc.md": "a" * 64}}],
+                            [{**record, "files": {"cat/file.md": "invalid"}}],
+                            [{**record, "reviewed": "2999-01-01"}],
+                            [{**record, "revision": "HEAD"}]):
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    run(invalid)
+
+    def test_renew_one_reviewed_path_without_resetting_a_peer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            catalog = root / "claims.yaml"
+            files = [_make_skill(root, "cat", name) / "SKILL.md" for name in ("alpha", "beta")]
+            paths = [p.relative_to(root).as_posix() for p in files]
+            today = datetime.date.today()
+            first = {"base": "a" * 40, "revision": "b" * 40,
+                     "reviewed": (today - datetime.timedelta(days=1)).isoformat(),
+                     "files": build_package(root, None, None)["markdown_digests"]}
+            files[0].write_bytes(files[0].read_bytes() + b"Another edit.\n")
+            latest = build_package(root, None, None)["markdown_digests"]
+            del first["files"][paths[0]]
+            followup = {"base": first["revision"], "revision": "c" * 40,
+                        "reviewed": today.isoformat(), "files": {paths[0]: latest[paths[0]]}}
+            catalog.write_text(json.dumps({"content_currency": {
+                "reviewed_changes": [first, followup],
+            }}), encoding="utf-8")
+            package = build_package(root, catalog, None)
+            changes = package["reviewed_changes"]
+            self.assertEqual(changes["current"], paths)
+            self.assertEqual(changes["pending"], {})
+            peer, renewed = changes["receipts"]
+            self.assertEqual(peer["paths"], [paths[1]])
+            self.assertEqual(peer["reviewed"], first["reviewed"])
+            self.assertEqual(renewed["paths"], [paths[0]])
+            self.assertEqual(renewed["base"], peer["revision"])
+            self.assertEqual(_currency(package)["status"], "unverified")
+
+    def test_duplicate_catalog_keys_do_not_silently_discard_reviewed_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            catalog = root / "claims.yaml"
+            for entries in (
+                "  reviewed_changes: []\n  reviewed_changes: []\n",
+                "  reviewed_changes:\n    - files:\n        cat/a.md: first\n        cat/a.md: second\n",
+            ):
+                catalog.write_text("content_currency:\n" + entries, encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "duplicate key"):
+                    build_package(root, catalog, None)
+
+    def test_undiscovered_reviewed_reference_is_not_a_missing_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = _make_skill(root, "cat", "alpha")
+            ref = folder / "notes.md"
+            ref.write_bytes(b"Notes")
+            catalog = _make_catalog(root)
+            record = {"reviewed": datetime.date.today().isoformat(),
+                      "base": "a" * 40, "revision": "b" * 40,
+                      "files": {"cat/alpha/notes.md": hashlib.sha256(b"Notes").hexdigest()}}
+            with catalog.open("a", encoding="utf-8") as f:
+                f.write("  reviewed_changes: " + json.dumps([record]) + "\n")
+            (folder / "SKILL.md").unlink()
+            result = build_package(root, catalog, None)
+            self.assertEqual(_currency(result)["status"], "stale")
+            self.assertEqual(result["reviewed_changes"]["pending"],
+                             {"cat/alpha/notes.md": "out_of_scope"})
 
     def test_unchanged_packages_are_stable(self):
         with tempfile.TemporaryDirectory() as tmp:

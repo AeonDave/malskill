@@ -28,7 +28,8 @@ only. Content attestations require a date and reviewed
 category digest in the catalog. Category digests hash line-ending-normalized
 markdown (BOM, CRLF and CR removed), so an attestation holds across checkouts
 with different core.autocrlf settings. Missing digests remain unverified; mismatches
-remain stale until a real review updates the attestation.
+remain stale until a real review updates the attestation. Reviewed changes track
+specific edits across audits; they never confer category coverage.
 
 Usage:
     python scripts/assurance_check.py                  # run, write package, print summary
@@ -147,8 +148,16 @@ def _load_claims_catalog(path: pathlib.Path | None) -> dict:
         import yaml
     except ImportError as exc:
         raise ValueError("PyYAML is required to read the claims catalog") from exc
+    class CatalogLoader(yaml.SafeLoader):
+        # SafeLoader normally overwrites duplicate keys before validation can see them.
+        def construct_mapping(self, node, deep=False):
+            mapping = super().construct_mapping(node, deep=deep)
+            if len(mapping) != len(node.value):
+                raise ValueError(f"duplicate key in claims mapping at {node.start_mark}")
+            return mapping
+
     try:
-        catalog = yaml.safe_load(path.read_text(encoding="utf-8"))
+        catalog = yaml.load(path.read_text(encoding="utf-8"), Loader=CatalogLoader)
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
         raise ValueError(f"Cannot read claims catalog: {exc}") from exc
     if not isinstance(catalog, dict):
@@ -341,6 +350,50 @@ def check_catalog_alignment(root: pathlib.Path) -> dict:
 
 
 
+def _reviewed_changes(root: pathlib.Path, cc: dict, content: dict[str, str],
+                      cadence: dict, today: datetime.date) -> dict:
+    """Track only reviewed deltas, independently of category status or the last audit."""
+    records = cc.get("reviewed_changes", [])
+    if not isinstance(records, list):
+        raise ValueError("content_currency.reviewed_changes must be a list")
+    current, pending, receipts = set(), {}, []
+    for i, record in enumerate(records):
+        key = f"reviewed_changes[{i}]"
+        if not isinstance(record, dict):
+            raise ValueError(f"{key} must be a mapping")
+        for field in ("base", "revision"):
+            value = record.get(field)
+            if not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{40}", value):
+                raise ValueError(f"{key}.{field} must be a full Git commit ID")
+        if record["base"] == record["revision"]:
+            raise ValueError(f"{key} must identify a change between different revisions")
+        reviewed = _attestation_date(record.get("reviewed"), key)
+        files = record.get("files")
+        if not isinstance(files, dict) or not files:
+            raise ValueError(f"{key}.files must map paths to normalized digests")
+        receipts.append({"base": record["base"], "revision": record["revision"],
+                         "reviewed": reviewed.isoformat(), "paths": sorted(files, key=str)})
+        for path, digest in files.items():
+            if (not isinstance(path, str) or not path.endswith(".md") or "/" not in path
+                    or "\\" in path or ":" in path
+                    or any(not part or part.startswith(".") for part in path.split("/"))):
+                raise ValueError(f"{key}: expected a repository-relative Markdown path: {path!r}")
+            if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+                raise ValueError(f"{key}: invalid digest for {path}")
+            if path in current or path in pending:
+                raise ValueError(f"duplicate reviewed change for {path}")
+            category = path.split("/", 1)[0]
+            if path not in content:
+                pending[path] = "out_of_scope" if (root / path).is_file() else "missing"
+            elif content[path] != digest:
+                pending[path] = "changed"
+            elif (today - reviewed).days > cadence.get(category, cadence["default"]):
+                pending[path] = "expired"
+            else:
+                current.add(path)
+    return {"current": sorted(current), "pending": pending, "receipts": receipts}
+
+
 def check_content_currency(root: pathlib.Path, catalog: dict) -> dict:
     """attested — per-category attestation dates vs renewal cadence (evidence, decays).
 
@@ -396,7 +449,9 @@ def check_content_currency(root: pathlib.Path, catalog: dict) -> dict:
             "evidence": evidence, "exceptions": exceptions,
             "unverified_categories": unverified_categories,
             "category_digests": category_digests,
-            "changed_categories": changed_categories}
+            "changed_categories": changed_categories,
+            "reviewed_changes": _reviewed_changes(root, cc, content, cadence, today),
+            "markdown_digests": content}
 
 
 def _scoped_claims(rel_path: str) -> list[str]:
@@ -453,7 +508,8 @@ def build_package(root: pathlib.Path, claims_catalog_path: pathlib.Path | None,
     files = _collect_files(root)
     currency = check_content_currency(root, catalog)
     claims.append({k: v for k, v in currency.items()
-                   if k not in ("unverified_categories", "category_digests", "changed_categories")})
+                   if k not in ("unverified_categories", "category_digests", "changed_categories",
+                                "reviewed_changes", "markdown_digests")})
 
     # Renewal triggers: files changed since the previous package invalidate the
     # claims whose scope covers them. Evidence claims additionally go stale when
@@ -500,6 +556,8 @@ def build_package(root: pathlib.Path, claims_catalog_path: pathlib.Path | None,
         "unverified": unverified,
         "files": files,
         "category_digests": currency["category_digests"],
+        "markdown_digests": currency["markdown_digests"],
+        "reviewed_changes": currency["reviewed_changes"],
         "renewal_triggers_active": renewal,
         "summary": summary,
     }
@@ -552,6 +610,12 @@ def _print_summary(package: dict) -> None:
             print(f"      ! {exc}")
         if len(claim.get("exceptions", [])) > 6:
             print(f"      ! … and {len(claim['exceptions']) - 6} more")
+    changes = package["reviewed_changes"]
+    if changes["current"] or changes["pending"]:
+        print(f"  [changes ] {len(changes['current'])} reviewed deltas match, "
+              f"{len(changes['pending'])} pending (not full-category attestations)")
+        for path, reason in sorted(changes["pending"].items()):
+            print(f"      ! {reason}: {path}")
     for trigger in package["renewal_triggers_active"]:
         print(f"  [renewal ] {trigger['claim_id']}: {trigger['reason']}")
     for u in package["unverified"]:
