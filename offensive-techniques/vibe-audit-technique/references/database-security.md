@@ -1,62 +1,36 @@
 # Database Access Control
 
-This is the #1 source of critical vulnerabilities in vibe-coded apps. AI assistants routinely generate database schemas without proper access control, leaving entire tables exposed. CVE-2025-48757 documents this at fleet scale: hundreds of Lovable-generated apps shipped with Supabase `public` tables reachable via the anon key without any RLS policies.
-
 ## Supabase Row-Level Security (RLS)
 
-### Enable RLS on Every Table
+### Separate object privileges from row policies
 
-Tables created via SQL Editor or migrations have RLS **disabled by default**. A table without RLS is fully readable and writable by anyone with the anon key (which is public and ships in every browser bundle by design). Run this in every migration to catch missed tables:
+For [Data API access](https://supabase.com/docs/guides/api/securing-your-api), distinguish exposed schemas, schema access, table or column grants, and row policies. A table in `public` is not necessarily public data. Supabase's Table Editor enables RLS by default; SQL migrations should enable it explicitly where required. Do not blanket-enable it across unrelated tables: roles subject to RLS get default denial without applicable policies.
 
-```sql
-DO $$ DECLARE r RECORD;
-BEGIN
-  FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public'
-  LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', r.tablename);
-  END LOOP;
-END $$;
-```
+Bundle grants and policies for the intended roles in the same migration. Test with the application role, not the table owner. For an owner-only table, include the owner's allowed operation and a second user's denied operation. For tenant sharing, use membership rather than individual ownership as the boundary.
 
-### Dangerous RLS Policies
+### Existing rows vs proposed rows
 
-**Never use `USING (true)` or `USING (auth.uid() IS NOT NULL)` on SELECT/UPDATE/DELETE.** These let any authenticated user access every row in the table. Always scope to the row owner:
+[`USING` and `WITH CHECK`](https://www.postgresql.org/docs/current/sql-createpolicy.html) govern different states. `USING` selects existing rows; `WITH CHECK` validates proposed rows. An `UPDATE` or `ALL` policy with only `USING` reuses it for the new row. An `INSERT` policy takes `WITH CHECK`, not `USING`.
 
 ```sql
--- BAD: any logged-in user can read all rows
-CREATE POLICY "Users can view data" ON public.documents
-  FOR SELECT TO authenticated USING (true);
-
--- BAD: any logged-in user can read all rows
-CREATE POLICY "Users can view data" ON public.documents
-  FOR SELECT TO authenticated USING (auth.uid() IS NOT NULL);
-
--- GOOD: users can only read their own rows
-CREATE POLICY "Users can view own data" ON public.documents
-  FOR SELECT TO authenticated USING ((SELECT auth.uid()) = user_id);
-```
-
-### Missing WITH CHECK
-
-Always include `WITH CHECK` on INSERT and UPDATE policies. Without it, a user can reassign row ownership or insert rows as another user:
-
-```sql
--- BAD: user can UPDATE user_id to someone else's ID
-CREATE POLICY "Users can update tasks" ON public.tasks
-  FOR UPDATE TO authenticated USING ((SELECT auth.uid()) = user_id);
-
--- GOOD: WITH CHECK prevents changing user_id
-CREATE POLICY "Users can update tasks" ON public.tasks
-  FOR UPDATE TO authenticated
+-- Owner-only tasks; assumes user_id is a UUID and the role has the required grants.
+ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY read_own ON public.tasks FOR SELECT TO authenticated
+  USING ((SELECT auth.uid()) = user_id);
+CREATE POLICY insert_own ON public.tasks FOR INSERT TO authenticated
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+CREATE POLICY edit_own ON public.tasks FOR UPDATE TO authenticated
   USING ((SELECT auth.uid()) = user_id)
   WITH CHECK ((SELECT auth.uid()) = user_id);
 ```
 
+For this policy set, updating another user's row should affect zero rows; transferring one's own row to a different owner should fail the new-row check. Verify the resulting state, not just a successful request status. Applicable [permissive policies combine with OR and restrictive policies with AND](https://www.postgresql.org/docs/current/ddl-rowsecurity.html). Adding a narrow permissive policy does not narrow an existing broad one. `USING (true)` can be intentional for a public read-only catalog.
+
 ### Sensitive Fields on User-Accessible Tables
 
-If a `profiles` table lets users UPDATE their own row, they can set `is_admin = true`, `credits = 99999`, or `subscription_tier = 'enterprise'`. Fixes:
+An ownership policy constrains rows, not which columns can change. Keep roles, balances and subscription state server-managed. Check inherited and `PUBLIC` privileges as well as direct grants.
 
-- **Option A:** Move sensitive fields to a `private` schema table not exposed via PostgREST. Access them through `SECURITY DEFINER` functions.
+- **Option A:** Move sensitive fields to a private table accessible only to the backend.
 - **Option B:** Use column-level privileges:
   ```sql
   REVOKE UPDATE ON profiles FROM authenticated;
@@ -65,18 +39,15 @@ If a `profiles` table lets users UPDATE their own row, they can set `is_admin = 
 
 ### Forgotten Related Tables
 
-Junction tables, audit logs, and metadata tables often lack RLS even when the main table has it. Every table exposed via the REST API needs its own policies. If a table has RLS enabled but no policies defined, it blocks all access — which is safe but may cause subtle bugs.
+Define access separately for junction tables, audit logs and metadata. A parent table's policies do not propagate along foreign keys.
 
 ### SECURITY DEFINER Functions
 
-`SECURITY DEFINER` functions bypass RLS entirely. If created in the `public` schema, they're callable via the REST API by anyone. Always:
-- Keep them in a `private` schema
-- Set `SET search_path = ''`
-- Validate all inputs inside the function
+[`SECURITY DEFINER`](https://www.postgresql.org/docs/current/sql-createfunction.html) uses the function owner's privileges. It does not itself disable RLS. Owners normally bypass RLS on their own tables unless forced; superusers and roles with `BYPASSRLS` bypass it. Prefer invoker rights. Where elevation is required, use a least-privileged owner, schema-qualified objects and a trusted `search_path`. Revoke default `PUBLIC` execution and grant only intended roles in the creation transaction.
 
 ### Storage Buckets
 
-Storage buckets need their own policies. Without them, any authenticated user can upload, read, or delete any file. Scope uploads to the user's UID folder:
+[Supabase Storage](https://supabase.com/docs/guides/storage/security/access-control) denies ordinary uploads without an applicable policy. Public bucket downloads are distinct from listing, writing or deleting objects. This example permits an authenticated upload under the user's own folder; it does not grant those other operations.
 
 ```sql
 CREATE POLICY "Users upload to own folder"

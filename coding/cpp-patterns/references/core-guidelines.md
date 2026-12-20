@@ -1,24 +1,11 @@
-# C++ Core Guidelines (distilled)
+# C++ Core Guidelines for review
 
-Use as a checklist, not as a religion.
+Cite the smallest rule that explains a concrete failure. State the affected lifetime or invariant and name the input, exception or interleaving that breaks it.
 
-## High-signal themes
-
-- Prefer RAII and deterministic cleanup.
-- Make ownership explicit.
-- Avoid naked `new` and `delete`.
-- Keep interfaces simple and safe.
-- Use types to encode invariants.
-- Prefer compile-time checks over runtime checks.
-
-## Useful clusters for daily reviews
-
-- **R (Resource management)**: ownership, lifetime, and leak resistance
-- **I/F (Interfaces/Functions)**: explicit contracts and low surprise APIs
-- **E (Error handling)**: predictable error transport and recovery strategy
-- **CP (Concurrency)**: data race prevention and cancellation discipline
-- **Per (Performance)**: measure first, optimize what matters
-
-## References
-
-- C++ Core Guidelines: https://github.com/isocpp/CppCoreGuidelines/blob/master/CppCoreGuidelines.md
+| Observation | Rule and decision |
+|---|---|
+| A constructor acquires two handles and the second can fail | [R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-raii): wrap each acquisition before starting the next. Test failure after the first. |
+| A function takes a smart pointer but never stores, copies or resets it | [R.30](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-smartptrparam): pass a reference or nullable pointer if only the object is needed. |
+| A callback can outlive a local captured by reference | [F.53](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rf-value-capture): give the callback its own data or bound execution to the owner's lifetime. Copying a view does not copy its storage. |
+| A lock spans a virtual call or callback | [CP.22](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rconc-unknown): capture the needed state under lock, call outside it, then revalidate before committing any dependent update. |
+| A wait has no testable state transition | [CP.42](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rconc-wait): identify the predicate and test a notification that arrives before the waiter starts. |

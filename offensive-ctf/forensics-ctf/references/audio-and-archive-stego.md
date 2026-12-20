@@ -1,17 +1,13 @@
-# Preserved source: stego-advanced.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Forensics - Audio and Archive Stego
+# Audio and Archive Stego
 
 See also: [video-and-container-stego.md](video-and-container-stego.md) for video frame techniques, JPEG XL TOC permutation, Arnold's Cat Map, SSTV FM demodulation, MJPEG steganography, EXIF/Stegano pixel patterns, PDF xref covert channels, ANSI escape code stego, and ECB image recovery.
 
 ## Table of Contents
 - [FFT Frequency Domain Steganography](#fft-frequency-domain-steganography)
-- [SSTV Red Herring + LSB Audio Stego](#sstv-red-herring-lsb-audio-stego)
+- [SSTV Red Herring + LSB Audio Stego](#sstv-red-herring--lsb-audio-stego)
 - [DotCode Barcode via SSTV](#dotcode-barcode-via-sstv)
 - [DTMF Audio Decoding](#dtmf-audio-decoding)
-- [Custom Frequency DTMF / Dual-Tone Keypad Encoding](#custom-frequency-dtmf-dual-tone-keypad-encoding)
+- [Custom Frequency DTMF / Dual-Tone Keypad Encoding](#custom-frequency-dtmf--dual-tone-keypad-encoding)
 - [Multi-Track Audio Differential Subtraction](#multi-track-audio-differential-subtraction)
 - [Cross-Channel Multi-Bit LSB Steganography](#cross-channel-multi-bit-lsb-steganography)
 - [Audio FFT Musical Note Identification](#audio-fft-musical-note-identification)

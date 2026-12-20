@@ -1,8 +1,4 @@
-# Preserved source: games-and-vms-3.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Misc - Games, VMs & Constraint Solving (Part 3)
+# Games, VMs & Constraint Solving (Part 3)
 
 ## Table of Contents
 - [memfd_create Packed Binaries](#memfd_create-packed-binaries)

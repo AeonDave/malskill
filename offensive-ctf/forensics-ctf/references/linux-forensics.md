@@ -1,8 +1,4 @@
-# Preserved source: linux-forensics.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Forensics - Linux and Application Forensics
+# Linux and Application Forensics
 
 ## Table of Contents
 - [Log Analysis](#log-analysis)
@@ -46,26 +42,11 @@ sort logfile.log | uniq -c | sort -rn | head
 
 ## Linux Attack Chain Forensics
 
-**Pattern:** Full attack timeline from logs + PCAP + malware.
+Build a timeline from the collected host, not absolute paths on the analyst's machine. Record the hostname, boot, timezone and capture interval for each source.
 
-**Evidence sources:**
-```bash
-# SSH session commands
-grep -A2 "session opened" /var/log/auth.log
-
-# User command history
-cat /home/*/.bash_history
-
-# Downloaded malware
-find /usr/bin -newer /var/log/auth.log -name "ms*"
-
-# Network exfiltration
-tshark -r capture.pcap -Y "tftp" -T fields -e tftp.source_file
-```
-
-**Common malware pattern:** AES-ECB encrypt + XOR with same key, save as.enc
-
--
+- An SSH session-open event establishes a session, not a command list. Correlate account, source address, PID and session identifiers with audit or process records. Adjacent log lines can belong to another session.
+- A history entry is evidence of recorded shell input, not a successful command. Note missing timestamps, concurrent shells and rotation gaps.
+- For a transfer, correlate the flow direction, byte count and time window with the resulting file. A filename in a request does not establish completion or identify the contents.
 
 ## UAC Bodyfile Timestamp Oracles
 
@@ -76,32 +57,17 @@ For a suspected command whose shell history has no timestamps:
 1. Preserve the exact history line and identify the executable it invokes.
 2. Parse **all four** timestamp columns for every row in a bounded window; sort by raw epoch and test whether the candidate second is unique to that executable.
 3. Correlate ordering constraints (for example, an archive-tool access before the transfer-tool access and payload creation after it). Use neighboring filesystem events as bounds, not as a replacement for the command evidence.
-4. Report raw epoch, UTC rendering, local rendering, source path, and field name. Label an executable `atime` as an artifact-level execution/read oracle: it is not a process-start record unless audit, shell, or process evidence independently proves that mapping.
+4. Report raw epoch, UTC rendering, local rendering, source path, and field name. An executable `atime` is an access timestamp, not a process-start record. Account for mount options, collection reads and timestamp precision.
 
-Package installation and collection activity can touch an executable without the attacker command running it, so exclude install-time `ctime`/`crtime` and non-unique directory/cache events. A one-second claim requires a unique field-level match plus command-order support; otherwise report an interval and confidence rather than false precision.
+A unique timestamp plus plausible ordering still does not identify a process. Report an interval unless an independent execution record fixes the time.
 
 ## Docker Image Forensics
 
-**Pattern:** Sensitive data leaked during Docker build but cleaned in later layers.
+Identify the archive layout first. For a Docker save archive follow the selected `manifest.json` entry's `Config` and `Layers` paths. For an [OCI layout](https://github.com/opencontainers/image-spec/blob/main/image-layout.md), follow `index.json` to the intended platform manifest and its config and layer descriptors. A flattened filesystem export alone cannot establish build history.
 
-**Key insight:** Docker image config JSON (`blobs/sha256/<config_hash>`) permanently preserves ALL `RUN` commands in the `history` array, regardless of subsequent cleanup.
+[OCI config history](https://github.com/opencontainers/image-spec/blob/main/config.md) and each entry's `created_by` are optional. A recorded string is build metadata, not necessarily the original Dockerfile instruction. Entries marked `empty_layer: true` do not consume a filesystem diff. Do not zip history directly to the layer list.
 
-```bash
-tar xf app.tar
-# Find config blob (not layer blobs)
-python3 -m json.tool blobs/sha256/<config_hash> | grep -A2 "created_by"
-# Look for RUN commands with flag data, passwords, secrets
-```
-
-**Analysis steps:**
-1. Extract the Docker image tar: `tar xf app.tar`
-2. Read `manifest.json` to find the config blob hash
-3. Parse the config blob JSON for `history[].created_by` entries
-4. Each entry shows the exact Dockerfile command that was run
-5. Secrets echoed, written, or processed in any `RUN` command are preserved in the history
-6. Even if a later layer `rm -f secret.txt`, the `RUN echo "flag{...}" > secret.txt` remains visible
-
--
+Distinguish a recorded command, bytes in a particular layer and files visible in the merged root. A [whiteout](https://github.com/opencontainers/image-spec/blob/main/layer.md#whiteouts) hides an earlier path without erasing its lower layer. Conversely, an intermediate file created and removed in the same build step may never appear in a layer. Cite the platform, layer digest and path for recovered bytes.
 
 ## Linux/Docker Application Correlation
 
@@ -221,19 +187,16 @@ encrypted_key = encrypted_key[5:]
 
 ## Firefox Browser History (places.sqlite)
 
-**Pattern:** Flag hidden in browser history URLs.
+Work on a consistent copy of the profile database and its [WAL](https://sqlite.org/wal.html) when present. A URL in `moz_places` may be a bookmark without a visit. Join [visit records](https://github.com/mozilla-firefox/firefox/blob/main/toolkit/components/places/nsPlacesTables.h) to preserve repeated visits, transition types and raw microseconds:
 
-```bash
-# Quick method
-strings places.sqlite | grep -i "flag\|"
-
-# Proper forensic method
-sqlite3 places.sqlite "SELECT url FROM moz_places WHERE url LIKE '%flag%'"
+```sql
+SELECT v.id, v.visit_date, datetime(v.visit_date / 1000000, 'unixepoch') AS utc_second,
+       v.visit_type, p.url, p.title
+FROM moz_historyvisits AS v JOIN moz_places AS p ON p.id = v.place_id
+ORDER BY v.visit_date, v.id;
 ```
 
-**Key tables:** `moz_places` (URLs), `moz_bookmarks`, `moz_cookies`
-
--
+The title is place metadata, not a per-visit snapshot. A recorded transition alone does not establish a deliberate user action. Firefox cookies are in `cookies.sqlite`, not `places.sqlite`.
 
 ## USB Audio Extraction from PCAP
 

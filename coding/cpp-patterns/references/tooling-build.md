@@ -4,7 +4,7 @@
 
 ```sh
 # GCC / Clang
-g++ -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wnon-virtual-dtor -Werror ...
+g++ -std=c++20 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wnon-virtual-dtor -Werror ...
 # MSVC (Visual Studio)
 cl /W4 /WX /std:c++20 /analyze ...
 # MinGW (GCC on Windows)
@@ -13,33 +13,27 @@ x86_64-w64-mingw32-g++ -Wall -Wextra -Wpedantic -std=c++20 -Werror ...
 
 Treat warnings as errors in CI for changed targets, not necessarily for all legacy code at once.
 
-## Sanitizers (Clang/GCC/MinGW)
+## Sanitizers
 
-Full sanitizer support is best on Linux/macOS. Clang-cl on Windows supports ASan since VS 2022.
+Compile **and link** the test executable with the sanitizer. Run the reproducer, not just the build. Keep outputs distinct; use a separate uninstrumented debug build for Valgrind.
 
 ```sh
-# AddressSanitizer
-clang++ -fsanitize=address -fno-omit-frame-pointer -g -O1 foo.cpp -o foo
-# UndefinedBehaviorSanitizer
-clang++ -fsanitize=undefined -fno-omit-frame-pointer -g foo.cpp -o foo
-# ThreadSanitizer (not compatible with ASan)
-clang++ -fsanitize=thread -g foo.cpp -o foo
-# MSVC /fsanitize (VS 2022+)
-cl /fsanitize=address /Zi foo.cpp
-# MinGW
-x86_64-w64-mingw32-g++ -fsanitize=address -g foo.cpp -o foo.exe
+# Clang on a supported Linux target; do not combine TSan with ASan.
+clang++ -std=c++20 -pthread -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined foo.cpp -o check-memory
+clang++ -std=c++20 -pthread -O1 -g -fsanitize=thread foo.cpp -o check-races
+# MSVC developer prompt (x86/x64)
+cl /std:c++20 /EHsc /fsanitize=address /Zi foo.cpp /link /INCREMENTAL:NO
 ```
 
-References:
-- ASan: https://clang.llvm.org/docs/AddressSanitizer.html
-- UBSan: https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html
-- TSan: https://clang.llvm.org/docs/ThreadSanitizer.html
+Check the target runtime, not just whether the driver accepts a flag. For MinGW, compile, link and launch a minimal program with the selected toolchain before recommending a sanitizer. A missing runtime is a toolchain gap, not a clean test.
+
+[ASan](https://clang.llvm.org/docs/AddressSanitizer.html) · [UBSan](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html) · [TSan](https://clang.llvm.org/docs/ThreadSanitizer.html) · [MSVC ASan](https://learn.microsoft.com/en-us/cpp/sanitizers/asan)
 
 ## Static analysis
 
 ```sh
-# clang-tidy (integrates with CMake via CMAKE_EXPORT_COMPILE_COMMANDS)
-clang-tidy foo.cpp -- -std=c++20
+# Use the target’s real defines and include paths from build/compile_commands.json
+clang-tidy -p build foo.cpp
 # cppcheck
 cppcheck --enable=all --std=c++20 src/
 # MSVC built-in
@@ -54,6 +48,8 @@ Run static analysis on modified files first, then expand scope when fixing basel
 
 ### MinGW / binutils (Windows and Linux)
 
+If a MinGW executable links but fails before `main`, compare its imported DLL names with the actual runtime paths. `where.exe libstdc++-6.dll` can reveal an unrelated toolchain earlier in `PATH`. Retest with the compiler’s runtime directory first in a process-local environment.
+
 ```sh
 # Disassemble
 objdump -d -M intel foo.exe
@@ -66,8 +62,8 @@ objdump -h foo.exe
 objdump -p foo.exe | grep -A20 'Import'
 # String search
 strings foo.exe | grep -i password
-# Strip debug info
-strip --strip-debug foo.exe
+# Preserve the original and its debug data
+strip --strip-debug -o foo.stripped.exe foo.exe
 # Relocations in object file
 objdump -r foo.o
 ```
@@ -97,7 +93,7 @@ readelf -h foo           # ELF header
 readelf -S foo           # sections
 readelf -s foo           # symbols
 readelf -d foo           # dynamic dependencies
-ldd    foo               # shared library deps
+ldd    ./foo             # trusted binaries only; for static inspection use readelf -d above
 # Debugging
 gdb    foo
 lldb   foo
@@ -116,16 +112,17 @@ perf record -g ./foo && perf report
 
 ## CMake hygiene
 
-Prefer target-based settings; avoid polluting global flags.
+Set [compile database export](https://cmake.org/cmake/help/latest/prop_tgt/EXPORT_COMPILE_COMMANDS.html) before creating targets, e.g. `cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`. [Only Makefile and Ninja generators implement it](https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html). Reconfigure after changing toolchain flags.
 
 ```cmake
-target_compile_options(mylib PRIVATE -Wall -Wextra)
+# After add_library(mylib ...); PUBLIC if consumers need C++20 for the headers.
 target_compile_features(mylib PUBLIC cxx_std_20)
-# Expose compile commands for clang-tidy
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(MSVC OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+  target_compile_options(mylib PRIVATE /W4)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(mylib PRIVATE -Wall -Wextra)
+endif()
 ```
-
-Prefer `target_compile_options`, `target_link_options`, and `target_include_directories` over global variables.
 
 ## Suggested CI quality gates
 

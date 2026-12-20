@@ -110,9 +110,6 @@ syft nginx:latest -o json | grype --output json
 
 # Explain a specific CVE
 grype explain --id CVE-2021-44228 < vuln_report.json
-
-# Check if image has any KEV-listed vulns
-grype myapp:latest --sort-by kev -o table
 ```
 
 ## Output Parsing
@@ -120,14 +117,17 @@ grype myapp:latest --sort-by kev -o table
 ```bash
 grype nginx:latest -o json --file scan.json
 
-# Extract findings
-cat scan.json | jq '.matches[] | {cve: .vulnerability.id, pkg: .artifact.name, severity: .vulnerability.severity, fix: .vulnerability.fix.versions[0]}'
+# IDs can be CVEs, GHSAs or vendor advisories. Keep all reported fix versions.
+jq '.matches[] | {id: .vulnerability.id, pkg: .artifact.name, severity: .vulnerability.severity, fixes: .vulnerability.fix.versions}' scan.json
 
-# Count by severity
-cat scan.json | jq '[.matches[].vulnerability.severity] | group_by(.) | map({sev: .[0], count: length})'
+# Count matches, not unique vulnerabilities
+jq '[.matches[].vulnerability.severity] | group_by(.) | map({sev: .[0], count: length})' scan.json
 
-# Only CRITICAL with fixes
-cat scan.json | jq '.matches[] | select(.vulnerability.severity=="Critical" and (.vulnerability.fix.versions | length > 0)) | {cve: .vulnerability.id, pkg: .artifact.name, fix: .vulnerability.fix.versions[0]}'
+# Critical matches with published fix versions
+jq '.matches[] | select(.vulnerability.severity=="Critical" and (.vulnerability.fix.versions | length > 0)) | {id: .vulnerability.id, pkg: .artifact.name, fixes: .vulnerability.fix.versions}' scan.json
+
+# --sort-by kev only orders results. Include KEV evidence on related advisories.
+jq '.matches[] | select(any(.vulnerability, .relatedVulnerabilities[]?; (.knownExploited | length) > 0)) | {id: .vulnerability.id, pkg: .artifact.name}' scan.json
 ```
 
 ## Resources

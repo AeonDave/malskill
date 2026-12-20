@@ -1,27 +1,12 @@
 # AI / LLM Integration Security
 
-## API Keys Are Server-Side Only
+## Provider credentials and spending limits
 
-AI API keys (OpenAI, Anthropic, Google, etc.) must never appear in client-side code. They allow unlimited API usage at your expense. A leaked key can drain thousands of dollars in minutes.
+Keep long-lived provider secrets on the backend. A client integration using a provider-issued short-lived token is a different contract: document its lifetime, allowed operations and who can mint it. For build-time inclusion, use [client configuration](secrets-and-env.md#client-side-environment-variable-prefixes).
 
-- No `NEXT_PUBLIC_OPENAI_API_KEY`
-- No API keys in React Native / Expo bundles
-- No API keys in client-side JavaScript
+Distinguish notifications from enforcement. [Google Cloud alerts-only budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets) do not stop billing. For [OpenAI projects](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform), check whether hard-limit enforcement was enabled for that project and period. Reporting lag and in-flight work can still produce overshoot.
 
-All AI API calls go through your backend. The client sends the user's message to your server; your server calls the AI API.
-
-## Spending Caps
-
-Set hard spending caps on every AI API provider:
-- OpenAI: Usage limits in dashboard
-- Anthropic: Spending limits in console
-- Google: Budget alerts in Cloud Console
-
-Also implement **per-user usage limits** in your application:
-- Track token usage per user in your database
-- Set daily/monthly caps per user or per tier
-- Return a clear error when limits are exceeded
-- Don't rely on the AI provider's caps alone — they may have lag
+Enforce per-account quotas before dispatch. Reserve budget atomically for concurrent requests, reconcile against metered usage and account for retries. Test two simultaneous requests that each fit the remaining quota but exceed it together; the denied request must not reach the provider.
 
 ## Prompt Injection
 

@@ -1,62 +1,41 @@
-# Supervisor + subagents pattern
+# Supervisor with specialist tools
 
-Use this file for centralized orchestration with specialized subagents.
-
-## Architecture
-
-Three practical layers:
-
-1. **API tools layer**: strict tools (calendar/email/search/DB APIs)
-2. **Subagent layer**: domain specialists wrapping API tools
-3. **Supervisor layer**: top-level router/synthesizer using subagent wrappers as tools
-
-## Implementation skeleton
+Use this pattern when the supervisor owns the final conversation. Pass already configured specialist agents into the wrapper; their tools and provider configuration stay local. The example expects plain text answers, not structured output or an interrupt protocol.
 
 ```python
 from langchain.agents import create_agent
+from langchain.messages import AIMessage
 from langchain.tools import tool
 
-calendar_agent = create_agent(model, tools=[create_calendar_event, get_slots], system_prompt=CALENDAR_PROMPT)
-email_agent = create_agent(model, tools=[send_email], system_prompt=EMAIL_PROMPT)
+def build_supervisor(model, calendar_agent, policy_agent):
+    def answer(agent, request):
+        result = agent.invoke({"messages": [{"role": "user", "content": request}]})
+        messages = result.get("messages", [])
+        last = messages[-1] if messages else None
+        if result.get("__interrupt__") or not isinstance(last, AIMessage):
+            raise ValueError("Specialist did not return a final AI message")
+        if last.tool_calls or last.invalid_tool_calls or not last.text.strip():
+            raise ValueError("Specialist result is incomplete")
+        return last.text
 
-@tool
-def schedule_event(request: str) -> str:
-    result = calendar_agent.invoke({"messages": [{"role": "user", "content": request}]})
-    return result["messages"][-1].text
+    @tool
+    def availability(request: str) -> str:
+        """Return available calendar slots for the requested interval."""
+        return answer(calendar_agent, request)
 
-@tool
-def manage_email(request: str) -> str:
-    result = email_agent.invoke({"messages": [{"role": "user", "content": request}]})
-    return result["messages"][-1].text
+    @tool
+    def booking_policy(request: str) -> str:
+        """Return the booking rules relevant to this request."""
+        return answer(policy_agent, request)
 
-supervisor = create_agent(
-    model,
-    tools=[schedule_event, manage_email],
-    system_prompt="Coordinate specialist tools and synthesize results clearly.",
-)
+    return create_agent(model, tools=[availability, booking_policy],
+                        system_prompt="Compare available slots against booking rules.")
 ```
 
-## Context flow controls
+A fresh message list does not clear a specialist's persisted history. For independent tasks use per-invocation state. When retaining history, isolate conversation IDs and test parallel calls for accidental cross-talk. Return only the result and supporting evidence. If the consumer expects fields, use a structured response instead of extracting prose.
 
-- Upstream to subagent: optionally pass user’s original request context if needed.
-- Downstream to supervisor: return concise final summary or structured payload; avoid raw traces.
+## Interrupted or retried work
 
-## Human-in-the-loop
+When using interrupts, propagate the interruption instead of treating a partial transcript as an answer. Configure checkpointing on the parent and check the nested graph's persistence mode. Resume the same thread with `Command(resume=...)`. The interrupted node can restart from its beginning; make writes idempotent and verify one effect across a pause, resume and retry.
 
-For sensitive actions (`send_email`, transactional ops):
-
-- Use `HumanInTheLoopMiddleware` on subagents.
-- Keep checkpointer on supervisor to support pause/resume.
-
-## When to pick supervisor over handoffs
-
-Choose supervisor when:
-
-- Agents should not directly converse with user independently.
-- Central orchestration and synthesis quality matter.
-- You want clean domain boundaries with tool-like specialist calls.
-
-## Source links
-
-- Subagents tutorial: https://docs.langchain.com/oss/python/langchain/multi-agent/subagents-personal-assistant
-- Multi-agent overview: https://docs.langchain.com/oss/python/langchain/multi-agent
+[Subagents](https://docs.langchain.com/oss/python/langchain/multi-agent/subagents) · [Subgraph persistence](https://docs.langchain.com/oss/python/langgraph/use-subgraphs) · [Interrupt replay](https://docs.langchain.com/oss/python/langgraph/interrupts)

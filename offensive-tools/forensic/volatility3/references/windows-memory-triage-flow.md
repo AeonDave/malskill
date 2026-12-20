@@ -7,12 +7,12 @@
 | `imageinfo` | `windows.info` |
 | `pslist -p PID` | `windows.pslist --pid PID` |
 | `dlllist -p PID` | `windows.dlllist --pid PID` |
-| `cmdscan` | `windows.cmdline` |
+| `cmdscan` | `windows.cmdscan` (console history); `windows.cmdline` shows process arguments |
 | `netscan` | `windows.netscan` |
-| `connscan` | `windows.netstat` |
+| `connscan` | No direct equivalent; `windows.netscan` scans network objects on supported Windows versions |
 | `malfind -p PID` | `windows.malfind --pid PID` |
-| `dumpfiles -Q ADDR` | `windows.dumpfiles --virtaddr ADDR` |
-| `procdump -p PID` | `windows.procdump --pid PID` |
+| `dumpfiles -Q ADDR` | `windows.dumpfiles --physaddr ADDR` for a physical file object address; `--virtaddr` takes a virtual address |
+| `procdump -p PID` | `windows.pslist --pid PID --dump` |
 | `memdump -p PID` | `windows.memmap --pid PID --dump` |
 | `hivelist` | `windows.registry.hivelist` |
 | `printkey -K "path"` | `windows.registry.printkey --key "path"` |
@@ -25,62 +25,53 @@
 | `hashdump` | `windows.hashdump` |
 | `cachedump` | `windows.cachedump` |
 | `lsadump` | `windows.lsadump` |
-| `atoms` | `windows.atoms` |
-| `atomscan` | `windows.atomscan` |
 | `ssdt` | `windows.ssdt` |
-| `clipboard` | `windows.clipboard` |
+
+The stock 2.28.2 plugin list has no entry for `atoms`, `atomscan` or `clipboard`.
 
 ---
 
 ## Symbol Table Troubleshooting
 
+Volatility matches the Windows PDB **filename, GUID and age** in the [ISF metadata](https://volatility3.readthedocs.io/en/stable/symbol-tables.html). Use the exact PDB from the captured build. `pdbconv` ships with Volatility 3; pass the full filename including `.pdb` to `-p`, even for a local file, to set the database name explicitly.
+
 ```bash
-# Auto-download check
-python3 vol.py -f memory.raw isfinfo
-
-# Symbols stored at: ~/.cache/volatility3/ or volatility3/volatility3/symbols/
-
-# Manual offline install:
-# Download from https://github.com/volatilityfoundation/volatility3/releases
-# windows.zip, linux.zip, mac.zip
-# Extract to: volatility3/volatility3/symbols/
-
-# Force custom symbol path
-python3 vol.py -f memory.raw --symbol-dirs /path/to/symbols/ windows.pslist
-
-# Check if ISF exists for kernel
-python3 vol.py -f memory.raw isfinfo 2>&1 | head -20
-
-# Build ISF from PDB (for custom/updated kernels)
-# PDB conversion is bundled with Volatility 3.
-python3 -m volatility3.framework.symbols.windows.pdbconv -f ntkrnlmp.pdb -o ntkrnlmp.json
-# Place in volatility3/volatility3/symbols/windows/ntkrnlmp.json
+mkdir -p symbols/windows
+python3 -m volatility3.framework.symbols.windows.pdbconv -f ntkrnlmp.pdb -p ntkrnlmp.pdb -o symbols/windows/ntkrnlmp.json
+# Alternatively, set GUID_AGE to the symbol server key from the kernel's RSDS record:
+# python3 -m volatility3.framework.symbols.windows.pdbconv -p ntkrnlmp.pdb -g "$GUID_AGE" -o symbols/windows/ntkrnlmp.json
+vol --offline -s ./symbols isfinfo --filter ntkrnlmp
+vol --offline -s ./symbols -f memory.raw windows.info
 ```
+
+`isfinfo --filter` matches file URIs. If the file is listed but the kernel is unresolved, compare `metadata.windows.pdb` against the image, not the JSON filename.
 
 ---
 
 ## Linux Memory Analysis
 
+Match the image's entire kernel banner, including the build timestamp. `uname -r` describes the analyst's host. Use [dwarf2json](https://github.com/volatilityfoundation/dwarf2json) with the matching debug kernel.
+
 ```bash
-# Build kernel ISF (dwarf2json — requires debug kernel)
-git clone https://github.com/volatilityfoundation/dwarf2json
-cd dwarf2json && go build .
-./dwarf2json linux --elf /usr/lib/debug/boot/vmlinux-$(uname -r) > linux-kernel.json
-# Place in: volatility3/volatility3/symbols/linux/
+vol -f linux.mem banners
+mkdir -p symbols/linux
+dwarf2json linux --elf /path/to/matching/vmlinux > symbols/linux/linux-kernel.json
+vol -s ./symbols -f linux.mem linux.pslist
+# The examples below assume the ISF is in the default symbol tree; otherwise add -s ./symbols before -f.
 
 # Core Linux plugins
 python3 vol.py -f linux.mem linux.pslist
 python3 vol.py -f linux.mem linux.pstree
 python3 vol.py -f linux.mem linux.bash             # bash history from memory
-python3 vol.py -f linux.mem linux.netstat
+python3 vol.py -f linux.mem linux.sockstat          # sockets and connections
 python3 vol.py -f linux.mem linux.lsmod            # loaded kernel modules
 python3 vol.py -f linux.mem linux.check_modules    # find hidden/rogue modules
 python3 vol.py -f linux.mem linux.malfind
 python3 vol.py -f linux.mem linux.envars           # env vars per process
-python3 vol.py -f linux.mem linux.proc.maps        # memory maps per process
+python3 vol.py -f linux.mem linux.proc.Maps        # memory maps per process
 python3 vol.py -f linux.mem linux.keyboard_notifiers  # keylogger kernel hooks
-python3 vol.py -f linux.mem linux.find_file --path /etc/shadow
-python3 vol.py -f linux.mem linux.find_file --path /tmp/backdoor
+python3 vol.py -f linux.mem linux.pagecache.Files --find /etc/shadow   # page-cache lookup by full path
+python3 vol.py -f linux.mem linux.pagecache.Files --find /tmp/backdoor
 ```
 
 ---
@@ -167,20 +158,34 @@ python3 vol.py -f hiberfil.sys windows.pslist
 ```bash
 #!/bin/bash
 # Usage: ./vol_triage.sh memory.raw
-MEM=$1; OUT="vol_out"; mkdir -p $OUT
-V="python3 vol.py -f $MEM"
+MEM=${1:?Provide a memory image}; OUT="vol_out"; mkdir -p "$OUT" || exit 1
 
 for plugin in windows.pslist windows.psscan windows.pstree windows.cmdline \
               windows.netscan windows.malfind windows.filescan windows.svcscan \
               windows.hashdump windows.ldrmodules windows.registry.hivelist; do
   echo "[*] $plugin"
-  $V $plugin 2>/dev/null > "$OUT/${plugin//./_}.txt"
+  report="$OUT/${plugin//./_}.txt"
+  if ! python3 vol.py -f "$MEM" "$plugin" > "$report" 2> "$report.err"; then
+    echo "Incomplete: $plugin (see $report.err)" >&2
+    mv -f "$report" "$report.partial" || exit 1
+    : > "$report" || exit 1
+  fi
 done
 
 # Anomaly summary
-echo "=== Hidden processes ===" > $OUT/anomalies.txt
-diff <(awk '{print $2}' $OUT/windows_pslist.txt | sort) \
-     <(awk '{print $2}' $OUT/windows_psscan.txt | sort) >> $OUT/anomalies.txt
+echo "=== Scan-only process candidates (check ExitTime and PID reuse) ===" > "$OUT/anomalies.txt"
+# Default quick renderer: PID, PPID, ImageFileName, Offset(V), ..., CreateTime, ExitTime.
+# Reject empty output and incompatible column layouts.
+awk -F '\t' '
+  $1 == "PID" && $4 == "Offset(V)" && $9 == "CreateTime" { header[FILENAME]=1; next }
+  header[FILENAME] && $1 ~ /^[0-9]+$/ && $4 ~ /^0x/ {
+    key = $4 SUBSEP $1 SUBSEP $9
+    if (FILENAME == ARGV[1]) { listed[key]=1; n++ }
+    else if (n && !(key in listed)) print
+    rows[FILENAME]++
+  }
+  END { if (!n || !rows[ARGV[2]]) print "Comparison unavailable: check plugin errors and renderer columns" }
+' "$OUT/windows_pslist.txt" "$OUT/windows_psscan.txt" >> "$OUT/anomalies.txt"
 echo "=== Suspicious cmdline ===" >> $OUT/anomalies.txt
 grep -iE "bypass|encoded|downloadstring|temp|appdata" $OUT/windows_cmdline.txt >> $OUT/anomalies.txt
 echo "=== Hidden DLLs ===" >> $OUT/anomalies.txt

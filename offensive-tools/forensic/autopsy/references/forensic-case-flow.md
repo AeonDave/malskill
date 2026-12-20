@@ -26,10 +26,12 @@ NTUSER.DAT\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\OpenSaveP
 NTUSER.DAT\SOFTWARE\Microsoft\Windows\CurrentVersion\Search\RecentApps
 ```
 
-### Program Execution Evidence
+### Program activity leads
+
+A [ShimCache entry](https://cloud.google.com/blog/topics/threat-intelligence/caching-out-the-val/) alone does not establish execution. Preserve the OS build and field meaning. A cached file modification time is not a launch time; require independent process evidence for a launch. For an offline SYSTEM hive resolve `Select\Current` to the corresponding `ControlSet00x`.
 
 ```
-HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\AppCompatCache   → ShimCache (programs run)
+HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\AppCompatCache   → ShimCache (compatibility metadata)
 HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers
 NTUSER.DAT\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist   → GUI execution count + timestamp
 ```
@@ -40,7 +42,7 @@ NTUSER.DAT\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\UserAssist   → G
 HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\Profiles   → past WiFi/Ethernet
 HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\Signatures
 HKCU\SOFTWARE\Microsoft\Terminal Server Client\Default                   → RDP targets
-HKCU\SOFTWARE\Microsoft\Terminal Server Client\Servers                   → RDP credentials
+HKCU\SOFTWARE\Microsoft\Terminal Server Client\Servers                   → per-server settings and possible username hints, not proof of a successful logon
 ```
 
 ### USB / Device History
@@ -179,17 +181,16 @@ scan_dir('/path/to/autopsy/extracted/')
 
 ## Volume Shadow Copy Analysis
 
-```bash
-# VSS from Windows image — often contains previous file versions
-# Mount image, then:
-fls -r -o 2048 disk.img | grep -i "shadow"
+Use the volume offset in **bytes** with [vshadowmount](https://manpages.debian.org/trixie/libvshadow-utils/vshadowmount.1.en.html); omit it for a partition image. Record the snapshot identifier and creation time separately from timestamps of files in the snapshot. A filename search for “shadow” does not enumerate VSS stores.
 
-# Or access VSS via Autopsy: Tools → Volume Shadow Copies (Windows only)
-# On Linux: vss-mounter or libvshadow
-sudo apt install libvshadow-utils
-vshadowmount disk.img /mnt/vss/
-ls /mnt/vss/   # vss1, vss2, ...
-mount -o ro,offset=$((2048*512)) /mnt/vss/vss1 /mnt/shadow1
+```bash
+# Given a whole-disk working image and a verified NTFS start of 2048 sectors at 512 bytes
+mkdir vss-view || exit 1
+vshadowmount -o "$((2048*512))" disk.img vss-view || exit 1
+ls -l vss-view
+# Each exposed store is already a volume view. Do not apply the disk offset again.
+# Close readers before unmounting the FUSE view.
+fusermount -u vss-view
 ```
 
 ---

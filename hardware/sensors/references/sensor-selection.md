@@ -1,35 +1,12 @@
 # Sensor Selection Guide
 
-Use this when choosing sensors for Arduino, ESP32, robotics, home automation, or model-making projects.
-
-## Selection workflow
-
-1. Define the event or quantity to detect:
-   - distance
-   - presence
-   - contact
-   - vibration/impact
-   - motion/orientation
-   - temperature/humidity
-   - light
-   - gas/smoke
-2. Define the environment:
-   - noisy people nearby
-   - dust, sunlight, vibration
-   - indoor vs outdoor
-   - battery vs mains
-3. Define required response:
-   - threshold only
-   - continuous measurement
-   - fast trigger
-   - localization across zones
-4. Prefer the simplest sensor that directly measures the thing you care about.
+Choose by what distinguishes a true event from its closest false positive. Check physical coupling, field of view, output range, response time and recovery time on the actual module. For timing and acceptance thresholds use [signal quality](signal-quality.md).
 
 ## Practical recommendations by problem
 
 ### Detecting impacts / collisions
 Prefer:
-- piezo discs with protection circuitry
+- a [piezo disc](https://docs.arduino.cc/built-in-examples/sensors/Knock/) coupled to the structure for transient impacts. Check both polarities and peak voltage against the ADC limits. A bleed resistor discharges the disc; do not assume it clamps every impact to the input range.
 - vibration modules
 - accelerometers / IMUs on the structure
 
@@ -54,22 +31,8 @@ Prefer, in order:
 - wheel encoders for wheel rotation; wheel slip biases travel inferred from encoder counts
 - limit switches for reliable end-stop detection
 
-## Sensor choice rules of thumb
+## Distinguish similar events
 
-- If ambient sound is messy, do not use microphones for event detection unless audio itself is the signal.
-- If physical interruption is the event, use break-beam or switch before fancy ranging.
-- If the structure feels the event, mount the sensor on the structure, not near the audience.
-- If two sensors can solve the job, choose the one with easier calibration and clearer failure modes.
-
-## Output expectations for the agent
-
-When recommending a sensor, include:
-- what it measures
-- why it fits this environment
-- why common alternatives are worse here
-- wiring type (analog, digital, I2C, etc.)
-- likely tuning/calibration needs
-
-## Distilled source notes
-
-This guidance condenses common recommendations from DIY/robotics sensor guides, smart-home sensor patterns, and agent-skill marketplace descriptions focused on Arduino, IoT, and Home Assistant style binary sensors.
+- A piezo transient can detect a strike without measuring sustained force. For a held load choose a sensor with a static response and calibrate it in the installed geometry.
+- A single beam cannot determine direction. With two spaced beams, decode the order of interruption and recovery. Reject incomplete sequences, simultaneous transitions below timing resolution and reversals rather than forcing a count.
+- PIR measures motion. For a room with stationary occupants, compare a presence sensor against actual seating positions and activity outside the zone. Use [home automation](home-automation.md) for vacancy timing and stale readings.

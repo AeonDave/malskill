@@ -1,45 +1,27 @@
-# Tavily integration with LangChain
+# Tavily search with LangChain
 
-Use this file when the agent needs web search grounded in current sources.
-
-## Package and credentials
-
-```bash
-pip install -U langchain-tavily
-```
-
-Set `TAVILY_API_KEY` in environment.
-
-## Minimal setup
+Install `langchain-tavily` alongside the application's locked LangChain packages. Supply `TAVILY_API_KEY` through the process environment. A chat provider is unnecessary for a direct retrieval test; a model-backed agent also needs its own integration and credentials.
 
 ```python
 from langchain_tavily import TavilySearch
-from langchain.agents import create_agent
 
-tavily_search = TavilySearch(max_results=5, topic="general", search_depth="basic")
-agent = create_agent(model="openai:gpt-4.1", tools=[tavily_search])
+search = TavilySearch(max_results=5, topic="general", search_depth="basic",
+                      include_raw_content=False, include_answer=False,
+                      handle_tool_error=False)
+
+def retrieve(query: str):
+    response = search.invoke({"query": query})
+    if isinstance(response, dict) and "error" in response:
+        raise RuntimeError("Search provider failed; check the provider error separately")
+    if not isinstance(response, dict) or not isinstance(response.get("results"), list):
+        raise ValueError("Search did not return a result list")
+    return [(row["url"], row["content"]) for row in response["results"]]
 ```
 
-## Practical invocation strategy
+To make search available to an agent, pass this instance in `create_agent(model=model, tools=[search])` with a configured tool-calling model. Direct invocation and a model-issued tool call have different envelopes; inspect the returned tool message when debugging an agent.
 
-- Start with `search_depth="basic"`.
-- Increase to `advanced` only if recall is insufficient.
-- Bound result size (`max_results`) to control token costs.
-- Use `include_domains` / `exclude_domains` for high-precision routing.
+- In `langchain-tavily` 0.2.18, empty or missing results raise `ToolException` inside the tool. With the default error handler, direct invocation can return a string instead. Here `handle_tool_error=False` propagates the exception. Other failures can arrive as an `error` mapping. Neither a failed request nor a no-results response refutes a claim.
+- Use `include_domains` or `exclude_domains` to constrain sources. Check the installed tool's public argument schema before expecting an agent to override constructor defaults.
+- Increase depth when coverage is inadequate. Limit both result count and bytes passed downstream. Verify the decisive claim in the original document; generated summaries and repeated snippets are not independent sources.
 
-## Multi-agent usage pattern
-
-- Add Tavily only to research-oriented subagents, not to every agent.
-- Keep supervisor free of low-level web-search details.
-- Return summarized, cited findings back to supervisor.
-
-## Footguns
-
-- Enabling broad raw-content fields for every query can blow context budget.
-- Giving Tavily to all agents causes redundant searches and unstable routing.
-- Missing tool description clarity leads to misuse by model.
-
-## Source links
-
-- Tavily integration docs: https://docs.langchain.com/oss/python/integrations/tools/tavily_search
-- Tavily API parameters: https://docs.tavily.com/documentation/api-reference/endpoint/search
+[LangChain integration](https://docs.langchain.com/oss/python/integrations/tools/tavily_search) · [Tavily search parameters](https://docs.tavily.com/documentation/api-reference/endpoint/search)

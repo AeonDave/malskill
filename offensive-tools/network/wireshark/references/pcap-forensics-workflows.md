@@ -90,12 +90,14 @@ CLI equivalents:
 # Text view of first TCP stream
 tshark -r capture.pcap -q -z follow,tcp,ascii,0
 
-# Raw bytes of first TCP stream
+# Hex report with headers and both directions, not a byte-for-byte export
 tshark -r capture.pcap -q -z follow,tcp,raw,0
 
 # HTTP view
 tshark -r capture.pcap -q -z follow,http,ascii,0
 ```
+
+For binary export select a single direction in the GUI and save as Raw. In TShark, keep the report as text and separate directions before decoding. Compare the recovered size with the expected application length and account for capture gaps. Stream numbers may change after filtering and reopening a capture.
 
 Typical use cases:
 

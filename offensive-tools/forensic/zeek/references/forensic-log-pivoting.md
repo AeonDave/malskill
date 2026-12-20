@@ -1,231 +1,60 @@
-# Zeek — Deep Reference
+# Pivot across Zeek logs
 
-## Complete Log Field Reference
+Keep each capture, policy and analysis run separate. Record the Zeek version, checksum handling, sensor location and capture interval. Check `#fields`, `#types`, `#separator` and `#unset_field` in TSV logs before using `zeek-cut`. For newline-delimited JSON use `jq`; optional fields may be absent. One record does not define the schema for the run.
 
-### conn.log
+## Connection state
 
-```
-ts uid id.orig_h id.orig_p id.resp_h id.resp_p proto service
-duration orig_bytes resp_bytes conn_state missed_bytes history
-orig_pkts orig_ip_bytes resp_pkts resp_ip_bytes
-```
+Interpret [`conn_state`](https://docs.zeek.org/en/current/scripts/base/protocols/conn/main.zeek.html) as observed by this sensor. Check `proto`, `history`, `missed_bytes`, direction and capture boundaries before assigning a cause.
 
-`conn_state` values:
-| State | Meaning |
-|-------|---------|
-| `SF` | Normal SYN+data+FIN — full connection |
-| `S0` | SYN only — no response (filtered/down) |
-| `S1` | Established, not terminated (captured mid-session) |
-| `S2` | Initiator closed, responder still open |
-| `S3` | Responder closed, initiator still open |
-| `REJ` | SYN+RST — port closed |
-| `RSTO` | Originator sent RST |
-| `RSTR` | Responder sent RST |
-| `OTH` | No SYN, mid-flow |
+| TCP state | Supported reading |
+|---|---|
+| `S0` | Attempt seen, no reply seen. Missing return traffic is not proof of filtering or downtime. |
+| `S1` | Established; termination not observed. |
+| `SF` | Normal establishment and termination. Does not prove a successful application transaction. |
+| `S2` / `S3` | Only the originator / responder side was seen closing. |
+| `REJ` | Attempt rejected. Determine where the rejection originated before attributing it to a host. |
+| `RSTO` / `RSTR` | Established connection reset by the originator / responder. |
+| `OTH` | Midstream traffic without a SYN; check for partial capture. |
 
-### dns.log
+`orig_bytes` and `resp_bytes` describe payload, not wire volume. A gap or a missing byte count is not a measured zero. Compare with packet counts and raw packets when estimates disagree.
 
-```
-ts uid id.orig_h id.orig_p id.resp_h id.resp_p proto trans_id
-rtt query qclass qclass_name qtype qtype_name rcode rcode_name
-AA TC RD RA Z answers TTLs rejected
-```
+## File correlation
 
-### http.log
-
-```
-ts uid id.orig_h id.orig_p id.resp_h id.resp_p
-trans_depth method host uri referrer version user_agent
-request_body_len response_body_len status_code status_msg
-resp_mime_types filename tags
-```
-
-### ssl.log
-
-```
-ts uid id.orig_h id.orig_p id.resp_h id.resp_p
-version cipher curve server_name resumed next_protocol established
-cert_chain_fuids client_cert_chain_fuids
-subject issuer validation_status ja3 ja3s
-```
-
-### files.log
-
-```
-ts fuid tx_hosts rx_hosts conn_uids source depth
-analyzers filename duration local_orig is_orig seen_bytes
-total_bytes missing_bytes overflow_bytes timedout
-md5 sha1 sha256 extracted extracted_cutoff
-```
-
----
-
-## JSON Log Parsing with jq
+In [current files.log](https://docs.zeek.org/en/current/scripts/base/frameworks/files/main.zeek.html), `fuid` identifies a file observation and optional `uid` identifies a connection. [Older schemas](https://docs.zeek.org/en/v6.0.9/scripts/policy/frameworks/files/deprecated-txhosts-rxhosts-connuids.zeek.html) can carry a set of `conn_uids`. Preserve the full set and match exact membership.
 
 ```bash
-# Run Zeek in JSON mode
+# Work in a new directory when generating JSON logs.
 zeek -r capture.pcap LogAscii::use_json=T
-
-# Parse conn.log with jq
-cat conn.log | jq -r '[.["id.orig_h"], .["id.resp_h"], .["id.resp_p"], .proto] | @tsv'
-
-# Top destination IPs from conn.log JSON
-cat conn.log | jq -r '."id.resp_h"' | sort | uniq -c | sort -rn | head
-
-# DNS queries from JSON
-cat dns.log | jq -r '.query' | sort | uniq -c | sort -rn
-
-# HTTP POST with body
-cat http.log | jq 'select(.method == "POST") | {host, uri, request_body_len}'
-
-# Large response bodies (potential data delivery)
-cat http.log | jq 'select(.response_body_len > 100000) | {host, uri, response_body_len}'
+conn_id='Cexample'
+jq -c --arg id "$conn_id" 'select(.uid == $id) | {ts,uid,trans_depth,host,uri,status_code,resp_fuids}' http.log
+jq -c --arg id "$conn_id" 'select(.uid == $id or ((.conn_uids // []) | index($id) != null)) | {ts,fuid,source,filename,seen_bytes,total_bytes,missing_bytes,overflow_bytes,extracted_cutoff}' files.log
 ```
 
----
-
-## JA3 / JA3S TLS Fingerprinting
-
-JA3 fingerprints TLS client hello; JA3S fingerprints server hello.
+A reused HTTP connection can carry multiple transactions. Narrow the match with `trans_depth` and the request or response file IDs, not just `uid`. For [file extraction](https://docs.zeek.org/en/current/frameworks/file-analysis.html), use a separate run directory:
 
 ```bash
-# Zeek generates JA3/JA3S in ssl.log (requires ssl-fingerprinting package)
-# Install: zkg install salesforce/ja3
-
-# View JA3 hashes
-cat ssl.log | zeek-cut ja3 ja3s server_name | sort -u
-
-# Known malware JA3 hashes (examples):
-# 51c64c77e60f3980eea90869b68c58a8 — Metasploit Meterpreter
-# 6734f37431670b3ab4292b8f60f29984 — Cobalt Strike
-# de9f0a2d14c6a3f8d7ddd0c31b5fcfe5 — IcedID
-grep "51c64c77e60f3980eea90869b68c58a8\|6734f37431670b3ab4292b8f60f29984" ssl.log
-
-# Compare client JA3 across sessions (same malware = same JA3)
-cat ssl.log | zeek-cut ja3 | sort | uniq -c | sort -rn
+zeek -r capture.pcap policy/frameworks/files/extract-all-files.zeek FileExtract::prefix=extracted/
 ```
 
----
+Match extracted files against **that run's** log. Check missing or overflow bytes, timeout, extraction cutoff and expected size. A digest of a partial extraction identifies only that partial file. Hash fields require the corresponding analyzer.
 
-## DNS Tunneling Detection
+## Timing and periodicity
+
+For a bounded JSON capture, compare sorted start times per originator, responder, service port and transport. Source ports often change between attempts.
 
 ```bash
-# Long subdomain queries (tunneling encodes data in labels)
-cat dns.log | zeek-cut query | awk 'length > 50' | sort | uniq -c | sort -rn
-
-# High query rate to single domain (automated tunneling)
-cat dns.log | zeek-cut query | sed 's/.*\.\(.*\.\w\+\)$/\1/' | sort | uniq -c | sort -rn | head
-
-# Unusual record types (TXT, NULL common in tunneling)
-cat dns.log | zeek-cut qtype_name | sort | uniq -c | sort -rn
-# TXT and NULL types over non-trivial count = suspicious
-
-# High entropy domain names (base32/base64 encoded data)
-cat dns.log | zeek-cut query | python3 -c "
-import sys, math, collections
-for line in sys.stdin:
-    line = line.strip()
-    if not line: continue
-    freq = collections.Counter(line)
-    entropy = -sum((c/len(line)) * math.log2(c/len(line)) for c in freq.values())
-    if entropy > 4.0 and len(line) > 30:
-        print(f'{entropy:.2f} {line}')
-" | sort -rn | head 20
+jq -s '
+  map(select((.ts | type) == "number" and .proto == "tcp" and .conn_state == "SF"))
+  | group_by([.["id.orig_h"], .["id.resp_h"], .["id.resp_p"], .proto])[]
+  | select(length >= 3) | sort_by(.ts)
+  | {src: .[0]["id.orig_h"], dst: .[0]["id.resp_h"], port: .[0]["id.resp_p"],
+     intervals: [range(1; length) as $i | .[$i].ts - .[$i-1].ts]}
+' conn.log
 ```
 
----
+This example excludes failed and incomplete TCP connections. Inspect those separately. A count alone says nothing about spacing. Compare periodic clusters with expected polling, update jobs, NAT and capture gaps before inferring automation. For large logs, partition or externally sort rather than slurping the entire file.
 
-## Zeek Scripting: Custom Detection
+## DNS and TLS corroboration
 
-### Script to detect large DNS responses (tunneling)
-
-```zeek
-# dns-large-responses.zeek
-event dns_message(c: connection, is_orig: bool, msg: dns_msg, len: count)
-{
-    if (!is_orig && len > 512)
-        print fmt("Large DNS response: %s %s len=%d", c$id$orig_h, msg$query, len);
-}
-```
-
-```bash
-zeek -r capture.pcap dns-large-responses.zeek
-```
-
-### Script to detect C2 beaconing (regular intervals)
-
-```zeek
-# beacon-detect.zeek
-global conn_times: table[addr, addr] of vector of time;
-
-event connection_established(c: connection)
-{
-    local key = [c$id$orig_h, c$id$resp_h];
-    if (key !in conn_times)
-        conn_times[key] = vector();
-    conn_times[key] += network_time();
-}
-
-event zeek_done()
-{
-    for ([src, dst] in conn_times) {
-        local times = conn_times[src, dst];
-        if (|times| > 10) {
-            print fmt("Potential beacon: %s -> %s (%d connections)", src, dst, |times|);
-        }
-    }
-}
-```
-
-### Script to extract files from HTTP
-
-```bash
-# Built-in file extraction
-zeek -r capture.pcap frameworks/files/extract-all-files.zeek FileExtract::PREFIX="extracted/"
-ls extracted/
-file extracted/*
-```
-
----
-
-## zeek-cut Cheatsheet
-
-```bash
-# Syntax: cat <log> | zeek-cut field1 field2 ...
-
-# conn.log
-cat conn.log | zeek-cut ts id.orig_h id.resp_h id.resp_p proto duration
-
-# dns.log
-cat dns.log | zeek-cut ts query qtype_name answers
-
-# http.log
-cat http.log | zeek-cut ts id.orig_h host uri method status_code user_agent
-
-# ssl.log
-cat ssl.log | zeek-cut ts id.orig_h server_name ja3 validation_status
-
-# files.log
-cat files.log | zeek-cut ts tx_hosts rx_hosts filename mime_type md5
-```
-
----
-
-## Common Grep Patterns on Zeek Logs
-
-```bash
-# Find any flag-like string across all logs
-grep -rh "flag{" *.log 2>/dev/null
-
-# Find specific IP in all logs
-grep "10.10.10.99" conn.log http.log dns.log ssl.log
-
-# Cleartext credentials in HTTP
-grep -i "password\|passwd\|pass=" http.log
-
-# Base64 in URI (potential encoded payload)
-cat http.log | zeek-cut uri | grep -E "[A-Za-z0-9+/]{40,}={0,2}"
-
-# Find file downloads by extension
-cat http.log | zeek-cut uri | grep -iE "\.exe$|\.bat$|\.ps1$|\.dll$|\.sh$"
-```
+- Match DNS requests and responses with connection, transaction ID, query and time. Separate missing replies from negative response codes. Group by a known zone or a public-suffix-aware registrable domain, not the last two labels. Compare label length, entropy, record type, frequency and response size against the client's baseline. TXT records, large EDNS responses and long CDN names are not independently evidence of tunneling.
+- Check the actual TLS fields and policy before relying on certificate metadata, validation status or optional JA3/JA3S fields. Correlate a fingerprint with destination, server name, certificate and endpoint process. Shared libraries can generate the same fingerprint across applications; a matching hash does not identify a malware family.

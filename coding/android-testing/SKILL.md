@@ -166,24 +166,7 @@ Only load Espresso when the module still has XML views; do not use it in Compose
 
 ## Screenshot tests
 
-Choose a baseline at the level that owns the visual decision. Load [screenshot case selection](references/screenshot-testing.md#matrix-design) for layout breakpoints, shared components and interacting configurations.
-
-Roborazzi example (JVM/Robolectric):
-
-```kotlin
-@RunWith(AndroidJUnit4::class)
-class ProfileScreenshotTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
-
-    @Test fun light() {
-        compose.setContent { MyTheme(dark = false) { ProfileScreen(sampleUser) } }
-        compose.onRoot().captureRoboImage("build/reports/screenshots/profile_light.png")
-    }
-}
-```
-
-- Reference PNGs go under `src/test/screenshots/` (Roborazzi) or `src/test/snapshots/` (Paparazzi). Commit them; a repo without stored baselines cannot regress.
-- On-device screenshot tests (Dropshots) only for real-system scenarios (edge-to-edge with system bars, IME rendering, notification shade, PiP).
+Load [screenshot testing](references/screenshot-testing.md) to choose a framework and [test matrix](references/screenshot-testing.md#matrix-design). Commit reference images separately from generated reports. Use the [Roborazzi example](references/screenshot-testing.md#roborazzi-baseline-test) for local Compose rendering and Dropshots when the result depends on system UI such as the IME or status bar.
 
 ---
 

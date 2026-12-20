@@ -2,34 +2,29 @@
 
 ## Hardcoded Credentials
 
-Never hardcode API keys, tokens, passwords, or credentials in source code. This includes:
-- Strings that look like API keys in source files
-- Connection strings with embedded passwords
-- Private keys or certificates in the repo
-
-If a secret was ever committed to Git history, consider it compromised — deleting the file doesn't remove it from history. The key must be rotated immediately. Run `gitleaks detect` to scan for leaked secrets.
+Keep server credentials and private keys out of source and bundles. A public certificate or a key-shaped test fixture is not itself a secret. For a committed credential, rotate or revoke it at the issuer and review its use; deleting the current file does not invalidate historical copies.
 
 ## Client-Side Environment Variable Prefixes
 
-These prefixes cause env vars to be inlined into the client bundle at build time. Everything in the bundle is visible to anyone:
+A prefix signals potential build-time exposure, not proof of inclusion. [Next.js](https://nextjs.org/docs/app/guides/environment-variables) does not inline dynamic lookups; [Expo](https://docs.expo.dev/guides/environment-variables/) requires static dot notation. Check the shipped build for the relevant environment. Changing a server variable does not rewrite an existing bundle.
 
-| Framework | Client Prefix | Danger |
+| Framework | Client Prefix | Default behavior for referenced values |
 |-----------|--------------|--------|
 | Next.js | `NEXT_PUBLIC_` | Inlined into browser JS at build time |
 | Vite | `VITE_` | Inlined into browser JS at build time |
-| Expo / React Native | `EXPO_PUBLIC_` | Baked into the app bundle |
+| Expo CLI | `EXPO_PUBLIC_` | Baked into the app bundle |
 | Create React App | `REACT_APP_` | Inlined into browser JS at build time |
 
 **What belongs client-side:**
-- Stripe publishable key (`pk_live_*`, `pk_test_*`)
-- Supabase anon key
+- [Stripe publishable keys](https://docs.stripe.com/keys) (`pk_live_*`, `pk_test_*`)
+- [Supabase publishable keys](https://supabase.com/docs/guides/getting-started/api-keys) (`sb_publishable_…`, legacy `anon`); access still depends on grants and policies
 - Firebase client config (apiKey, authDomain, projectId)
 - Public analytics IDs
 
 **What must NEVER be client-side:**
-- Supabase `service_role` key (bypasses all RLS)
-- Stripe secret key (`sk_live_*`, `sk_test_*`)
-- Any database connection string
+- Supabase secret keys (`sb_secret_…`, legacy `service_role`)
+- Stripe secret or restricted keys, including test credentials
+- Database connection strings containing credentials
 - Any third-party API secret key
 - JWT signing secrets
 - OAuth client secrets

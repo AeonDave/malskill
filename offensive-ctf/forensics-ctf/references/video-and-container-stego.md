@@ -1,8 +1,4 @@
-# Preserved source: stego-advanced-2.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Forensics - Video and Container Stego
+# Video and Container Stego
 
 See also: [audio-and-archive-stego.md](audio-and-archive-stego.md) for audio steganography and whitespace/archive encoding.
 

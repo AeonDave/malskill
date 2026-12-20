@@ -1,67 +1,43 @@
-# Handoffs, state machines, and Command
+# State transitions and handoffs
 
-Use this file for robust handoff implementations in LangChain 1.2 + LangGraph 1.1.
-
-## Core mechanism
-
-Handoffs are driven by tools that return `Command(update=...)` and mutate state.
+Use one agent when a state change only needs to alter the next model request. The tool below records the transition. The middleware consumes it; the state key alone does not dispatch another agent.
 
 ```python
-from langchain.tools import tool, ToolRuntime
+from typing import NotRequired
+from langchain.agents import AgentState, create_agent
+from langchain.agents.middleware import ModelRequest, dynamic_prompt
 from langchain.messages import ToolMessage
+from langchain.tools import ToolRuntime, tool
 from langgraph.types import Command
+
+class SupportState(AgentState):
+    active_agent: NotRequired[str]
 
 @tool
 def transfer_to_sales(runtime: ToolRuntime) -> Command:
-    return Command(
-        update={
-            "active_agent": "sales",
-            "messages": [
-                ToolMessage(
-                    content="Transferred to sales",
-                    tool_call_id=runtime.tool_call_id,
-                )
-            ],
-        }
-    )
+    """Switch the conversation to sales for a product or pricing question."""
+    return Command(update={
+        "active_agent": "sales",
+        "messages": [ToolMessage(content="Sales selected", tool_call_id=runtime.tool_call_id)],
+    })
+
+@dynamic_prompt
+def role_prompt(request: ModelRequest) -> str:
+    if request.state.get("active_agent") == "sales":
+        return "Handle product and pricing questions."
+    return "Triage support requests. Transfer product questions to sales."
+
+def build_support(model, checkpointer=None):
+    return create_agent(model, tools=[transfer_to_sales], middleware=[role_prompt],
+                        state_schema=SupportState, checkpointer=checkpointer)
 ```
 
-## Mandatory message pairing rule
+Verify the first prompt, the returned `active_agent` and the next prompt. With a checkpointer, use the same thread for the follow-up and a new thread as a negative control. A prompt change does not restrict tool access; filter the tool list separately when capabilities differ by stage.
 
-When handing off after a tool call, preserve valid conversation structure:
+## Moving between graph nodes
 
-- Include the triggering `AIMessage` tool call.
-- Include the corresponding `ToolMessage` with matching `tool_call_id`.
+- Use `Command(goto=...)` for a node in the current graph and `graph=Command.PARENT` only for a destination in the immediate parent. Static outgoing edges still run alongside a dynamic jump. Choose one routing mechanism per transition.
+- Inside the same message history, append the matching `ToolMessage`; the triggering `AIMessage` is already there. In a new history, transfer a complete call/result exchange or a standalone summary. A message requesting several tools needs a result for each call ID before the next model turn.
+- If parallel tools can set different destinations, resolve the conflict before dispatch rather than letting parallel updates compete for a single state field.
 
-If you skip this pairing, downstream agents can receive malformed history.
-
-## Single-agent middleware vs multi-subgraph handoffs
-
-### Single-agent middleware (default)
-
-- One agent changes prompt/tools by reading state in middleware.
-- Simpler and safer for most workflows.
-
-### Multi-agent subgraphs
-
-- Distinct agent nodes and explicit routing (`goto=...`, `graph=Command.PARENT`).
-- More powerful but easier to break with bad context transfer.
-
-## State-machine implementation pattern
-
-1. Define `AgentState` extension with `current_step`.
-2. Define step tools returning `Command(update={..., "current_step": ...})`.
-3. Use `@wrap_model_call` middleware to load step-specific prompt/tools.
-4. Persist with checkpointer for multi-turn continuity.
-
-## Common failure modes
-
-- Updating step state without a checkpointer -> transitions reset between turns.
-- Passing full subagent message history in handoffs -> bloat/confusion.
-- Returning tool result without `ToolMessage` where model expects one.
-
-## Source links
-
-- Handoffs conceptual: https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs
-- Customer-support handoff tutorial: https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs-customer-support
-- `Command` reference: https://reference.langchain.com/python/langgraph/types/Command
+[Handoffs](https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs) · [Graph routing](https://docs.langchain.com/oss/python/langgraph/graph-api) · [Tool state updates](https://docs.langchain.com/oss/python/langchain/tools)

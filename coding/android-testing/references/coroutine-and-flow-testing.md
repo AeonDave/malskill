@@ -76,26 +76,34 @@ Apply as `@get:Rule val main = MainDispatcherRule()`. All code using `Dispatcher
 
 ## Testing cancellation
 
+Exercise the production flow operator (`observe` here) with a fake upstream that signals when collection starts. A virtual delay cannot establish that work on `Dispatchers.IO` has started.
+
 ```kotlin
-@Test fun cancelStops() = runTest {
-    val job = launch {
-        try { withContext(Dispatchers.IO) { longRunning() } }
-        finally { cleanupCalled = true }
+@Test fun cancellationReleasesUpstream() = runTest {
+    val started = CompletableDeferred<Unit>()
+    var released = false
+    val upstream = flow<Int> {
+        try {
+            started.complete(Unit)
+            awaitCancellation()
+        } finally {
+            released = true
+        }
     }
-    advanceTimeBy(50)
+    val job = launch { observe(upstream).collect() }
+    started.await()
+    assertFalse(released)
     job.cancelAndJoin()
-    assertTrue(cleanupCalled)
+    assertTrue(released)
 }
 ```
 
-- `cancelAndJoin()` waits for cancellation to complete before assertions.
-- Verify `finally` blocks run.
-- Verify `CancellationException` is not swallowed: assert that after cancel, no more work happens (e.g. `mockRepo.callCount` stays constant across `advanceTimeBy`).
+This checks cleanup, not exception propagation. For an operator that catches exceptions, separately check that cancellation does not trigger a retry or fallback.
 
 ## Timeouts
 
-- `withTimeout(ms) { … }` throws `TimeoutCancellationException`. Test both success (finishes in time) and timeout paths.
-- `runTest { … }` has an implicit 60s default wall-clock timeout for the whole test body — long virtual-time tests still finish instantly; only if real-time `delay` (via `Dispatchers.IO`) sneaks in will it hit.
+- `withTimeout` throws `TimeoutCancellationException`. Exercise both sides of the deadline.
+- [`runTest`](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/kotlinx.coroutines.test/run-test.html) defaults to a 60 s wall-clock timeout. Only dispatchers sharing the test scheduler skip delays. Inject a test dispatcher for virtual time; blocking code that ignores cancellation can outlive the timeout.
 
 ## Async and `Deferred`
 

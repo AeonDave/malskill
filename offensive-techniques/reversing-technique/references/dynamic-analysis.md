@@ -205,14 +205,7 @@ Key registry paths to monitor:
 
 ### fakenet-ng (Windows/Linux)
 
-```bash
-# Install
-# FakeNet-NG: see the upstream release or the installation guide in this skill.
-
-# Run (intercepts all DNS/HTTP/HTTPS/TCP/UDP)
-sudo fakenet
-# Then run the sample — all traffic is captured and logged
-```
+Use the [platform installation guide](install-guide.md). Run `fakenet.exe` as administrator on Windows or `sudo "$(command -v fakenet)"` from the installed environment on Linux. Check the active listeners, diversion mode and bind errors before interpreting silence. [`DumpPackets`](https://github.com/mandiant/flare-fakenet-ng) saves packets the tool observed; verify the PCAP contains a known test request from the analysis VM before relying on it.
 
 ### Custom responses and fallback destinations
 

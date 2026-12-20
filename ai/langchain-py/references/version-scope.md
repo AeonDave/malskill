@@ -1,46 +1,32 @@
-# Version scope: LangChain 1.5.x / LangGraph 1.2.x+
+# Version and migration checks
 
-This skill targets **LangChain 1.5.x** (langchain-core 1.8 line, Python 3.11+) and **LangGraph 1.2.x+** semantics and APIs.
+Inspect the interpreter that actually runs the application. In a notebook, use the kernel's interpreter, not a separate shell environment.
 
-## Baseline assumptions
+```python
+import sys
+from importlib.metadata import PackageNotFoundError, version
 
-- Python 3.11+ (3.10 support dropped at langchain-core 1.8 / langchain 1.5; Python 3.10 users continue to resolve the 1.4.x line)
-- `langchain>=1.5,<2`
-- `langgraph>=1.2,<2`
-- Use `langchain.agents.create_agent` as the default agent factory
+print(sys.executable, sys.version)
+for package in ("langchain", "langchain-core", "langgraph", "langgraph-prebuilt",
+                "langchain-openai", "langchain-tavily"):
+    try:
+        print(package, version(package))
+    except PackageNotFoundError:
+        print(package, "not installed")
+```
 
-## Why version scope matters
+Resolve LangGraph with LangChain, not as an independent minimum. For example, [LangChain 1.5.0](https://pypi.org/pypi/langchain/1.5.0/json) requires `langgraph>=1.2.12,<1.3.0`, whereas [1.7.0](https://pypi.org/pypi/langchain/1.7.0/json) requires `>=1.3.2,<1.4.0`. Check `Requires-Dist` for the installed release.
 
-LangChain changed substantially from pre-1.0 to 1.x. The same snippets can fail if copied from old blogs or v0 docs. `LangChain 1.0` shipped in October 2025 with a semver commitment: no breaking changes until 2.0.
+Check the lockfile and run `python -m pip check` (or `uv pip check --python <interpreter>` for a uv environment without pip) before changing pins. Provider packages are optional unless the selected model or tool needs them.
 
-## 1.x migration-critical rules
+## Migrating to 1.x
 
-- Use `from langchain.agents import create_agent` (not `langgraph.prebuilt.create_react_agent` — the whole `langgraph.prebuilt` module is deprecated; functionality moved to `langchain.agents`).
-- Use `system_prompt` (renamed from old `prompt`).
-- For tool-aware state updates, use tools returning `Command(update=...)`.
-- Prefer middleware for dynamic behavior (`dynamic_prompt`, `wrap_model_call`, `wrap_tool_call`).
-- Custom `state_schema` is TypedDict-based (`AgentState` extension); avoid old Pydantic/dataclass state patterns.
-- Legacy chain abstractions (`LLMChain`, `initialize_agent`, `AgentExecutor`, old `ConversationBufferMemory` and friends) live in **`langchain-classic`**. `AgentExecutor` reaches **end of maintenance December 2026** — plan migration to `create_agent` (standard tool-calling loops) or a raw LangGraph `StateGraph` (custom control flow).
-- `.run(prompt)` is replaced by `.invoke(prompt)`; Pydantic v2 semantics apply throughout.
+| Starting point | Replacement and verification |
+|---|---|
+| `langgraph.prebuilt.create_react_agent` | Use `langchain.agents.create_agent` for standard loops. The [factory deprecation](https://docs.langchain.com/oss/python/migrate/langgraph-v1) does not make every `langgraph.prebuilt` import obsolete. For a custom graph keep explicit nodes where needed. |
+| Static `prompt=` or a prompt callback | Use `system_prompt=` for a constant and `@dynamic_prompt` middleware for state-dependent instructions. Inspect the next model input after a transition. |
+| `AgentExecutor`, legacy chains and memory classes | Check `langchain-classic` for the legacy implementation. Migrate the state and result contract, not just imports. A chat model can accept a string; an agent normally takes `{"messages": [...]}` and returns state. |
+| Dataclass or Pydantic agent state | Extend `AgentState` with typed keys. Keep the tool argument schema and structured response schema separate. |
+| Stream consumer hard-coded to an old node name | Inspect events from the installed graph and selected stream mode. Verify model chunks, tool results and completion separately. |
 
-## 1.5 / LangGraph 1.2 highlights relevant to this skill
-
-1.5 adds **decision models and decision-driven middleware** (condition-heavy flows dispatch through a decision model instead of a hand-written router agent); langchain-core 1.8 requires Python 3.11+.
-
-- `create_agent`: continued improvements to provider-specific tool definitions via `extras` on tools and stricter schema adherence with `response_format` (`ProviderStrategy`).
-- **LangGraph 1.2 per-node execution controls**: configurable timeouts, error-recovery policies, graceful shutdown hooks — use these instead of hand-rolled retry loops around node bodies.
-- **Streaming API v3**: typed per-channel projections — downstream consumers subscribe to specific state keys instead of receiving the full graph state on every update.
-- **DeltaChannel (beta)**: stores incremental state deltas rather than full snapshots on each checkpoint write — reach for it on large-state graphs where checkpoint I/O dominates.
-
-## Guardrails for generated code
-
-- If a snippet uses `LLMChain` or old chain abstractions, treat it as `langchain-classic` (still importable, but a migration target).
-- Prefer explicit model IDs and avoid stale provider examples.
-- If code references deprecated stream node names (`"agent"`), adapt to 1.x model-node semantics.
-- If a checkpointer is missing from a graph you plan to run in production, add one before shipping — in-memory state is fine for demos only.
-
-## Source links
-
-- Migration guide: https://docs.langchain.com/oss/python/migrate/langchain-v1
-- Changelog: https://docs.langchain.com/oss/python/releases/changelog
-- `create_agent` reference: https://reference.langchain.com/python/langchain/agents/factory/create_agent
+Do not assume a minor feature exists throughout 1.x. Inspect the installed signature and the matching [release notes](https://docs.langchain.com/oss/python/releases/changelog) before relying on optional middleware, checkpoint formats or streaming modes. For the complete migration mapping see [LangChain v1](https://docs.langchain.com/oss/python/migrate/langchain-v1).

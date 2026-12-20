@@ -1,21 +1,17 @@
-# Preserved source: stego-image.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Forensics - Image Steganography
+# Image Steganography
 
 Techniques specific to hiding data in image formats (JPEG, PNG, BMP, GIF). For non-image steganography (PDF, audio, terminal, text), see [steganography.md](steganography.md). For advanced audio/archive techniques, see [audio-and-archive-stego.md](audio-and-archive-stego.md). For video and container stego, see [video-and-container-stego.md](video-and-container-stego.md).
 
 ## Table of Contents
 - [JPEG Unused Quantization Table LSB Steganography](#jpeg-unused-quantization-table-lsb-steganography)
-- [BMP Bitplane QR Code Extraction + Steghide](#bmp-bitplane-qr-code-extraction-steghide)
+- [BMP Bitplane QR Code Extraction + Steghide](#bmp-bitplane-qr-code-extraction--steghide)
 - [Image Jigsaw Puzzle Reassembly via Edge Matching](#image-jigsaw-puzzle-reassembly-via-edge-matching)
 - [F5 JPEG DCT Coefficient Ratio Detection](#f5-jpeg-dct-coefficient-ratio-detection)
 - [PNG Unused Palette Entry Steganography](#png-unused-palette-entry-steganography)
 - [QR Code Tile Reconstruction](#qr-code-tile-reconstruction)
-- [Seed-Based Pixel Permutation + Multi-Bitplane QR](#seed-based-pixel-permutation-multi-bitplane-qr)
+- [Seed-Based Pixel Permutation + Multi-Bitplane QR](#seed-based-pixel-permutation--multi-bitplane-qr)
 - [JPEG Thumbnail Pixel-to-Text Mapping](#jpeg-thumbnail-pixel-to-text-mapping)
-- [Conditional LSB Extraction — Near-Black Pixel Filter](#conditional-lsb-extraction-near-black-pixel-filter)
+- [Conditional LSB Extraction — Near-Black Pixel Filter](#conditional-lsb-extraction--near-black-pixel-filter)
 - [JPEG Slack Space Steganography](#jpeg-slack-space-steganography)
 - [Nearest-Neighbor Interpolation Steganography](#nearest-neighbor-interpolation-steganography)
 - [RGB Parity Steganography](#rgb-parity-steganography)
@@ -24,7 +20,7 @@ Techniques specific to hiding data in image formats (JPEG, PNG, BMP, GIF). For n
 - [JPEG Single-Bit-Flip Brute Force with OCR](#jpeg-single-bit-flip-brute-force-with-ocr)
 - [GIF Frame PLTE Chunk Concatenation to ELF](#gif-frame-plte-chunk-concatenation-to-elf)
 - [Nested-Resize QR Overlay at Survivor Pixels](#nested-resize-qr-overlay-at-survivor-pixels)
-- [ImageMagick +append Puzzle Stitching + gaps Solver](#imagemagick-append-puzzle-stitching-gaps-solver)
+- [ImageMagick +append Puzzle Stitching + gaps Solver](#imagemagick-append-puzzle-stitching--gaps-solver)
 - [Steghide Passphrase in JPEG Header Metadata](#steghide-passphrase-in-jpeg-header-metadata)
 - [Corrupted PNG Magic and Lowercase Chunk Repair](#corrupted-png-magic-and-lowercase-chunk-repair)
 -

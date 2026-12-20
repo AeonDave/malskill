@@ -7,6 +7,10 @@ description: "Interactive WinRM shell: Handles domain routing, non-interactive e
 
 **Goal**: Execute commands and obtain interactive sessions on Windows machines over WinRM (Ports 5985 HTTP / 5986 HTTPS).
 
+## Interpret session evidence
+
+A missing client response leaves completion unknown. In a Windows incident timeline, distinguish a successful logon ([4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624)) from process creation ([4688](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688)). Correlate on the same host and boot, checking the logon ID and whether the creator and target accounts differ. Neither event identifies the client tool or proves command success. Note gaps in audit coverage and retention.
+
 ## Agent Constraints & Execution
 
 When an AI Agent executes `evil-winrm`, standard PTY interactive prompts usually fail or capture nothing via piping (`echo whoami | evil-winrm`). Do not attempt to pipe into it if the session hangs.

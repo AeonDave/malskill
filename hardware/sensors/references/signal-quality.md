@@ -1,46 +1,43 @@
-# Sensor Signal Quality and Reliability
+# Diagnose false and missed sensor events
 
-Load this when the task involves debounce, false positives, threshold tuning, or noisy real-world signals.
+Log sample time, raw input, candidate state, accepted state and emitted event together. If the event is absent from the raw trace, check alignment, coupling, saturation, sensor update period and acquisition gaps before changing the filter.
 
-## Core principle
+## Digital transitions
 
-A project fails less often when the sensor choice, mechanical mounting, and signal interpretation all agree.
+Normalize active-low inputs once at the hardware boundary. For a bouncing contact, accept a candidate only after it has remained unchanged across observations for the debounce interval. Initialize from the first valid reading so a held input at boot sets the level without inventing an edge.
 
-## Reliability workflow
+```cpp
+#include <stdint.h>
 
-1. Check whether the sensor measures the target event directly.
-2. Inspect the mounting and mechanical coupling.
-3. Confirm voltage levels and pull-up/pull-down assumptions.
-4. Add debounce / hysteresis / cooldown appropriate to the signal.
-5. Test with realistic disturbances, not only bench conditions.
+struct Contact {
+    bool stable, candidate;
+    uint32_t since;
 
-## Common fixes by signal type
+    Contact(bool first, uint32_t now)
+        : stable(first), candidate(first), since(now) {}
 
-### Digital trigger sensors
-Examples: break-beam, switches, reed sensors, PIR modules
-- use edge-based detection, not repeated level triggering
-- debounce switches
-- document whether the signal is active-low or active-high
-- if needed, require inactive recovery before allowing another event
+    bool rising(bool active, uint32_t now, uint32_t dwell) {
+        if (active != candidate) {
+            candidate = active;
+            since = now;
+        }
+        if (candidate == stable || uint32_t(now - since) < dwell) return false;
+        stable = candidate;
+        return stable;
+    }
+};
+```
 
-### Analog threshold sensors
-Examples: piezo front-end, FSR, LDR, analog vibration modules
-- maintain baseline or rolling average when drift exists
-- use threshold + cooldown
-- consider hysteresis to avoid chatter
-- calibrate per sensor if mounting differs
+Call on **both** levels with a monotonic millisecond counter. The unsigned difference handles rollover when elapsed time is less than one counter cycle. After a gap that could hide a transition, reinitialize from a valid observation rather than counting the gap as observed stability.
 
-### Multi-sensor zone detection
-- ensure the same rule selects both event strength and winning zone
-- document tie-breaking behavior
-- log ambiguous frames when two zones fire together
+- A held input emits once. A second event requires a stable release and a new stable assertion. Use `stable` for state, not the return value.
+- A pulse shorter than the largest polling gap can be missed entirely. With a maximum gap `G` and dwell `D`, budget up to `G + D + G` from the physical change to acceptance: first observation, dwell, then confirmation. Check the inactive interval too. For short pulses use capture hardware or a latched event rather than switch debounce.
+- A cooldown suppresses **all** events during its window, including real ones. Use it only when the minimum valid separation permits it.
 
-## Mechanical guidance
+[Arduino debounce](https://docs.arduino.cc/built-in-examples/digital/Debounce/) · [Counter type and wrap](https://docs.arduino.cc/language-reference/en/functions/time/millis/)
 
-- isolate from the table when the arena/device should sense local events only
-- hard-mount to the structure when the event propagates through the structure
-- test placement before changing code
+## Analog and multi-zone signals
 
-## Home automation note
-
-For binary sensors and room automations, reliable state transitions matter more than high sample rate. Favor clear `on/off`, `open/closed`, `occupied/vacant` semantics and explicit recovery timing.
+- For an increasing signal, enter at `x >= high` and clear at `x <= low`, with `low < high`. Hold the previous state between thresholds. Select both from measured idle and active distributions. If they overlap substantially, improve placement or conditioning before adding delay.
+- Update a drifting baseline only on confirmed idle samples. Following a sustained event with a rolling baseline can make it disappear. Treat clipping as a range problem, not an amplitude measurement.
+- Compare zones over the same time window using calibrated units. If the leading readings are closer than measurement uncertainty, report an ambiguous event instead of choosing the first channel sampled.

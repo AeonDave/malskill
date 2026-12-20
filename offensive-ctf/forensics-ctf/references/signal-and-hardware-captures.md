@@ -1,13 +1,9 @@
-# Preserved source: signals-and-hardware.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Forensics - Signal and Hardware Captures
+# Signal and Hardware Captures
 
 ## Table of Contents
 - [VGA Signal Decoding](#vga-signal-decoding)
 - [HDMI TMDS Decoding](#hdmi-tmds-decoding)
-- [DisplayPort 8b/10b + LFSR Decoding](#displayport-8b10b-lfsr-decoding)
+- [DisplayPort 8b/10b + LFSR Decoding](#displayport-8b10b--lfsr-decoding)
 - [Voyager Golden Record Audio](#voyager-golden-record-audio)
 - [Side-Channel Power Analysis](#side-channel-power-analysis)
 - [Saleae Logic 2 UART Decode](#saleae-logic-2-uart-decode)

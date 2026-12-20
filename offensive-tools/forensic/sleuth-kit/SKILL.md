@@ -62,7 +62,7 @@ mmls disk.img
 # Note the 'Start' sector for each partition — needed for offset calculations
 ```
 
-**Sector size** is usually 512 bytes. Offset in bytes = Start_sector × 512.
+Read the sector unit from `mmls` and verify it against acquisition metadata. Examples below assume a whole disk, start sector 2048 and 512-byte logical sectors. For other geometries use [offset calculation](references/disk-timeline-workflow.md#offset-calculation).
 
 ---
 
@@ -86,9 +86,9 @@ fsstat -o 2048 disk.img
 # List all files recursively with inode numbers
 fls -r -o 2048 disk.img
 
-# Include deleted files (marked with * prefix)
-fls -r -o 2048 disk.img | grep "^\*"    # deleted entries only
-fls -r -o 2048 disk.img | grep -v "^\*" # allocated entries only
+# Filter directory entries by allocation status, not the position of an asterisk
+fls -r -d -o 2048 disk.img    # deleted names
+fls -r -u -o 2048 disk.img    # undeleted names
 
 # Show full paths (useful for bodyfile generation)
 fls -r -p -o 2048 disk.img
@@ -118,8 +118,8 @@ d/d 14:  dirname/           (d = directory)
 # Extract file content using inode number
 icat -o 2048 disk.img 12 > recovered_file.txt
 
-# Extract deleted file (if blocks not reallocated)
-icat -o 2048 disk.img 13 > deleted_recovered.txt
+# Attempt recovery; verify against the metadata because the inode may have been reused
+icat -r -o 2048 disk.img 13 > deleted_recovered.txt
 
 # View content inline
 icat -o 2048 disk.img 12 | strings -n 6
@@ -151,14 +151,10 @@ istat -o 2048 disk.img 12
 ## Step 6: Bulk File Recovery
 
 ```bash
-# Recover all deleted files to output directory
-tsk_recover -o 2048 disk.img recovered_files/
-
-# Recover allocated + deleted (all)
-tsk_recover -a -o 2048 disk.img all_files/
-
-# NTFS-specific (handle ADS)
-tsk_recover -o 2048 -e disk.img recovered_files/
+# Use fresh destinations outside the image. Recovery modes are not guarantees.
+tsk_recover -o 2048 disk.img deleted/       # unallocated only
+tsk_recover -a -o 2048 disk.img allocated/  # allocated only
+tsk_recover -e -o 2048 disk.img both/       # both
 ```
 
 ---
@@ -166,21 +162,11 @@ tsk_recover -o 2048 -e disk.img recovered_files/
 ## Step 7: Timeline Generation
 
 ```bash
-# Build bodyfile (MACB timestamps for every inode)
-fls -r -m / -o 2048 disk.img > bodyfile.txt
-
-# Convert bodyfile to sorted timeline
-mactime -b bodyfile.txt > timeline.txt
-
-# Filter by date range
-mactime -b bodyfile.txt -d 2024-01-01 -D 2024-12-31 > timeline_2024.txt
-
-# Sort timeline by date
-sort -t'|' -k1 timeline.txt | head -50
-
-# Find activity spikes
-grep "2024-03-15" timeline.txt
+fls -r -m /disk -o 2048 disk.img > bodyfile.txt &&
+TZ=UTC mactime -d -y -b bodyfile.txt > timeline.csv
 ```
+
+`fls` walks reachable directory entries, not every inode. Preserve the source bodyfile. Use [timeline normalization](references/disk-timeline-workflow.md#timeline-timezone-normalization) for date ranges and multiple sources.
 
 **Bodyfile format (mactime compatible):**
 ```
@@ -192,17 +178,14 @@ MD5|name|inode|mode_as_string|UID|GID|size|atime|mtime|ctime|crtime
 ## NTFS-Specific Tricks
 
 ```bash
-# List Alternate Data Streams
-fls -o 2048 disk.img | grep "::"
+# Resolve the named $DATA attribute, not just its MFT record.
+fls -r -p -o 2048 disk.img > ntfs-names.txt
+# Example only: fls reports 49-128-5 for multiple.txt:NEW
+istat -o 2048 disk.img 49
+icat -o 2048 disk.img 49-128-5 > ads_content.bin
 
-# Extract ADS content
-icat -o 2048 disk.img <inode>:<stream_name>
-
-# Example: extract ADS named "hidden" from inode 34
-icat -o 2048 disk.img 34:hidden > ads_content.bin
-
-# $MFT parsing
-ils -o 2048 disk.img | head -20   # list all inodes
+# Include allocated and unallocated metadata records
+ils -e -o 2048 disk.img | head -20
 
 # Extract $MFT directly
 icat -o 2048 disk.img 0 > MFT.raw   # inode 0 = $MFT on NTFS
@@ -217,7 +200,7 @@ icat -o 2048 disk.img 0 > MFT.raw   # inode 0 = $MFT on NTFS
 blkls -o 2048 disk.img | strings | grep -i flag
 
 # Find pattern in all blocks (allocated + unallocated)
-blkls -a -o 2048 disk.img | strings | grep -i "password\|key\|flag"
+blkls -e -o 2048 disk.img | strings | grep -i "password\|key\|flag"
 
 # Find file magic bytes (e.g., PNG: 89504E47)
 sigfind -b 512 89504E47 disk.img
@@ -248,12 +231,12 @@ cat flag.txt
 
 ```bash
 # 1. List deleted files
-fls -r -o 2048 disk.img | grep "^\* "
+fls -r -d -o 2048 disk.img
 
 # 2. Note inode (e.g., "r/r * 42: deleted_secret.txt")
 icat -o 2048 disk.img 42 > recovered.txt
 
-# OR bulk recover all deleted
+# OR attempt bulk recovery from unallocated metadata
 tsk_recover -o 2048 disk.img recovered/
 ls -la recovered/
 ```
@@ -261,22 +244,13 @@ ls -la recovered/
 ### Find hidden file in unallocated space
 
 ```bash
-# Search unallocated blocks for magic bytes
+# Scan block boundaries in the entire input; a match alone says nothing about allocation
 sigfind -b 512 FFD8FF disk.img   # JPEG
 sigfind -b 512 89504E47 disk.img  # PNG
 sigfind -b 512 504B0304 disk.img  # ZIP
 
 # Find strings in unallocated
 blkls -o 2048 disk.img | strings -n 8 | grep -iE "flag|CTF|secret|pass"
-```
-
-### Build timeline and find anomalous activity
-
-```bash
-fls -r -m / -o 2048 disk.img > bodyfile.txt
-mactime -b bodyfile.txt > timeline.txt
-# Look for suspicious file creation/modification clusters
-grep "interesting_date" timeline.txt
 ```
 
 ### Multiple partition image
@@ -308,5 +282,4 @@ fls -r -o 1026048 disk.img
 
 | File | When to load |
 |------|--------------|
-| `references/` | Offset calculation guide, NTFS ADS tricks, carving recipes |
-| [references/disk-timeline-workflow.md](references/disk-timeline-workflow.md) | Disk timeline analysis workflow; load when building chronology from filesystem metadata |
+| [references/disk-timeline-workflow.md](references/disk-timeline-workflow.md) | Load for sector units, NTFS named streams, carving and multi-source timelines |

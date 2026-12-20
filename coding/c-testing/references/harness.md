@@ -27,22 +27,25 @@ Each test file targets one module; no shared mutable state between files.
 #include <string.h>
 
 #define ASSERT_EQ_INT(got, want) \
-  do { if ((got) != (want)) { \
-    fprintf(stderr, "%s:%d FAIL: got=%d want=%d\n", \
-            __FILE__, __LINE__, (got), (want)); \
-    return 1; } } while (0)
+  do { int actual_i = (got); int expected_i = (want); \
+    if (actual_i != expected_i) { \
+      fprintf(stderr, "%s:%d FAIL: got=%d want=%d\n", \
+              __FILE__, __LINE__, actual_i, expected_i); \
+      return 1; } } while (0)
 
 #define ASSERT_EQ_STR(got, want) \
-  do { if (strcmp((got), (want)) != 0) { \
-    fprintf(stderr, "%s:%d FAIL: got=\"%s\" want=\"%s\"\n", \
-            __FILE__, __LINE__, (got), (want)); \
-    return 1; } } while (0)
+  do { const char *actual_s = (got); const char *expected_s = (want); \
+    if (!actual_s || !expected_s || strcmp(actual_s, expected_s) != 0) { \
+      fprintf(stderr, "%s:%d FAIL: got=\"%s\" want=\"%s\"\n", __FILE__, __LINE__, \
+              actual_s ? actual_s : "(null)", expected_s ? expected_s : "(null)"); \
+      return 1; } } while (0)
 
 #define ASSERT_NULL(ptr) \
-  do { if ((ptr) != NULL) { \
-    fprintf(stderr, "%s:%d FAIL: expected NULL, got %p\n", \
-            __FILE__, __LINE__, (void*)(ptr)); \
-    return 1; } } while (0)
+  do { const void *actual_p = (ptr); \
+    if (actual_p != NULL) { \
+      fprintf(stderr, "%s:%d FAIL: expected NULL, got %p\n", \
+              __FILE__, __LINE__, (void*)actual_p); \
+      return 1; } } while (0)
 
 #define ASSERT_NOT_NULL(ptr) \
   do { if ((ptr) == NULL) { \
@@ -50,6 +53,8 @@ Each test file targets one module; no shared mutable state between files.
             __FILE__, __LINE__); \
     return 1; } } while (0)
 ```
+
+These macros return from the current function. Use them in a helper called by the fixture owner so a failure cannot skip teardown. `ASSERT_EQ_STR` expects two non-null C strings; use `ASSERT_NULL` for expected absence.
 
 ## Test runner main
 
@@ -80,14 +85,13 @@ int main(void) {
 ```c
 static int setup_tmpdir(char *buf, size_t cap);
 static void cleanup_tmpdir(const char *path);
+static int check_parse_file(const char *path);
 
 int test_parse_file(void) {
   char tmp[256] = {0};
   if (setup_tmpdir(tmp, sizeof(tmp)) != 0) return 1;
 
-  int rc = 0;
-  /* test body */
-  if (/* assertion failed */ 0) rc = 1;
+  int rc = check_parse_file(tmp);
 
   cleanup_tmpdir(tmp);
   return rc;
@@ -147,9 +151,15 @@ int main(void) {
 #include <stdarg.h>
 #include <stddef.h>
 #include <setjmp.h>
+#include <stdlib.h>
 #include <cmocka.h>
 
-static void test_alloc(void **state) { (void)state; assert_non_null(malloc(1)); }
+static void test_alloc(void **state) {
+  (void)state;
+  void *p = malloc(1);
+  assert_non_null(p);
+  free(p);
+}
 
 int main(void) {
   const struct CMUnitTest tests[] = { cmocka_unit_test(test_alloc) };

@@ -2,25 +2,16 @@
 
 ## Offset Calculation
 
-Partition offset in bytes = `Start_sector × sector_size`
-
-Sector size is almost always 512 bytes. Find Start_sector from `mmls` output.
+Use `-o` for the partition start in **sectors** and `-b` for bytes per device sector. Establish the latter from acquisition metadata before parsing the partition table. Filesystem block size is a separate quantity. An image of just the filesystem normally starts at offset zero.
 
 ```bash
-mmls disk.img
-# Example output:
-# 002:  000:000  0000002048  0001026047  0001024000  Linux (0x83)
-#                ^ Start=2048
-
-# Offset in bytes:
-python3 -c "print(2048 * 512)"   # = 1048576
-
-# Use with all TSK commands:
-fls -o 2048 disk.img
-fsstat -o 2048 disk.img
+mmls -b 512 disk.img
+# Example: Units are in 512-byte sectors; Start = 0000002048.
+fsstat -b 512 -o 2048 disk.img
+fls -b 512 -o 2048 disk.img
 ```
 
----
+For byte-oriented tools multiply the start by the logical sector size (2048 × 512 = 1048576). Parse zero-padded starts as decimal, not shell octal. Confirm the selected filesystem type, expected volume size and root entries before extracting.
 
 ## File System Type Reference
 
@@ -31,7 +22,7 @@ fsstat -o 2048 disk.img
 | FAT32 | `File System Type: FAT32` | USB/SD; no inode concept |
 | exFAT | `File System Type: exFAT` | Large USB |
 | HFS+ | `File System Type: HFS+` | macOS |
-| APFS | via Autopsy/libfsapfs | macOS Big Sur+ |
+| APFS | Check `fls -f list` for build support | Distinguish the container, selected volume and snapshot |
 
 ```bash
 # Check FS type
@@ -43,34 +34,17 @@ fsstat -o 2048 disk.img | head -3
 ## ext4 Journal Recovery
 
 ```bash
-# Locate journal inode (usually inode 8)
+# Check for an internal journal before using the reported inode (8 here).
+fsstat -o 2048 disk.img
 istat -o 2048 disk.img 8
-
-# Dump raw journal
 icat -o 2048 disk.img 8 > journal.raw
-
-# Analyze with ext4magic (more powerful for ext4 undelete)
-sudo apt install ext4magic
-ext4magic disk.img -a $(date -d "2 hours ago" +%s) -f /     # recover last 2h
-ext4magic disk.img -r -d recovered/   # bulk recover
 ```
 
----
+Journal metadata can describe earlier filesystem states without containing file contents. For tools that expect an ext filesystem, pass a partition image, not the surrounding disk. Define recovery windows from evidence timestamps rather than the analyst's current time. Write recovered files elsewhere.
 
 ## FAT32/exFAT Specifics
 
-```bash
-# FAT has no real inodes — fls uses sequential allocation units
-fls -o 2048 fat_disk.img
-
-# Deleted entries: marked with 0xE5 in directory entry
-fls -r -o 2048 fat_disk.img | grep "^\*"
-
-# Recover by reallocated clusters (use photorec/foremost for carving)
-foremost -i fat_disk.img -o carved_output/
-```
-
----
+Use `fls -r -d -p -o 2048 fat_disk.img` to enumerate deleted names. FAT metadata addresses in TSK are derived from directory entry locations, not file data cluster numbers. The legacy FAT deleted-name marker is not a general exFAT rule. Check for reuse and fragmentation before treating recovered bytes as a complete file.
 
 ## NTFS Deep Dive
 
@@ -85,13 +59,10 @@ icat -o 2048 disk.img 6 > bitmap.raw
 # $LogFile — NTFS transaction journal (recent changes even after deletion)
 icat -o 2048 disk.img 2 > logfile.raw
 
-# $UsnJrnl — USN change journal (file create/modify/delete history)
-icat -o 2048 disk.img -s 2 > usnjrnl.raw   # $J stream
-# Parse: python3 -c "import mft; ..."  or use usnjrnl.py
-
-# Alternate Data Streams
-fls -o 2048 disk.img | grep "::"
-icat -o 2048 disk.img <inode>:<stream>
+# Resolve the $J stream of $Extend/$UsnJrnl on this volume.
+fls -r -p -o 2048 disk.img > ntfs-names.txt
+grep -F '$UsnJrnl:$J' ntfs-names.txt
+# Use the complete record-type-id from fls with icat; see below.
 
 # $Recycle.Bin
 fls -r -o 2048 disk.img | grep -i "recycle\|\$R\|\$I"
@@ -99,9 +70,11 @@ fls -r -o 2048 disk.img | grep -i "recycle\|\$R\|\$I"
 
 ---
 
+TSK [metadata addresses](https://wiki.sleuthkit.org/Metadata-Address/) identify a named NTFS stream by record, attribute type and attribute ID. For `49-128-5`, use `icat -o 2048 disk.img 49-128-5`. Record 2 is `$LogFile`, not `$UsnJrnl`; `icat -s` includes slack, not a named stream. A sparse `$J` stream can have a large logical size; omitting holes changes offsets.
+
 ## File Carving Integration
 
-When file content is lost (blocks overwritten) but structure is gone, use carvers:
+Use carving when metadata is missing but the underlying bytes may remain. Overwritten bytes are not recoverable by signature matching. Preserve the source offset and verify structure and completeness, especially for fragmented files. Use a separate output directory per run.
 
 ```bash
 # foremost (by file type)
@@ -128,22 +101,15 @@ binwalk -e disk.img -C binwalk_output/
 ## Timeline: Timezone Normalization
 
 ```bash
-# mactime outputs in local timezone of analysis machine
-# Force UTC
-TZ=UTC mactime -b bodyfile.txt > timeline_utc.txt
+# Use distinct source prefixes in the bodyfile name column and newline-terminated records.
+cat disk.body memory.body > combined.body &&
+TZ=UTC mactime -d -y -b combined.body > timeline.csv
 
-# Force specific timezone
-TZ=America/New_York mactime -b bodyfile.txt > timeline_ny.txt
-
-# Multi-source timeline merge (disk + memory):
-# 1. TSK bodyfile
-fls -r -m / -o 2048 disk.img > disk_bodyfile.txt
-# 2. Volatility shimcache as bodyfile (manual)
-# 3. mactime merges multiple bodyfiles
-mactime -b disk_bodyfile.txt -b mem_bodyfile.txt > merged_timeline.txt
+# Date range in the same rendering environment; inspect events at both boundaries.
+TZ=UTC mactime -d -y -b combined.body 2024-01-01..2025-01-01 > window.csv
 ```
 
----
+`-d` selects CSV; `-y` selects ISO dates. Repeated `-b` does not merge files in TSK 4.12.1. Check that a known record from **each** source appears in the unfiltered output. Retain the original epoch fields and MACB semantics. Rendering in UTC cannot fix source clock drift or an incorrectly interpreted local filesystem time.
 
 ## E01 Image Support
 
@@ -158,8 +124,8 @@ mmls /mnt/ewf/ewf1
 fls -r -o 2048 /mnt/ewf/ewf1
 
 # Convert E01 → raw dd (for tool compatibility)
-ewfexport image.E01 -t output -f raw
-mv output.raw output.dd
+ewfexport -u -t output -f raw image.E01
+# Inspect the actual output segments and compare the logical byte count before use.
 
 # Verify E01 integrity
 ewfverify image.E01
@@ -204,5 +170,5 @@ mount /dev/mapper/unlocked_vol /mnt/luks
 |---------------|--------|
 | 1 | bad blocks |
 | 2 | root directory |
-| 8 | journal |
-| 11 | first user inode |
+| 8 | conventional internal journal; confirm with `fsstat` |
+| 11 | common first non-reserved inode; check the superblock |

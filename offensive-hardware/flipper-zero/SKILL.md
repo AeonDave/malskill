@@ -9,29 +9,30 @@ description: "Flipper Zero app development (FAP), Sub-GHz scripting, badUSB auto
 
 ## 1. FAP Development (C API)
 
-Flipper apps are compiled out-of-tree using `ufbt` (Micro Flipper Build Tool).
+For a standalone app, run `ufbt` in the directory containing [`application.fam`](https://developer.flipper.net/flipperzero/doxygen/app_manifests.html). Set `apptype=FlipperAppType.EXTERNAL` and match `entry_point` to the C symbol. For C++ use C linkage.
 
 ```c
 #include <furi.h>
-#include <gui/gui.h>
 
-int32_t my_app_app(void* p) {
-    UNUSED(p);
-    FURI_LOG_I("MY_APP", "Hello Flipper!");
-    // Basic infinite loop until exit
-    while(1) {
-        furi_delay_ms(1000);
-    }
+int32_t my_app_app(void* context) {
+    UNUSED(context);
+    FURI_LOG_I("MY_APP", "Started");
     return 0;
 }
 ```
-**Compilation**: Run `ufbt` to build the `.fap`. Run `ufbt launch` to deploy to a USB-connected Flipper.
+
+With `entry_point="my_app_app"`, `ufbt launch` deploys the build to a USB-connected device. This smoke test logs once and exits. For a persistent UI, handle Back and release resources before returning; a delay loop alone has no exit path. If the device rejects the build, check the [firmware API major version and exported symbols](https://developer.flipper.net/flipperzero/doxygen/apps_on_sd_card.html) against the SDK used to build it.
 
 ## 2. GPIO Pinout
-- Placed on the top edge. **3.3V Logic** (5V tolerant on most pins).
-- **USART**: Pins 13 (TX), 14 (RX).
-- **I2C**: Pins 15 (SCL), 16 (SDA).
-Use the standard Furi Hal functions (`furi_hal_gpio_write()`) for bit-banging or peripheral API.
+
+Use the [Flipper Zero header](https://docs.flipper.net/zero/gpio-and-modules), not the Flipper One pinout. Match the signal voltage to **3.3 V**; the 5 V supply is not a GPIO logic rating. Check I²C pull-up voltage on the peripheral before connecting it.
+
+| Interface | Header pins (Flipper perspective) |
+|---|---|
+| USART | 13 TX (PB6), 14 RX (PB7); cross TX and RX and share ground |
+| I²C3 | 15 SDA (PC1), 16 SCL (PC0); connect like signals |
+
+Map [header numbers to MCU pads](https://github.com/flipperdevices/flipperzero-firmware/blob/dev/targets/f7/furi_hal/furi_hal_resources.c) before selecting a peripheral function ([STM32WB55, Table 18](https://www.st.com/resource/en/datasheet/stm32wb55rg.pdf#page=74)). Use `furi_hal_gpio_write()` for an initialized GPIO output, not while a peripheral owns the pin.
 
 ## 3. Sub-GHz
 

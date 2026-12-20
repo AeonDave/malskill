@@ -216,18 +216,16 @@ llvm-mca -mcpu=znver3 -iterations=100 < snippet.s
 llvm-mca -mcpu=skylake -bottleneck-analysis -iterations=200 < snippet.s
 ```
 
-### Static analysis — uiCA (more accurate for recent Intel)
+### Static analysis — uiCA (Intel basic blocks)
 
 ```bash
-# uiCA: simulation-based, tracks µop cache and frontend effects (Python 3; clone + setup — not on PyPI)
-git clone https://github.com/andreas-abel/uiCA.git && cd uiCA && ./setup.sh   # Ubuntu: gcc python3-pip graphviz + pip3 install plotly; Windows: .\setup.cmd
-as snippet.s -o snippet.o                 # input is an object file (or raw machine code with -raw)
-./uiCA.py snippet.o -arch SKL             # Skylake; also SNB IVB HSW BDW SKX KBL CFL CLX ICL TGL RKL, or all
-./uiCA.py snippet.o -arch ICL             # Ice Lake
+# Ubuntu: gcc, Python 3, pip, graphviz and plotly. On Windows use setup.cmd.
+git clone https://github.com/andreas-abel/uiCA.git && (cd uiCA && ./setup.sh)
+as snippet.s -o snippet.o       # x86-64 object; use -raw only for headerless machine code
+./uiCA/uiCA.py snippet.o -arch SKL   # Skylake; ICL for Ice Lake, all for all supported models
 ```
 
-> uiCA predicts basic-block throughput for the selected supported Intel microarchitecture. Validate whole-loop performance on the target CPU; the simulated throughput is not a wall-clock measurement.
-> Use llvm-mca for AMD Zen targets where uiCA lacks models.
+[uiCA](https://github.com/andreas-abel/uiCA#example-usage) models basic-block throughput, including front-end effects. Measure whole loops on the target CPU. Use llvm-mca for AMD Zen.
 
 ### C/C++ — Google Benchmark
 

@@ -113,7 +113,7 @@ Use for active backdoors and compromised servers.
 - Recover script contents from referenced temporary files.
 - Distinguish normal SSH execution lineage from anomalous non-interactive spawn chains.
 - Check vulnerable package/library versions against known compromised ranges.
-- Mitigation outcome must be verified by absence of recurring malicious artifacts.
+- Verify the corrected state directly and confirm telemetry still works. Report non-recurrence only for the observed interval and exercised triggers. Silence during a collection gap does not demonstrate remediation.
 
 ## 8) Firmware/OpenWrt forensic pattern
 
@@ -140,11 +140,13 @@ question depends on an earlier creation or replacement.
 2. Parse the WAL as a 32-byte header followed by 24-byte frame headers and
    page-sized payloads. Accept only the continuous frame chain with matching
    salts and valid checksums.
-3. Treat a nonzero database-size field in a frame header as a commit boundary.
-   Prefer opening a database copy with a WAL prefix ending at that frame so
-   SQLite materializes the snapshot. For raw page replay, write each page at
-   `(page_number - 1) * page_size`, truncate to the committed page count, and
-   update page 1's big-endian database-size field at bytes 28–31 before query.
+3. A nonzero database-size field marks a commit in a valid frame chain.
+   A [WAL reader](https://sqlite.org/wal.html) takes pages missing from its
+   selected prefix from the main database. A later checkpoint may already
+   have overwritten those pages. Reconstruct only from a matching base with
+   no later changes and the complete intervening frames from that WAL generation.
+   Otherwise report retained page versions, not a historical snapshot.
+   A successful integrity check alone cannot establish point-in-time consistency.
 4. Track same-path objects by resource ID, eTag/version, size, and hash. A path
    is a logical name; it does not prove that two rows describe one incarnation.
 5. Define timestamp semantics before answering "created": local placeholder

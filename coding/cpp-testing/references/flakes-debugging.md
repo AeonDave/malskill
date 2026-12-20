@@ -10,8 +10,8 @@
 
 ## Debugging workflow
 
-1. Re-run the failing test only: `ctest -R TestName -V` or gtest filter `--gtest_filter=Suite.Test`.
-2. Run under ASan/UBSan.
+1. Repeat the registered test with `ctest --test-dir build -R '^TestName$' --repeat until-fail:50 --no-tests=error --output-on-failure`. Count actual runs. `until-pass` instead accepts a later success and can hide a flake. [CTest](https://cmake.org/cmake/help/latest/manual/ctest.1.html)
+2. Compare isolated and suite runs with the same seed. Use ASan/UBSan for lifetime or arithmetic failures and a separate TSan build for races.
 3. Reduce to a minimal reproducer.
 4. Fix root cause, then run the full suite.
 
@@ -61,7 +61,7 @@ perf record -g ./test_suite && perf report
 
 ```sh
 # Build with debug info (MinGW)
-x86_64-w64-mingw32-g++ -g -O0 -o test_foo.exe test_foo.cpp
+x86_64-w64-mingw32-g++ -std=c++20 -g -O0 -o test_foo.exe test_foo.cpp
 
 # Inspect imports/exports
 objdump -p test_foo.exe | grep -A20 'Import'
@@ -80,15 +80,17 @@ gdb test_foo.exe
 
 Build in Debug configuration:
 
-```cmake
-cmake -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
+```sh
+# Visual Studio is multi-config: select Debug at build and test time.
+cmake -S . -B build
+cmake --build build --config Debug
+ctest --test-dir build -C Debug --no-tests=error --output-on-failure
 ```
 
 Or with MSVC flags:
 
 ```sh
-cl /Zi /Od /RTC1 /Fd:test_foo.pdb test_foo.cpp
+cl /std:c++20 /EHsc /Zi /Od /RTC1 /Fdtest_foo_compile.pdb test_foo.cpp
 ```
 
 `/RTC1`: stack overruns + uninitialized locals at runtime.
@@ -123,8 +125,8 @@ windbg -c "sxe eh; g; k; q" test_foo.exe
 ## Sanitizer env variables
 
 ```sh
-# ASan: rich stack traces
-ASAN_OPTIONS=print_stacktrace=1 ./test_foo
+# ASan: stop at the first detected error
+ASAN_OPTIONS=halt_on_error=1 ./test_foo
 # UBSan: halt and print stack
 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./test_foo
 # TSan: verbose race reports

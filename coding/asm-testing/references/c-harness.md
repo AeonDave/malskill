@@ -257,6 +257,8 @@ static int validate_ctx(const TrampolineCtx *ctx) {
 #ifndef HARNESS_H
 #define HARNESS_H
 
+#include <inttypes.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -270,20 +272,21 @@ static int _pass = 0, _fail = 0;
 #define ASSERT_EQ_I64(got, exp, label) do { \
     int64_t _g = (int64_t)(got), _e = (int64_t)(exp); \
     if (_g == _e) { _pass++; } \
-    else { fprintf(stderr, "FAIL [%s]: got %ld, want %ld\n", label, _g, _e); _fail++; } \
+    else { fprintf(stderr, "FAIL [%s]: got %" PRId64 ", want %" PRId64 "\n", label, _g, _e); _fail++; } \
 } while(0)
 
 /* Float equality within tolerance */
 #define ASSERT_NEAR_F(got, exp, tol, label) do { \
-    float _g = (float)(got), _e = (float)(exp); \
-    if (fabsf(_g - _e) <= (tol)) { _pass++; } \
-    else { fprintf(stderr, "FAIL [%s]: got %f, want %f (tol %f)\n", label, _g, _e, (float)(tol)); _fail++; } \
+    float _g = (float)(got), _e = (float)(exp), _tol = (float)(tol); \
+    if (fabsf(_g - _e) <= _tol) { _pass++; } \
+    else { fprintf(stderr, "FAIL [%s]: got %f, want %f (tol %f)\n", label, _g, _e, _tol); _fail++; } \
 } while(0)
 
 /* Memory equality */
 #define ASSERT_MEM_EQ(got, exp, nbytes, label) do { \
-    if (memcmp((got), (exp), (nbytes)) == 0) { _pass++; } \
-    else { fprintf(stderr, "FAIL [%s]: memory mismatch (%zu bytes)\n", label, (size_t)(nbytes)); _fail++; } \
+    size_t _len = (size_t)(nbytes); \
+    if (memcmp((got), (exp), _len) == 0) { _pass++; } \
+    else { fprintf(stderr, "FAIL [%s]: memory mismatch (%zu bytes)\n", label, _len); _fail++; } \
 } while(0)
 
 /* Pointer non-null */

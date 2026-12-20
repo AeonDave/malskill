@@ -43,9 +43,11 @@ Determine the isolation boundaries.
 - **Kubelet / ETCD Unauthenticated Ports**: Check if ports `10250` (kubelet), `10255` (kubelet readonly, disabled by default since 1.21 but still common on legacy/GKE), or `2379` (etcd) are exposed internally without authentication. On `10250` the endpoint `POST /run/<ns>/<pod>/<container>` yields RCE inside any pod.
 - **RBAC nodes/proxy GET → RCE**: A service account with `nodes/proxy` GET (frequently granted to monitoring/observability tooling) can proxy the kubelet API and exec into arbitrary pods cluster-wide, including control-plane. Test with `kubectl auth can-i get nodes/proxy` before deeper enum.
 
-## Quality Gates
-- **Do not break the pod**: Kernel module injection and heavy cgroup manipulation can crash the container host. Perform checks first.
-- **Proof of Action**: Once you escape, immediately collect evidence of reaching the underlying host (e.g., `cat /etc/shadow` from the host mount) rather than deploying destructive backdoors.
+## Evidence and impact
+
+Report the boundary actually demonstrated: access to a mounted path, control of a daemon, and code execution on the node are different findings. A [bind mount](https://docs.docker.com/engine/storage/bind-mounts/) can expose data without conferring host execution. A [rootless daemon](https://docs.docker.com/engine/security/rootless/) runs in a user namespace; UID 0 inside it is not evidence of host root.
+
+Correlate the workload and node IDs with deployment records and host-side telemetry. A prearranged non-sensitive marker can establish shared file visibility, not execution. Record whether the mount was read-only; avoid collecting credential files as proof. Kernel and cgroup changes can disrupt unrelated workloads on the same host.
 
 ## References
 - [references/privileged-escapes.md](references/privileged-escapes.md) — Load when dealing with a container running with `--privileged` or `CAP_SYS_ADMIN` (mount host disk, cgroups `release_agent`, `core_pattern`/`modprobe_path`).

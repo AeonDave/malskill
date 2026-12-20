@@ -64,7 +64,7 @@ CTF skills may reference technique and tool skills, but stay optimized for contr
 
 On-device compromise, firmware extraction, and signal reversing. Live-hardware attack surface that complements `offensive-techniques/hardware-technique/` methodology.
 
-- **`flipper-zero`** - Sub-GHz, RFID/NFC, iButton, BadUSB, BLE offensive workflows.
+- **[`flipper-zero`](offensive-hardware/flipper-zero/SKILL.md)** - FAP development, GPIO pin mapping, Sub-GHz and BadUSB.
 - **`jtag-swd`** - JTAG/SWD probe workflows and IDCODE walking.
 - **`saleae-logic-2`** - Logic-analyzer capture and protocol export.
 - **`spi-flash`** - In-circuit SPI flash dump and reflash.
@@ -75,7 +75,7 @@ On-device compromise, firmware extraction, and signal reversing. Live-hardware a
 Idiomatic code patterns, testing strategies, and performance guidance for the languages most used in security tooling. These skills let an agent write, review, and improve code, not just run existing tools.
 
 - **Assembly** - x86-64/ARM64 patterns, syscall stubs, shellcode, evasion primitives, testing.
-- **C / C++** - safe patterns, modern idioms, fuzzing, sanitizers.
+- **C / [C++](coding/cpp-patterns/SKILL.md)** - ownership, lifetime, concurrency, fuzzing and sanitizers.
 - **Rust** - ownership, API design, performance, unsafe patterns.
 - **Go** - idiomatic patterns, concurrency, performance.
 - **Python** - patterns, async, pytest, performance (GIL / free-threading / profilers).
@@ -167,10 +167,10 @@ Cross-cutting operating disciplines that shape *how* an agent works. Load these 
 
 Support skills for building or auditing AI/ML pipelines used inside security tooling.
 
-- **`keras`** / **`pytorch`** / **`scikit-learn`** / **[`transformers`](ai/transformers/SKILL.md)** - ML framework loading, inspection, and safe-deserialization patterns for model artifacts.
-- **`langchain-py`** - Production-oriented LangChain Python workflows.
+- **[`keras`](ai/keras/SKILL.md)** / **`pytorch`** / **`scikit-learn`** / **[`transformers`](ai/transformers/SKILL.md)** - ML framework loading, inspection, and safe-deserialization patterns for model artifacts.
+- **[`langchain-py`](ai/langchain-py/SKILL.md)** - Python agents, tool contracts, state transitions and multi-agent workflows.
 - **[`adversarial-robustness-toolbox`](ai/adversarial-robustness-toolbox/SKILL.md)** - ART estimator adapters, bounded adversarial experiments, and evidence-based evaluation for ML security assessments.
-- **`vec2text`** - Embedding-inversion attack against vector databases.
+- **[`vec2text`](ai/vec2text/SKILL.md)** - Evaluate text reconstruction from sentence embeddings against known controls.
 - **Artifact security**: [`model-scanning`](ai/model-scanning/SKILL.md) - scan untrusted pickle/PyTorch/Keras/ONNX/GGUF model files (picklescan/fickling/modelscan/modelaudit) before loading; a clean scan is not proof of safety.
 - **Model adaptation & modification**: [`model-finetuning`](ai/model-finetuning/SKILL.md) (LoRA/QLoRA SFT, preference optimization and unlearning audits), [`abliteration`](ai/abliteration/SKILL.md) (training-free refusal/behavior editing via residual-direction ablation), and [`model-merging`](ai/model-merging/SKILL.md) (weight-space merges: SLERP/TIES/DARE/task-arithmetic/MoE).
 - **Interpretability**: [`interpretability`](ai/interpretability/SKILL.md) - explain model decisions and locate behaviors: SHAP/LIME/Captum attribution (ML/DL) and TransformerLens/SAE mechanistic analysis (LLM).
@@ -185,4 +185,4 @@ General hardware/embedded platform skills. Load when a security task needs them 
 
 - **`arduino`**, **`esp32`**, **`raspberry-pi`** - dev-board bring-up and firmware patterns.
 - **`can-bus-modules`**, **`gps-modules`**, **`gsm-lte-modules`**, **`lora-modules`**, **`rfid-nfc-modules`** - communication-stack helpers.
-- **`sensors`** - common sensor interfacing.
+- **[`sensors`](hardware/sensors/SKILL.md)** - sensor selection, signal conditioning, event timing and occupancy inference.

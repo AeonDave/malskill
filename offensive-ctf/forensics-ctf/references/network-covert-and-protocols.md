@@ -1,8 +1,4 @@
-# Preserved source: network-advanced.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Forensics - Network Covert Channels and Protocols
+# Network Covert Channels and Protocols
 
 For USB/HID/Bluetooth peripheral capture analysis, see [usb-and-peripheral-captures.md](usb-and-peripheral-captures.md). For basic network forensics, see [network-triage.md](network-triage.md).
 
@@ -12,10 +8,10 @@ For USB/HID/Bluetooth peripheral capture analysis, see [usb-and-peripheral-captu
 - [TCP Flag Covert Channel](#tcp-flag-covert-channel)
 - [DNS Query Name Last-Byte Steganography](#dns-query-name-last-byte-steganography)
   - [DNS Trailing Byte Binary Encoding](#dns-trailing-byte-binary-encoding)
-- [Multi-Layer PCAP with XOR + ZIP](#multi-layer-pcap-with-xor-zip)
+- [Multi-Layer PCAP with XOR + ZIP](#multi-layer-pcap-with-xor--zip)
 - [Brotli Decompression Bomb Seam Analysis](#brotli-decompression-bomb-seam-analysis)
 - [SMB RID Recycling via LSARPC](#smb-rid-recycling-via-lsarpc)
-- [Timeroasting / MS-SNTP Hash Extraction](#timeroasting-ms-sntp-hash-extraction)
+- [Timeroasting / MS-SNTP Hash Extraction](#timeroasting--ms-sntp-hash-extraction)
 - [ICMP Payload Steganography with Byte Rotation](#icmp-payload-steganography-with-byte-rotation)
 - [Packet Reconstruction via Checksum Validation](#packet-reconstruction-via-checksum-validation)
 - [dnscat2 Traffic Reassembly from DNS PCAP](#dnscat2-traffic-reassembly-from-dns-pcap)
@@ -30,38 +26,34 @@ For USB/HID/Bluetooth peripheral capture analysis, see [usb-and-peripheral-captu
 
 ## Packet Interval Timing-Based Encoding
 
-**Pattern:** Large PCAPNG with millions of packets, but only a few hundred on one interface carry data. The signal is in the **timing gaps** between identical packets, not their content.
-
-**Identification:** the prompt mentions "breathing", "void", "silence", or timing. PCAP has many interfaces but only one has interesting traffic. Packets are identical but spaced at two distinct intervals.
+For a multi-interface capture, identify the interface and section before measuring gaps. An interface name is not a numeric ID, and IDs are scoped to a pcapng section. Separate traffic classes first. Check capture drops, resolution and clock discontinuities before interpreting clusters.
 
 **Decoding workflow:**
 ```python
-from scapy.all import rdpcap
+from decimal import Decimal
+from itertools import pairwise
+from pathlib import Path
 
-packets = rdpcap('challenge.pcapng')
-
-# 1. Filter to the right interface (e.g., interface 2)
-# tshark: tshark -r challenge.pcapng -Y "frame.interface_id == 2" -T fields -e frame.time_epoch
-
-# 2. Compute inter-packet intervals
-times = [float(pkt.time) for pkt in packets if pkt.sniffed_on == 'interface_2']
-intervals = [times[i+1] - times[i] for i in range(len(times)-1)]
+# Single-section capture, interface 2 selected from the capture metadata:
+# tshark -n -r challenge.pcapng -Y 'frame.interface_id == 2' -T fields -e frame.time_epoch > times.txt
+times = [Decimal(t) for t in Path("times.txt").read_text().splitlines()]
+intervals = [b - a for a, b in pairwise(times)]  # Python 3.10+
+if not intervals or min(intervals) < 0:
+    raise ValueError("Check interface selection, packet order and clock continuity")
 
 # 3. Identify binary mapping (two distinct interval values)
 # E.g., 10ms → 0, 100ms → 1 (threshold at ~50ms)
-threshold = 0.05  # 50ms
+threshold = Decimal('0.05')  # illustrative split for these two clusters
 bits = [0 if dt < threshold else 1 for dt in intervals]
 
-# 4. May need to prepend a leading 0 bit (first interval has no predecessor)
-bits = [0] + bits
-
-# 5. Convert bits to bytes (MSB-first)
+# 4. N packets give N-1 observed gaps. Do not invent a leading bit.
+# This candidate assumes MSB-first framing from the first observed interval.
 data = bytes(int(''.join(str(b) for b in bits[i:i+8]), 2)
              for i in range(0, len(bits) - 7, 8))
 print(data.decode(errors='replace'))
 ```
 
-**Key insight:** When identical packets appear on a single interface with only two practical interval values, it's almost certainly binary encoding via timing. The content is noise — the signal is in the gaps. Filter by interface and count unique intervals first.
+Two timing clusters can also result from batching or retries. Report the threshold, framing assumption and any unconsumed intervals. Validate a candidate against independent structure rather than accepting printable output alone.
 
 **Scale tip:** Large PCAPs (millions of packets) often have the signal in a tiny subset. Triage with `tshark -q -z io,phs` to find which interface has the fewest packets — that's likely the data carrier.
 

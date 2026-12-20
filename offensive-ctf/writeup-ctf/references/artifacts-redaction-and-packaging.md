@@ -14,14 +14,14 @@ Prefer a small artifact set that proves the solve:
 
 ## What to redact
 
-Redact secrets that are not needed to understand the solve:
+Make a publication copy. Replace live values with synthetic equivalents even when the proof depends on their format:
 
 - live tokens, cookies, session IDs, API keys
 - third-party target identifiers
 - external endpoints unrelated to the challenge proof
 - personal paths or workstation-specific data
 
-Redaction rule: preserve structure, remove risk.
+Keep replacements consistent across related records. If lengths, offsets or checksums matter, regenerate the fixture and its expected output together. Keep the original and redacted hashes distinct. Flatten image redactions and check thumbnails, metadata and selectable text.
 
 ## Screenshots vs raw artifacts
 
@@ -49,6 +49,8 @@ Before finishing, check that the package contains:
 - dependencies or version notes only when they affect reproduction
 - sanitized artifact names and paths
 - expected success signal in the writeup
+
+Unpack the final archive into an empty directory. Inspect the member list, hidden files, nested archives and logs for original identifiers. Replay from the unpacked files using only the documented dependencies; if the substitute cannot reproduce the behavior, label the artifact illustrative.
 
 ## Common pitfalls
 

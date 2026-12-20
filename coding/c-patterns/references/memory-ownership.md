@@ -5,8 +5,8 @@
 Use these terms consistently in headers and reviews:
 
 - **borrowed**: caller keeps lifetime responsibility
-- **owned**: callee must free
-- **transferred**: ownership moves from caller to callee
+- **owned**: the named owner releases the resource with its matching destructor
+- **transferred**: responsibility changes hands in the documented direction and only at the specified success point
 
 ## Ownership rule
 
@@ -29,8 +29,8 @@ void foo_buffer_free(uint8_t *p);
 
 ## Common safety rules
 
-- Set pointers to NULL after `free()` if they may be reused.
-- Beware of zero-length allocations.
+- Clearing an owning slot after `free` does not clear other aliases. Define when borrowers must stop using them.
+- Give zero length an explicit representation. Do not rely on `realloc(ptr, 0)` to implement a portable release.
 - Avoid large stack allocations.
 - Ensure `calloc(count, size)` multiplication does not wrap.
 
@@ -43,7 +43,31 @@ if (count != 0 && size > SIZE_MAX / count) {
 void *p = calloc(count, size);
 ```
 
+## Resize without losing the owner
+
+```c
+#include <stdint.h>
+#include <stdlib.h>
+
+int resize_bytes(uint8_t **data, size_t n) {
+    if (!data) return -1;
+    if (!n) {
+        free(*data);
+        *data = NULL;
+        return 0;
+    }
+    uint8_t *next = realloc(*data, n);
+    if (!next) return -1;
+    *data = next;
+    return 0;
+}
+```
+
+The slot must contain `NULL` or a compatible allocation. For a positive size, a failed [`realloc`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/realloc.html) leaves the old allocation intact. On success recompute interior pointers from validated offsets even if the numeric address appears unchanged. Commit the new capacity only after success.
+
 ## Transfer-of-ownership pattern
+
+Here `list_push_raw` must not consume the item on failure. Exercise that failure and check that exactly one owner remains.
 
 ```c
 int list_push_take(struct list *lst, struct item **it) {

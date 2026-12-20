@@ -1,51 +1,30 @@
-# Mocking and patching
+# Mock at the lookup boundary
 
-## Rule of thumb
+Patch the binding the caller resolves, not necessarily the defining module. For a module named `service`:
 
-Mock at boundaries:
-- network calls
-- filesystem
-- time
-- external services
+| Caller code | Patch target |
+|---|---|
+| `from client import fetch`, then `fetch(key)` | `service.fetch` |
+| `import client`, then `client.fetch(key)` | `service.client.fetch` (also changes the shared module attribute) |
+| `def run(fetch=client.fetch)` | Pass the fake explicitly; the default was bound at definition time |
 
-Prefer fakes for complex dependencies.
+For a stable callable, `patch(..., autospec=True)` catches incorrect signatures. It cannot verify the result contract. Use a small fake with state when behavior depends on a sequence of reads and writes. Configure `side_effect` to **raise** a failure; returning an exception object tests a different path.
 
-## patch() correctly
+## Async methods
 
-Patch the name **as used by the system under test**, not where it was originally defined.
-
-```python
-from unittest.mock import patch
-
-@patch("mypkg.module_under_test.requests.get")
-def test_fetch(get_mock):
-    get_mock.return_value.status_code = 200
-    ...
-```
-
-## Async mocks
-
-Use `AsyncMock` for `async def` functions.
+A call creates an awaitable. A call-count assertion can pass when production code forgot to await it. Assert the awaited arguments and the observable result separately.
 
 ```python
+import asyncio
 from unittest.mock import AsyncMock
 
-mock = AsyncMock(return_value=123)
+async def check_fetch(run):
+    fetch = AsyncMock(return_value={"status": "ready"})
+    result = await run(fetch, "job-7")
+    fetch.assert_awaited_once_with("job-7")
+    assert result == "ready"
 ```
 
-## Mocking discipline
+Pass the async function under test to `await check_fetch(run)` in an async test or `asyncio.run(check_fetch(run))` from synchronous code without a running loop. For a synchronous factory returning an async context manager, mock the factory synchronously and configure the returned object's `__aenter__` and `__aexit__`.
 
-- **Mock at entry points**: Don't mock internal function calls; refactor if you need to mock everything.
-- **Use fakes for complex objects**: If mocking gets complex, implement a minimal fake instead.
-- **Verify call count sparingly**: Only for critical workflows; over-verification couples tests to implementation.
-
-## Anti-patterns
-
-- **Mocking everything**: If every line needs a mock, the code is too tightly coupled.
-- **Patching wrong location**: Always patch where the object is **used**, not where it's defined.
-- **Returning side_effect as exception**: Use `side_effect=ValueError(...)` only when testing exception handling.
-
-## References
-
-- https://docs.python.org/3/library/unittest.mock.html
-- https://docs.python.org/3/library/unittest.mock.html#asyncio-support
+[Where to patch](https://docs.python.org/3/library/unittest.mock.html#where-to-patch) · [AsyncMock assertions](https://docs.python.org/3/library/unittest.mock.html#unittest.mock.AsyncMock)

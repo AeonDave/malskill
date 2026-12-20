@@ -15,8 +15,7 @@ Pick **one** primary local framework per module. Add Dropshots on top only for s
 
 ## Baseline hygiene
 
-- Reference PNGs live under `src/test/screenshots/` (Roborazzi), `src/test/snapshots/` (Paparazzi), or the framework-specific directory.
-- **Commit baselines to the repo.** A repo without stored baselines cannot regress.
+- Commit reference PNGs in a tracked directory, e.g. `src/test/screenshots/` for the Roborazzi example below or `src/test/snapshots/` for Paparazzi. Keep generated comparison images out of that directory.
 - Store framework version and rendering settings in `AGENTS.md`/`docs/testing.md` — updating Compose UI or LayoutLib can shift pixels.
 - Start with an exact comparison on a pinned renderer. If unavoidable rendering noise needs a tolerance, verify it still flags a representative visual defect.
 
@@ -39,8 +38,11 @@ Control rendering noise before relaxing the comparison:
 
 ## Roborazzi baseline test
 
+With the default [Roborazzi path strategy](https://github.com/takahirom/roborazzi#gradle-dsl-options-optional), explicit paths are module-relative. If `roborazzi.record.filePathStrategy` is `relativePathFromRoborazziContextOutputDirectory`, set `roborazzi.outputDir` to the baseline directory and pass only `"$name.png"`.
+
 ```kotlin
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class ProfileScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -73,7 +75,7 @@ Mark selected composable previews with `@PreviewTest` in the screenshot test sou
 
 ## Handling updates
 
-- Any UI change updates a screenshot. Review the diff PNG (frameworks produce a `_diff.png` alongside) — do not blindly regenerate baselines.
+- Inspect expected, actual and diff images from the failing variant. Update the baseline only for an intended visual change, then rerun verification.
 - Golden-update commands:
   - Roborazzi: `./gradlew recordRoborazziDebug`.
   - Paparazzi: `./gradlew recordPaparazziDebug`.

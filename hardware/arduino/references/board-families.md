@@ -8,7 +8,7 @@ Use these buckets early. They predict both firmware style and troubleshooting.
 
 ### Classic AVR
 
-Examples: `Uno`, `Nano`, `Mega`, `Pro Mini`
+Examples: `Uno R3`, classic ATmega328P `Nano`, `Mega 2560`, `Pro Mini`. The Nano form factor alone does not imply AVR, 5 V or a shared pin map.
 
 - Strengths: simple bring-up, huge example base, predictable GPIO behavior
 - Constraints: tight RAM/flash, limited concurrency, no built-in Wi-Fi/BLE
@@ -37,10 +37,10 @@ Examples: `Uno R4 Minima`, `Uno R4 WiFi`, `Nano R4`
 
 Examples: `Nano ESP32`, `ESP32 Dev Module`, `ESP32-S3` boards used with the Arduino framework
 
-- Strengths: Wi-Fi/BLE, more RAM/flash, strong ecosystem, good fit for networking and richer peripherals
+- Match the exact SoC to the required radio. The [Nano ESP32](https://docs.arduino.cc/tutorials/nano-esp32/cheat-sheet/) uses ESP32-S3 with Wi-Fi and BLE. Do not extrapolate its peripherals to every ESP32 variant.
 - Constraints: `3.3V` logic, board-specific boot/USB quirks, more complex debugging stories
 - Good default for: networking, BLE, dashboards, OTA, richer web or protocol stacks
-- Watch for: reset/monitor timing, radio interactions, and board-specific pin restrictions
+- For the Nano ESP32, record [Tools → Pin Numbering](https://docs.arduino.cc/tutorials/nano-esp32/pin-setup/). Header `D2` maps to GPIO5. Check whether each library accepts Arduino labels or expects raw GPIO numbers before reusing a numeric constant.
 
 ### Other native-USB Arduino families
 

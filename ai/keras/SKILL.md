@@ -1,68 +1,60 @@
 ---
 name: keras
-description: "Keras model loading and structure-inspection workflow for `.keras`, SavedModel, and HDF5 artifacts. Use when you need to inspect layers, summaries, configs, weights, or quick inference behavior from TensorFlow/Keras model files."
-compatibility: "Linux, Windows, macOS; Python 3; TensorFlow/Keras installed"
+description: "Inspect Keras model structure, weights and inference contracts. Distinguish native Keras archives, legacy HDF5 models, weights-only checkpoints and TensorFlow SavedModel exports."
+compatibility: "Keras 3 with a configured backend; h5py for HDF5 inspection; TensorFlow for SavedModel."
 metadata:
   author: AeonDave
-  version: "1.0"
+  version: "1.1"
 ---
 
-# Keras
+# Keras artifact inspection
 
-High-level model inspection when the artifact speaks layers, configs, and summaries.
+Identify the container before choosing a loader. Record the producer version when available, the installed Keras version and the active backend. For third-party artifacts, use `model-scanning` first and isolate any loading. `compile=False` skips compilation; `safe_mode=True` restricts unsafe lambda deserialization, not arbitrary behavior in custom code.
 
-## When to use Keras
+| Evidence | Next step |
+|---|---|
+| Native `.keras` ZIP or unpacked Keras directory | Inspect `metadata.json` and `config.json` without constructing objects. For a complete artifact use `keras.saving.load_model`. |
+| HDF5 with a root `model_config` attribute | Legacy whole model. Check custom layer names before loading. |
+| `.weights.h5` or sharded `.weights.json` plus its HDF5 shards | Recreate and build the matching architecture, then call `model.load_weights(path)` on the file or manifest. Missing `model_config` alone does not identify a Keras checkpoint. |
+| Directory containing `saved_model.pb` | Load [SavedModel signatures](references/saved-model.md) for endpoint selection, invocation and Keras wrapping. Keras 3 `load_model` does not restore this export. |
 
-Use Keras when you need to:
+## Inspect without constructing the model
 
-- load a saved Keras or TensorFlow model artifact
-- print a structural summary and inspect layers quickly
-- review configuration, weights, or input/output expectations
-- run a small inference sanity check without rebuilding the whole training stack
-
-## Quick Start
-
-```python
-from keras.saving import load_model
-
-model = load_model("model.keras", compile=False, safe_mode=True)
-model.summary()
-```
-
-## High-Value Workflows
-
-### Layer and config inspection
+For a native archive, inspect the declared graph and custom registrations before importing application code. For an unpacked directory read the same JSON files directly.
 
 ```python
-for layer in model.layers:
-    print(layer.name, layer.__class__.__name__)
+import json
+from zipfile import ZipFile
 
-config = model.get_config()
-print(config.keys())
+with ZipFile("model.keras") as archive:
+    for name in ("config.json", "metadata.json"):
+        if archive.namelist().count(name) != 1:
+            raise ValueError(f"Missing or ambiguous member: {name}")
+        if archive.getinfo(name).file_size > 8 * 1024**2:  # local inspection budget
+            raise ValueError(f"Inspect large member separately: {name}")
+    print(json.loads(archive.read("metadata.json")).get("keras_version"))
+    root = json.loads(archive.read("config.json"))
+print(root["class_name"], root.get("registered_name"))
+for item in root["config"].get("layers", []):
+    print(item["class_name"], item.get("registered_name"))
 ```
 
-### Weight inspection
+A subclass may serialize constructor arguments instead of a layer list. For HDF5, check `"model_config" in f.attrs` inside `with h5py.File(path, "r") as f:`. Dataset shapes are not a connectivity graph.
+
+## Check a reconstructed model
 
 ```python
-for layer in model.layers:
-    weights = layer.get_weights()
-    if weights:
-        print(layer.name, [w.shape for w in weights])
+import keras
+
+print(keras.__version__, keras.backend.backend())
+model = keras.saving.load_model("model.keras", compile=False, safe_mode=True)
+model.summary(expand_nested=True)
+for weight in model.weights:
+    print(weight.path, tuple(weight.shape), weight.dtype)
 ```
 
-## Practical Notes
+- For an unknown layer, resolve its serialized `registered_name` against the producer's implementation. Import the reviewed registration or pass a matching `custom_objects` mapping. Disabling safe mode does not provide missing definitions.
+- Inspect variable metadata before copying arrays with `get_weights()`. For a weights-only restore, distinguish a complete load from `skip_mismatch=True`, which can leave initialized variables untouched.
+- Replay a known input with the producer's preprocessing and `model(x, training=False)`. Compare output structure, shape, dtype and values to a saved result. A successful summary or a finite prediction alone does not establish parity.
 
-- Use `compile=False` when you only need inspection; it avoids unnecessary optimizer/loss restoration.
-- Keep `safe_mode=True` unless you are intentionally loading trusted custom objects that require otherwise.
-- `model.summary()` is the quickest overview; `get_config()` is better for structured downstream tooling.
-
-## Caveats
-
-- Custom layers, losses, or metrics may require explicit `custom_objects` support.
-- SavedModel, `.keras`, and old `.h5` artifacts do not behave identically across all environments.
-- Deserialization of untrusted custom objects is a real risk; stay conservative.
-
-## Resources
-
-No bundled `scripts/`, `references/`, or `assets/`.
-Use the official Keras saving and serialization documentation for format differences and `safe_mode` behavior.
+[Whole-model loading](https://keras.io/api/models/model_saving_apis/model_saving_and_loading/) · [Serialization and custom objects](https://keras.io/guides/serialization_and_saving/) · [Weights and sharding](https://keras.io/api/models/model_saving_apis/weights_saving_and_loading/)

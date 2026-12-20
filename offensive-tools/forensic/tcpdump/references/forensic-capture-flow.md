@@ -10,19 +10,11 @@ sudo apt install tshark wireshark-common
 # Basic read
 tshark -r capture.pcap
 
-# Display filter (Wireshark syntax, richer than BPF)
-tshark -r capture.pcap -Y "http.request.method == POST"
-tshark -r capture.pcap -Y "dns.qry.name contains evil.com"
-tshark -r capture.pcap -Y "tcp.dstport == 4444"
-tshark -r capture.pcap -Y "frame contains flag{"
-
-# Extract specific fields
-tshark -r capture.pcap -Y "http" -T fields -e ip.src -e http.host -e http.request.uri -e http.user_agent
-tshark -r capture.pcap -Y "dns" -T fields -e ip.src -e dns.qry.name -e dns.resp.addr
-
-# Follow TCP stream (reassemble session)
-tshark -r capture.pcap -z follow,tcp,ascii,0    # stream 0
-tshark -r capture.pcap -z follow,tcp,raw,0 | xxd | head
+# Quote string literals inside the display filter.
+tshark -n -r capture.pcap -Y 'http.request.method == "POST"' -T fields -e frame.number -e http.host
+tshark -n -r capture.pcap -Y 'dns.qry.name contains "example.test"' -T fields -e frame.number -e dns.qry.name -e dns.a -e dns.aaaa
+tshark -n -r capture.pcap -Y 'frame contains "sample"'
+# dns.qry.name also appears in replies. Add dns.flags.response == 0 for questions only.
 
 # Extract HTTP objects
 tshark -r capture.pcap --export-objects http,/tmp/http_objects/
@@ -33,7 +25,7 @@ tshark -r capture.pcap -z io,phs      # protocol hierarchy
 tshark -r capture.pcap -z endpoints,ip  # endpoint stats
 
 # Write filtered PCAP
-tshark -r capture.pcap -Y "ip.dst == 10.10.10.5" -w filtered.pcap
+tshark -r capture.pcap -Y "ip.dst == 192.0.2.10" -F pcap -w filtered.pcap
 ```
 
 ### tcpdump → tshark equivalents
@@ -41,10 +33,10 @@ tshark -r capture.pcap -Y "ip.dst == 10.10.10.5" -w filtered.pcap
 | tcpdump | tshark |
 |---------|--------|
 | `tcpdump -r file.pcap` | `tshark -r file.pcap` |
-| `tcpdump -r f.pcap 'port 80'` | `tshark -r f.pcap -Y "tcp.port==80"` |
+| `tcpdump -r f.pcap 'tcp port 80'` | `tshark -r f.pcap -Y "tcp.port==80"` |
 | `tcpdump -A -r f.pcap` | `tshark -r f.pcap -x` |
 | `tcpdump -r f.pcap 'host X'` | `tshark -r f.pcap -Y "ip.addr==X"` |
-| `tcpdump -r f.pcap -w out.pcap 'port 80'` | `tshark -r f.pcap -Y "tcp.port==80" -w out.pcap` |
+| `tcpdump -r f.pcap -w out.pcap 'tcp port 80'` | `tshark -r f.pcap -Y "tcp.port==80" -w out.pcap` |
 
 ---
 
@@ -73,7 +65,7 @@ for pkt in packets:
 
 # DNS queries
 for pkt in packets:
-    if DNS in pkt and pkt.haslayer(DNSQR):
+    if DNS in pkt and pkt[DNS].qr == 0 and pkt.haslayer(DNSQR):
         print(pkt[DNSQR].qname.decode())
 
 # Find flag in payloads
@@ -113,14 +105,31 @@ sudo apt install ngrep
 ngrep -I capture.pcap -q "flag{" 'port 80'
 ngrep -I capture.pcap -q "password" ''
 
-# Follow specific TCP stream in tshark
-# First identify stream number:
-tshark -r capture.pcap -Y "ip.addr==10.10.10.5 && tcp.port==1337" -T fields -e tcp.stream | head -1
-# Then extract stream N:
-tshark -r capture.pcap -z "follow,tcp,ascii,N" > stream.txt
+# Enumerate candidates before selecting a stream in this capture.
+tshark -n -r capture.pcap -Y tcp -T fields -e tcp.stream | sort -nu
+tshark -n -q -r capture.pcap -z follow,tcp,raw,0 > stream0.txt
 ```
 
----
+The [follow report](https://www.wireshark.org/docs/man-pages/tshark.html) has headers and interleaved directions. In TShark 4.6 raw TCP output, unindented hex is node 0 and tab-prefixed hex is node 1. Check node labels and split before decoding. Do not pipe the full report into a hex decoder. Stream indexes are local to the capture; filtering and reopening it can renumber them.
+
+```python
+from pathlib import Path
+import re
+
+streams = [bytearray(), bytearray()]
+for line in Path("stream0.txt").read_text(encoding="utf-8").splitlines():
+    match = re.fullmatch(r"(\t?)((?:[0-9a-fA-F]{2})+)", line)
+    if match:
+        streams[int(bool(match[1]))].extend(bytes.fromhex(match[2]))
+if not any(streams):
+    raise ValueError("No payload rows; check stream number and report format")
+for node, data in enumerate(streams):
+    if data:
+        with open(f"node-{node}.bin", "xb") as dst:
+            dst.write(data)
+```
+
+These are observed directional payloads, not necessarily complete application objects. Check truncation and gaps before relying on byte offsets. For HTTP content prefer protocol-aware export.
 
 ## File Extraction from PCAP
 
@@ -140,11 +149,6 @@ foremost -i capture.pcap -o carved/ -t jpg,png,zip,pdf,exe
 # binwalk: extract embedded files
 binwalk -e capture.pcap -C binwalk_output/
 
-# Manual: extract raw TCP stream
-tshark -r capture.pcap -z "follow,tcp,raw,0" > stream0_hex.txt
-# Convert hex to binary
-python3 -c "import sys; data=''.join(sys.stdin.read().split()); open('stream0.bin','wb').write(bytes.fromhex(data))" < stream0_hex.txt
-file stream0.bin
 ```
 
 ---
@@ -195,10 +199,11 @@ tshark -r capture.pcap -Y "dns.qry.type == 16" -T fields -e dns.qry.name -e dns.
 | Interface metadata | No | Yes |
 | Name resolution blocks | No | Yes |
 | Comments/annotations | No | Yes |
-| Timestamps precision | Microsecond | Nanosecond (optional) |
+| Timestamp resolution | Microseconds or nanoseconds | Per interface ([`if_tsresol`](https://datatracker.ietf.org/doc/html/draft-ietf-opsawg-pcapng)) |
 | Tool support | Universal | Most modern tools |
 
 ```bash
+# Conversion can lose precision, comments or interface identity. Compare capinfos on both files.
 # Convert pcapng → pcap (for older tools)
 tshark -r capture.pcapng -F pcap -w capture.pcap
 
@@ -217,11 +222,11 @@ BPF (tcpdump) filters at capture time; Wireshark/tshark display filters work pos
 
 | Intent | BPF (tcpdump) | Display filter (tshark -Y) |
 |--------|---------------|--------------------------|
-| Port 80 | `port 80` | `tcp.port == 80` |
+| TCP port 80 | `tcp port 80` | `tcp.port == 80` |
 | HTTP method | (not supported) | `http.request.method == "GET"` |
 | DNS name | (not supported) | `dns.qry.name contains "evil.com"` |
 | TLS SNI | (not supported) | `tls.handshake.extensions_server_name == "evil.com"` |
-| TCP SYN | `tcp[tcpflags] == tcp-syn` | `tcp.flags.syn == 1 && tcp.flags.ack == 0` |
+| TCP SYN without ACK | `tcp[tcpflags] & (tcp-syn|tcp-ack) == tcp-syn` | `tcp.flags.syn == 1 && tcp.flags.ack == 0` |
 | Source IP | `src host 1.2.3.4` | `ip.src == 1.2.3.4` |
 | Payload content | (limited) | `frame contains "flag{"` |
 

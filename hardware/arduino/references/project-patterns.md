@@ -53,7 +53,8 @@ Lock these before writing code:
 - centralize pins, timing constants, feature flags, thresholds, and calibration
 - isolate pure logic from direct hardware calls
 - keep `setup()` for initialization and `loop()` for orchestration
-- use `millis()` scheduling, state machines, or small task-style loops for event-driven behavior
+- For [`millis()`](https://docs.arduino.cc/language-reference/en/functions/time/millis/) use unsigned elapsed time: `if (now - last >= period)` with all three values of type `unsigned long`. A direct `now >= last + period` comparison can trigger early near rollover. Sample often enough to observe elapsed time before a full counter cycle.
+- Set `last = now` to skip missed periods and restart from this sample. For fixed phase with a nonzero period, advance `last += ((now - last) / period) * period` inside the condition. Do not replay missed physical samples as if measured.
 - make debug logging easy to enable and disable
 - wrap board-specific behavior behind small helpers instead of spreading it everywhere
 
@@ -89,10 +90,9 @@ Use a staged bring-up path:
 
 ## OTA considerations
 
-- OTA is practical on boards with a network stack: ESP32, Uno R4 WiFi, MKR WiFi, Nano 33 IoT.
-- Always keep a wired upload fallback; a bad OTA push can brick the update path.
-- Verify that flash space can hold two firmware images (current + incoming) when using partition-based OTA.
-- For `Arduino Cloud`, OTA is built-in; for standalone ESP32, use `ArduinoOTA` or `esp_https_ota`.
+- Check [Arduino Cloud OTA support](https://docs.arduino.cc/arduino-cloud/sketches-editor/upload-over-the-air/) for the exact board and transport. Network connectivity alone does not establish a working updater.
+- For [ESP-IDF application OTA](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/ota.html), inspect the deployed partition table for OTA data and at least two OTA application slots. Compare the built image size to the inactive slot, not total flash. This layout is not a universal Arduino requirement.
+- Retain a wired recovery path. After a test update, verify the running build ID and a healthy reboot; transfer completion alone does not establish that the new build booted.
 
 ## Deliverable checklist
 

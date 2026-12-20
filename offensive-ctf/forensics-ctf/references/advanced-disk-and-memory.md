@@ -1,8 +1,4 @@
-# Preserved source: disk-advanced.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Forensics - Advanced Disk and Memory
+# Advanced Disk and Memory
 
 ## Table of Contents
 - [Deleted Partition Recovery](#deleted-partition-recovery)
@@ -394,11 +390,12 @@ strings image.dmg    # May show fragments
 # Look for files with non-zero Resource Fork size
 # Suspicious: nodeID 1337 or similar CTF-typical IDs
 
-# 3. Check .fseventsd logs with the upstream parser (not on PyPI).
+# 3. Correlate candidate paths with .fseventsd records; a rename does not establish fork contents.
 git clone https://github.com/dlcowen/FSEventsParser.git
-python FSEventsParser/FSEParser_V4.1.py -s image.dmg -t image -o fsevents_out
-# Image mode requires dfvfs; for extracted logs, point -s at the .fseventsd directory and use -t folder.
-# Writes tab-delimited reports and an SQLite database: creation/deletion/renames across the volume
+mkdir fsevents_out && python3 FSEventsParser/FSEParser_V4.1.py -s .fseventsd -t folder -o fsevents_out
+# Use a fresh output directory: rerunning the same case replaces FSE_Reports/FSEvents.sqlite.
+# Folder mode reads only direct children. For a dfVFS-supported image use -s image.dmg -t image with dfVFS installed.
+# Check FSE_Reports/EXCEPTIONS_LOG.txt alongside All_FSEVENTS.tsv; no hit does not exclude prior activity.
 
 # 4. Extract Resource Fork data with 010 Editor:
 # - Load disk image with HFS+ template

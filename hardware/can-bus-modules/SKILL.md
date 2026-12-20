@@ -9,7 +9,7 @@ Configure an MCP2515 and transceiver to observe Classical CAN frames.
 
 ## 1. Hardware Stack
 
-- **MCU**: e.g., Arduino or ESP32.
+- **MCU**: check the breakout's SPI and interrupt levels, not just its supply rating. For an ESP32, use a 3.3 V-compatible interface or level translators. A 5 V `MISO` or `INT` exceeds the [3.6 V GPIO limit](https://docs.espressif.com/projects/esp-faq/en/latest/hardware-related/hardware-design.html#what-is-the-voltage-tolerance-of-gpios-of-esp-chips). Check that the controller also recognizes the MCU's high level on `SCK`, `MOSI` and `CS`.
 - **Controller**: MCP2515 (Translates SPI from MCU into CAN format). Maintains transmit buffers and acceptance filters.
 - **Transceiver**: TJA1050 or MCP2551 (Translates logic-level CAN from the MCP2515 into the differential `CAN_H` and `CAN_L` analog voltages required by the physical bus).
 - **High-speed CAN bus**: terminate the twisted pair at its two physical ends with 120 Ω each. Leave a monitor's termination disabled when connecting it in the middle of an already terminated bus.

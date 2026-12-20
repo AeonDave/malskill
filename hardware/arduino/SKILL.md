@@ -91,16 +91,7 @@ Load `references/board-families.md` for full details. Minimum awareness without 
 
 ## When to load references
 
-- Load `references/project-patterns.md` for project shape, architecture, OTA guidance, bring-up flow, and deliverables.
-- Load `references/pin-planning.md` when assigning GPIOs, documenting wiring, or checking bus and voltage constraints.
-- Load `references/board-families.md` when selecting a board, comparing families, or explaining board-specific caveats.
-- Load `references/platformio-testing-debugging.md` when the request mentions `PlatformIO`, tests, upload issues, serial monitor issues, or debugging.
-
-## Resources
-
-### references/
-
-- `references/project-patterns.md` — project intake, architecture, deliverable bundles, and first-power-on workflow.
-- `references/pin-planning.md` — GPIO planning, voltage-domain checks, bus mapping, and wiring-output format.
-- `references/board-families.md` — practical differences between AVR, R4, ESP32-based, and native-USB Arduino targets.
-- `references/platformio-testing-debugging.md` — PlatformIO structure, migration guidance, unit testing, debugging, and troubleshooting.
+- Load [project patterns](references/project-patterns.md) for scheduling across timer rollover, project layout, OTA compatibility or staged bring-up.
+- Load [pin planning](references/pin-planning.md) when assigning GPIOs, documenting wiring, or checking bus and voltage constraints.
+- Load [board families](references/board-families.md) when selecting a board, comparing families, or explaining board-specific caveats.
+- Load [PlatformIO testing and debugging](references/platformio-testing-debugging.md) for project migration, unit tests, upload and monitor failures or debugger selection.

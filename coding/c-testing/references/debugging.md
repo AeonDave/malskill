@@ -10,13 +10,14 @@
 ## Sanitizer-first triage
 
 ```sh
-# Linux/macOS example
-cmake -B build-asan -DSANITIZE=ON
-cmake --build build-asan
-ctest --test-dir build-asan -R test_foo --output-on-failure
+# GCC/Clang, single-config CMake, C executable
+cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" &&
+cmake --build build-asan --verbose &&
+ctest --test-dir build-asan -R '^test_foo$' --no-tests=error --output-on-failure
 ```
 
-If sanitizer output points to corruption site, debug there before stepping through unrelated code paths.
+`SANITIZE` is not a built-in CMake switch. Check the compile and link lines for instrumentation. Use the registered CTest name, not necessarily the executable name. [CTest selection and exit status](https://cmake.org/cmake/help/latest/manual/ctest.1.html)
 
 ---
 
@@ -60,7 +61,7 @@ valgrind --track-origins=yes ./test_foo
 
 ## Windows — MinGW
 
-MinGW produces PE or ELF binaries with DWARF debug info.
+MinGW-w64 targeting Windows produces PE executables. Debug information such as DWARF is separate from the executable format.
 
 ```sh
 # Compile with debug info
@@ -78,8 +79,8 @@ gdb test_foo.exe
 (gdb) r
 (gdb) bt
 
-# Objdump a specific address (after crash output)
-objdump -d test_foo.exe | grep -A5 '<crash_addr>'
+# Inspect the relocated instruction in the paused process, not at a stale file address
+(gdb) x/5i $pc
 ```
 
 ---
@@ -119,7 +120,7 @@ windbg -c "g; k 20; q" test_foo.exe   # run, print 20-frame stack, quit
 
 Useful WinDbg commands for memory corruption:
 - `!analyze -v` — automated crash analysis
-- `dd esp` — dump stack
+- `dps @rsp` on x64 or `dps @esp` on x86 — inspect pointer-sized stack entries
 - `dt <type> <addr>` — dump struct at address
 
 ## Symptom-to-tool mapping
@@ -134,8 +135,8 @@ Useful WinDbg commands for memory corruption:
 ## Sanitizer-guided debugging
 
 ```sh
-# ASan: detailed crash with allocation/deallocation site
-ASAN_OPTIONS=print_stacktrace=1 ./test_foo
+# ASan: stop at the first detected error on an instrumented build
+ASAN_OPTIONS=halt_on_error=1 ./test_foo
 # UBSan: print stack on UB
 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./test_foo
 ```

@@ -34,7 +34,7 @@ If no endpoint mapping exists, classify as unattributed network evidence.
 
 ## 5) Quality checks
 
-- Verify timezone alignment with endpoint evidence.
+- Distinguish packet observation, connection start, process creation and ingestion time. Preserve raw timestamps and resolution before normalizing to UTC. Use shared events near both ends of a capture to estimate offset and drift. If uncertainty windows overlap, leave the order unresolved.
 - Confirm that packet loss or capture gaps do not invalidate claims.
 - Distinguish observed traffic from inferred intent.
 

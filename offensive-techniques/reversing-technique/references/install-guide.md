@@ -16,8 +16,8 @@ sudo apt-get install -y python3 python3-pip
 ```bash
 sudo apt-get install -y binutils yara libimage-exiftool-perl p7zip-full ripgrep xxd binwalk
 python3 -m pip install --user pefile lief yara-python capstone oletools pycryptodome
-# radare2 — use official install script for latest version
-curl -Ls https://github.com/radareorg/radare2/releases/latest/download/radare2_amd64.deb -o /tmp/r2.deb && sudo dpkg -i /tmp/r2.deb
+# radare2: build as the current user; the installer handles elevation for installation
+git clone https://github.com/radareorg/radare2 && (cd radare2 && sys/install.sh)
 ```
 
 ### Tier 3 — Advanced
@@ -51,8 +51,9 @@ sudo apt-get install -y upx-ucl
 ```bash
 sudo apt-get install -y strace ltrace tshark
 pip install volatility3 scapy
-# FakeNet-NG is distributed via https://github.com/mandiant/flare-fakenet-ng/releases
 ```
+
+[FakeNet-NG on Linux](https://github.com/mandiant/flare-fakenet-ng#installing-module): use a dedicated environment and the upstream repository, not a same-name PyPI package. The documented setup uses Python 3.10, matching headers, build tools and the OpenSSL, libffi and netfilter-queue development packages. Run `python -m pip install .` at the root of the reviewed checkout. Check for a port 53 conflict if the DNS listener fails to bind; stopping the host resolver can break DNS.
 
 ## Windows (native)
 

@@ -24,6 +24,8 @@ Power a 3.3 V module and its SPI signals within the module's specifications. Che
 
 ## 3. Point-to-point example (SX127x with [Arduino LoRa](https://github.com/sandeepmistry/arduino-LoRa))
 
+Use two modules rated for the same band. This example assumes 868 MHz hardware. The [SX1278](https://www.semtech.com/products/wireless-rf/lora-connect/sx1278) covers 137–525 MHz; a successful `LoRa.begin()` checks the chip version, not the module's RF band.
+
 ```cpp
 #include <SPI.h>
 #include <LoRa.h>
@@ -33,7 +35,6 @@ void setup() {
   // CS=10, reset=9, DIO0=2
   LoRa.setPins(10, 9, 2);
 
-  // Use the frequency supported by both modules and selected for this link.
   if (!LoRa.begin(868E6)) {
     Serial.println("Starting LoRa failed!");
     while (1);

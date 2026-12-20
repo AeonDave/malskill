@@ -171,23 +171,7 @@ Now accessible as `F:\` (or assigned letter) — open in Explorer or analyze wit
 
 ### Mount on Linux (no FTK needed)
 
-```bash
-# Mount raw .dd image
-sudo losetup -f disk.dd
-sudo losetup -a   # find loop device (e.g., /dev/loop0)
-sudo mount -o ro,offset=$((2048*512)) /dev/loop0 /mnt/image
-
-# Mount E01 with ewf-tools
-sudo apt install libewf-dev ewf-tools
-sudo ewfmount image.E01 /mnt/ewf/
-sudo mount -o ro,offset=$((2048*512)) /mnt/ewf/ewf1 /mnt/image
-
-# Unmount
-sudo umount /mnt/image
-sudo ewfunmount /mnt/ewf/
-```
-
----
+For Linux, load [read-only image access](references/acquisition-tricks-and-flow.md#mounting-images-on-linux-no-ftk) before mapping a partition. Distinguish EWF container access from mounting the filesystem inside the image. A filesystem's `ro` option alone may still allow journal replay.
 
 ## E01 Image: Create and Read Without FTK
 
@@ -196,7 +180,7 @@ sudo ewfunmount /mnt/ewf/
 ewfacquire -t output_case disk.dd
 
 # Read/convert E01 to dd (using ewfexport)
-ewfexport image.E01 -t image -f raw
+ewfexport -u -f raw -t image image.E01
 
 # Verify E01 integrity (using ewfverify)
 ewfverify image.E01
@@ -239,10 +223,8 @@ python3 vol.py -f memdump.raw windows.pslist
 # Using FTK CLI
 ftkimager image.E01 converted.dd
 
-# Using ewfexport
-ewfexport image.E01 -t converted -f raw
-# Output: converted.raw
-mv converted.raw converted.dd
+# Check output segments, total byte count and the acquisition digest before analysis.
+ewfexport -u -f raw -t converted image.E01
 ```
 
 ---

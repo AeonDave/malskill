@@ -1,71 +1,29 @@
 ---
 name: sensors
-description: "Select, compare, and integrate sensors for Arduino, ESP32, robotics, model-making, and home automation with focus on signal quality, false positives, debounce, and practical wiring. Use when asked which sensor to choose, how to detect an event reliably, how to map signals into code, or how to design sensor-driven systems such as break-beams, PIR, vibration, IMU, climate, occupancy, or binary-sensor style automations."
+description: "Choose and integrate sensors for embedded systems, robotics and home automation. Diagnose false triggers, missed pulses, unstable measurements and ambiguous occupancy."
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.0"
+  version: "1.1"
 ---
 
-# Sensors
+# Sensor selection and integration
 
-This skill is for picking the right sensor and making it behave in the real world, not just on paper.
+Define the observation before choosing hardware. A switch provides a level, a crossing counter needs an edge, and occupancy is an inference over time. Specify the shortest valid event, closest valid pair, maximum response delay and which mistake costs more: a missed event or a false alarm.
 
-Use it when the hard part is reliability: noisy rooms, bounce, bad mounting, false triggers, threshold tuning, or choosing between several sensor types.
+| Task | Load |
+|---|---|
+| Compare sensing mechanisms, mounting and environmental limits | [Sensor selection](references/sensor-selection.md) |
+| Separate bounce, noise, drift, missed samples and duplicate events | [Signal quality](references/signal-quality.md) |
+| Model occupancy, restarts or unavailable readings in automations | [Home automation](references/home-automation.md) |
 
-## Workflow
+## Integration contract
 
-1. Define the event or quantity.
-   - presence, passage, open/closed, impact, orientation, distance, climate, occupancy, leak, smoke
+1. Match the sensor to the measured quantity. State what the output cannot establish and which environmental change would invalidate the choice.
+2. Record the exact module, supply, output voltage range, active polarity, pull-up rail and interface. Check the module schematic: a regulator on the supply does not guarantee level shifting on the signal. For board pin and bus conflicts use `arduino` or `esp32`.
+3. Compare sensor response and update timing with the worst gap between reads, including logging, display refresh and network stalls. Faster polling cannot recreate a pulse the module suppressed.
+4. Define startup, re-arm and loss-of-signal behavior. Expose both the raw observation and derived state during bring-up. Decide explicitly whether an already-active input at boot counts as a new event.
 
-2. Define the environment.
-   - indoor/outdoor
-   - noisy people nearby
-   - vibration, dust, sunlight, reflective surfaces
-   - battery vs mains
+## Acceptance check
 
-3. Prefer the sensor that directly measures the thing that matters.
-   - impact -> piezo / vibration / accelerometer, not microphone
-   - path crossing -> break-beam or switch, not generic ranging by default
-   - open/closed -> reed / Hall / microswitch
-
-4. Specify the signal model.
-   - digital or analog
-   - active-low or active-high
-   - debounce, hysteresis, cooldown, baseline drift, edge detection
-
-5. Describe failure modes and fallback options.
-   - false positives from noise
-   - missed triggers due to blocking code
-   - calibration drift
-   - ambiguous multi-sensor events
-
-## Decision rules
-
-- If the environment is noisy, avoid microphones unless audio itself is the signal.
-- If the event is a physical crossing, start with break-beam.
-- If the structure feels the event, mount the sensor on the structure.
-- If two sensors are viable, prefer the one with easier calibration and clearer failure modes.
-
-## Output rules
-
-When recommending a sensor or architecture, include:
-- why this sensor fits the environment
-- why common alternatives are worse here
-- wiring/interface type
-- tuning notes: debounce, threshold, cooldown, sampling
-- whether the project needs edge-based logic, not just level polling
-
-## When to load references
-
-- Load `references/sensor-selection.md` when choosing among sensor families.
-- Load `references/signal-quality.md` when debugging false triggers, debounce, or noisy data.
-- Load `references/home-automation.md` when the task is about domotica, occupancy, binary sensors, or practical monitoring.
-
-## Resources
-
-### references/
-
-- `references/sensor-selection.md` — selection workflow and concrete recommendations by use case.
-- `references/signal-quality.md` — debounce, hysteresis, cooldown, mounting, and ambiguous-event handling.
-- `references/home-automation.md` — binary-sensor style thinking and practical smart-home sensor patterns.
+Record timestamped raw readings and independently marked events at the intended mounting location. Include a quiet interval, a realistic disturbance, a minimum-duration event, a closely spaced pair and a disconnect. Tune on one trace and replay another. Report misses per expected event, duplicates, false triggers per observation time and worst observed delay. A bench trace does not establish field reliability.

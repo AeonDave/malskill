@@ -1,8 +1,4 @@
-# Preserved source: disk-recovery.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Forensics - Filesystem and Archive Recovery
+# Filesystem and Archive Recovery
 
 ## Table of Contents
 - [Safe Archive Triage and In-Memory Payload Inspection](#safe-archive-triage-and-in-memory-payload-inspection)
@@ -218,67 +214,35 @@ with open('disk.img', 'rb') as f:
 
 ## Tar Archive Duplicate Entry Extraction
 
-Tar format allows multiple entries with the same filename. Standard extraction overwrites earlier entries, but specific occurrences can be targeted:
+List member names before extracting. Repeated paths can represent distinct records; extracting the whole archive into one directory can overwrite earlier versions. For a known regular file, GNU tar counts exact named occurrences from one:
 
 ```bash
-# List all entries (shows duplicates)
-tar -tvf archive.tar.xz | grep -c '^\.'
-
-# Extract specific occurrence (1-indexed)
-tar -Jxvf archive.tar.xz '.' -occurrence=2 -O > second_entry.bin
-
-# Extract all occurrences via file carving
-binwalk -e archive.tar
-# Or iterate programmatically
-python3 -c "
-import tarfile
-with tarfile.open('archive.tar.xz') as tf:
-    for i, member in enumerate(tf.getmembers()):
-        if member.name == '.':
-            data = tf.extractfile(member).read()
-            with open(f'entry_{i}.bin', 'wb') as f:
-                f.write(data)
-"
+tar -tf archive.tar.xz
+tar --extract --file=archive.tar.xz --occurrence=2 --to-stdout -- ./report.txt > second.bin
 ```
 
-**Key insight:** The `-occurrence=N` flag in GNU tar selects the Nth entry with a matching name. Without it, only the last entry survives extraction. Challenges may hide flags in middle entries that normal extraction skips.
+Keep the archive spelling, including any leading `./`. Check the exit status: shell redirection can create an empty output even when no member matched. For multiple copies, iterate over [TarInfo records](https://docs.python.org/3/library/tarfile.html#tarfile.TarFile.extractfile), not repeated lookups by name:
 
--
+```python
+import shutil
+import tarfile
+
+with tarfile.open("archive.tar.xz", "r|*") as archive:
+    for index, member in enumerate(archive):
+        if member.isfile() and member.name == "./report.txt":
+            with archive.extractfile(member) as src, open(f"entry-{index}.bin", "xb") as dst:
+                shutil.copyfileobj(src, dst)
+```
+
+The index is the zero-based position in the archive, not the occurrence number. Use a fresh output directory and bound total expanded bytes for untrusted inputs.
 
 ## Nested Matryoshka Filesystem Extraction
 
-Disk images containing nested compressed filesystem layers (potentially 10-20+ levels deep):
+Identify the next layer by content, not filename. Keep the parent unchanged and write each decoded child to a new file, e.g. `xz -dc -- layer-1 > layer-2` or `gzip -dc -- layer-1 > layer-2`. Stop on a decoder error, repeated content, exhausted expansion budget or an ambiguous choice of children. Record the parent hash, member path, offset and child hash at each step.
 
-```bash
-#!/bin/bash
-# Automated layer extraction
-IMG="disk.img"
-for i in $(seq 1 20); do
-    echo "=== Layer $i ==="
-    file "$IMG"
-
-    # Detect and decompress
-    case "$(file -b "$IMG")" in
-        *XZ*)     xz -d "$IMG"; IMG="${IMG%.xz}";;
-        *gzip*)   gunzip "$IMG"; IMG="${IMG%.gz}";;
-        *ext4*)
-            mkdir -p "layer_$i"
-            sudo mount -o ro,loop "$IMG" "layer_$i"
-            IMG=$(find "layer_$i" -type f -name "*.img" -o -name "*.xz" | head -1);;
-        *ISO*|*HFS*|*XFS*|*AmigaDOS*)
-            mkdir -p "layer_$i"
-            sudo mount -o ro,loop "$IMG" "layer_$i" 2>/dev/null || \
-            sudo mount -t affs -o ro,loop "$IMG" "layer_$i" 2>/dev/null
-            IMG=$(find "layer_$i" -type f | head -1);;
-    esac
-done
-```
-
-Filesystem types encountered: ext4, XFS, HFS/HFS+, AFFS (AmigaDOS), FAT. Use `losetup` with `-offset` for partitioned images. Final layer typically contains an image or text file with the flag.
-
-**Key insight:** Install uncommon filesystem drivers (`hfsplus`, `affs`) beforehand. Some layers require manual sector offset calculation when partition tables are absent.
-
--
+- For partitioned media, extract the selected partition or set [`losetup --read-only --offset`](https://man7.org/linux/man-pages/man8/losetup.8.html) in **bytes**: start LBA × logical sector size. Bound the mapping with `--sizelimit` using the partition length in bytes.
+- Prefer an offline filesystem reader. If mounting a working copy, suppress filesystem-specific recovery: [ext4](https://docs.kernel.org/admin-guide/ext4.html) can replay its journal even with `ro`; use `ro,noload`. A dirty filesystem seen without replay can be inconsistent. For Btrfs see [snapshot recovery](#btrfs-subvolumesnapshot-recovery).
+- Enumerate candidates rather than piping the first path into the next iteration. Unmount before detaching the associated loop device. A missing driver or failed mount is a coverage gap, not an empty layer.
 
 ## Anti-Carving via Null Byte Interleaving
 
@@ -318,56 +282,20 @@ perl -0777 -pe 's/(.)./\1/gs' raw.bin > recovered.png
 
 ## BTRFS Subvolume/Snapshot Recovery
 
-**Pattern:** Deleted files on a BTRFS filesystem may persist in snapshots or alternate subvolumes. The default mount shows only the active subvolume, but backup snapshots contain historical file states.
+A default mount can hide other subvolumes. Inspect the top level (ID 5) of a single-device **filesystem** image, not a whole partitioned disk. [Btrfs tree-log replay](https://btrfs.readthedocs.io/en/stable/Administration.html) can occur even on a read-only mount. In an isolated Linux analysis environment with an unused mount point:
 
-**Recovery workflow:**
 ```bash
-# 1. Set up loop device
-sudo losetup /dev/loop0 challenge.img
-
-# 2. List available subvolumes
-sudo btrfs subvolume list /dev/loop0
-# Output: ID 256 gen 7 top level 5 path @
-#         ID 257 gen 5 top level 5 path @backup
-
-# 3. Mount the default subvolume (may show deleted files as missing)
-sudo mount /dev/loop0 /mnt/default
-ls /mnt/default/  # Flag file missing
-
-# 4. Mount the backup subvolume
-sudo mount -o subvol=@backup /dev/loop0 /mnt/backup
-ls /mnt/backup/   # Flag file present!
-cat /mnt/backup/flag.txt
-
-# 5. Alternative: mount by subvolume ID
-sudo mount -o subvolid=257 /dev/loop0 /mnt/backup
+mkdir btrfs-top &&
+sudo mount -t btrfs -o loop,ro,nologreplay,subvolid=5 working.img btrfs-top
+# Only after a successful mount:
+sudo btrfs subvolume list -a btrfs-top
+sudo btrfs subvolume get-default btrfs-top
+# For a listed path such as @backup:
+sudo btrfs subvolume show btrfs-top/@backup
+sudo umount btrfs-top
 ```
 
-**Key BTRFS commands for forensics:**
-```bash
-# Show filesystem info
-btrfs filesystem show /dev/loop0
-
-# List all subvolumes (including snapshots)
-btrfs subvolume list -a /mnt
-
-# Show snapshot details
-btrfs subvolume show /mnt/@backup
-
-# Find deleted subvolumes (orphaned)
-btrfs-find-root /dev/loop0
-```
-
-**BTRFS snapshot types:**
-- **Writable subvolumes:** `@`, `@home` — standard Ubuntu layout
-- **Read-only snapshots:** Created by `btrfs subvolume snapshot -r` — immutable copies
-- **Backup subvolumes:** `@backup`, `@snap-YYYYMMDD` — naming varies by tool (Timeshift, snapper)
-
-**Key insight:** BTRFS is copy-on-write. Deleting a file from the active subvolume doesn't erase the data if a snapshot or alternate subvolume still references those blocks. Always enumerate all subvolumes with `btrfs subvolume list`. The `-o subvol=` mount option is the key to accessing non-default subvolumes.
-
-**Detection:** `file disk.img` shows "BTRFS Filesystem". the prompt mentions "snapshots", "time travel", "turn back", or "recovery".
-
--
+[`subvolume list`](https://btrfs.readthedocs.io/en/stable/btrfs-subvolume.html) takes a mounted path, not a raw loop device. Compare the candidate file under each listed path with the default view. Record subvolume ID, UUID, parent UUID and read-only flag; a name such as `@backup` establishes neither snapshot ancestry nor immutability. A snapshot retains only the state it captured; a nested subvolume needs its own coverage.
 
 ## FAT16 Free Space Data Recovery
 
@@ -451,30 +379,21 @@ file recovered_flag.png
 
 ## Ext2 Orphaned Inode Recovery via fsck
 
-**Pattern:** A file has been deleted from an ext2 filesystem, leaving an orphaned inode. The file doesn't appear in any directory listing, but `fsck` detects the unattached inode and can reconnect it to `/lost+found`.
+Distinguish an **allocated but unlinked** inode from one already freed by deletion. [`e2fsck`](https://man7.org/linux/man-pages/man8/e2fsck.8.html) can reconnect an unattached allocated inode; it is not a general undelete tool. Work on an unmounted ext2 filesystem image.
 
 ```bash
-# Mount the image — no flag visible
-sudo mount -o loop disk.img /mnt
-ls /mnt  # Nothing useful
-
-# Run fsck to detect orphaned inodes
-sudo umount /mnt
-e2fsck -y disk.img
-# Output: "Unattached inode 13"
-# Output: "Connect to /lost+found? yes"
-
-# Re-mount and check lost+found
-sudo mount -o loop disk.img /mnt
-ls /mnt/lost+found/
-# Found: #13
-file /mnt/lost+found/\#13  # Identify file type (e.g., PNG)
-cp /mnt/lost+found/\#13 recovered_flag.png
+e2fsck -fn disk.img                  # diagnose without writing; 4 = errors left uncorrected
+# Only if the report identifies an unattached inode, create a separate repair copy:
+mkdir recovery && cp disk.img recovery/repair.img || exit 1
+rc=0
+e2fsck -fy recovery/repair.img || rc=$?  # modifies the copy; 1 = errors corrected
+case "$rc" in 0|1) ;; *) exit "$rc" ;; esac
+debugfs -R 'ls -l /lost+found' recovery/repair.img
+# Substitute the actual directory entry from the listing:
+debugfs -R 'dump /lost+found/#12 recovery/recovered.bin' recovery/repair.img
 ```
 
-**Key insight:** Ext2/ext3/ext4 deletion removes directory entries but the inode and data blocks may persist until overwritten. `e2fsck` (with `-y` for auto-fix) detects these orphaned inodes and reconnects them to `/lost+found` with numeric names. For ext2 specifically (no journaling), recovery is more reliable because blocks aren't zeroed on deletion.
-
-**When to recognize:** Artifact set provides an ext2/ext3/ext4 filesystem image. Normal mounting shows nothing. Challenge hints at "deleted", "orphan", "lost", or "recovery". Always run `fsck` on forensics filesystem images.
+Inspect the full exit status and diagnostics; errors can combine as bit flags. Keep the original digest and repair log. Validate recovered bytes independently. A generated name is not the original path, and reconnected metadata does not prove complete file contents.
 
 **Alternative tools:**
 - `debugfs` — interactive ext2 exploration: `debugfs disk.img` then `lsdel` to list deleted inodes

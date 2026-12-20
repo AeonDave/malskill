@@ -1,64 +1,17 @@
-# Multi-agent patterns (LangChain Python)
+# Select an orchestration pattern
 
-Use this file when selecting architecture for multi-agent systems.
+Start with a single agent and a representative failing case. Identify whether the problem is excess context, routing ambiguity, independent work or a required execution order.
 
-## Why multi-agent
+| Constraint | Pattern | Check |
+|---|---|---|
+| Same tools and conversation, different domain instructions | Load a skill or select context in middleware | Only relevant context appears in the next request |
+| One owner synthesizes independent specialist results | [Supervisor and subagents](subagents-supervisor.md) | Each specialist receives a bounded task and returns evidence, not its whole trace |
+| The next user turn belongs to a different stage | [Handoff](handoffs-and-command.md) | The next turn uses the new state; unrelated threads do not |
+| A request can be classified once and split | Router with explicit fan-out and merge | Handle zero matches, partial failure, duplicates and incompatible answers |
+| Order, retries or joins are part of the application contract | Explicit LangGraph nodes and edges | Replay a failed node without repeating committed effects |
 
-Use multi-agent when one agent with many tools becomes unreliable, or when you need domain isolation, parallelization, and stronger context boundaries.
+For parallel branches, define how simultaneous writes merge. A list reducer can accumulate results; it cannot resolve conflicting decisions. Keep branch IDs and sort by an explicit key if presentation order matters. Bound fan-out against provider concurrency and the combined token budget.
 
-## Pattern map
+Compare the same cases across designs: end-to-end latency, model calls, input tokens and task correctness. A router adds classification work; independent branches can reduce elapsed time without reducing total cost.
 
-### 1) Subagents (supervisor pattern)
-
-- Main agent calls specialized subagents as tools.
-- Strong centralized control.
-- Good for domain decomposition (calendar/email/research).
-- Tradeoff: extra model calls due to supervisory coordination.
-
-### 2) Handoffs (state-driven)
-
-- Behavior or active agent changes based on state variables (for example `current_step` / `active_agent`).
-- Best for conversational flows with sequential constraints.
-- Direct user interaction persists through state transitions.
-
-### 3) Skills
-
-- Single controlling agent loads specialized context on demand.
-- Great when tool graph is stable but context payloads are large.
-
-### 4) Router
-
-- Routing stage classifies input and dispatches to specialist paths.
-- Good for parallel domain fan-out and synthesis.
-
-### 5) Custom workflows (LangGraph)
-
-- Deterministic + agentic orchestration as graph nodes.
-- Use when prebuilt patterns cannot enforce required constraints.
-
-## Pattern selection quick rules
-
-- Need user-facing sequential stages (support flow, onboarding)? -> **Handoffs**.
-- Need domain specialists with a coordinator? -> **Subagents**.
-- Need dynamic retrieval of domain instructions without full multi-agent graph? -> **Skills**.
-- Need cheap, parallel expert dispatch for classification-heavy tasks? -> **Router**.
-- Need custom control flow and deterministic gates? -> **LangGraph workflow**.
-
-## Performance considerations
-
-- Subagents: often more calls, strong context isolation.
-- Handoffs/Skills: often lower repeat-turn cost in stateful conversations.
-- Router/Subagents: often better for multi-domain parallel work.
-
-## Design rule: context engineering first
-
-Multi-agent quality depends mostly on **what context each agent sees**:
-
-- Keep each agent’s prompt narrow.
-- Pass only required messages/data.
-- Avoid forwarding full internal subagent traces unless needed.
-
-## Source links
-
-- Multi-agent overview: https://docs.langchain.com/oss/python/langchain/multi-agent
-- Context engineering: https://docs.langchain.com/oss/python/langchain/context-engineering
+[Multi-agent patterns](https://docs.langchain.com/oss/python/langchain/multi-agent) · [Parallel graph updates](https://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE)

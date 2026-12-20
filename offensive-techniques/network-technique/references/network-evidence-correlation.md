@@ -32,7 +32,7 @@ Build a coherent narrative by correlating scan data, protocol logs, and packet e
 
 ## 5) Contradiction handling
 
-- If scan says closed but logs show connection, mark timing mismatch and re-check collection windows.
+- A historical closed-port result and a connection log need not conflict. Compare transport, address translation, sensor location and clock uncertainty. Confirm whether the record denotes an attempt, an established connection or an application transaction before attributing a discrepancy to timing.
 - If metadata suggests anomaly but packet evidence is missing, downgrade confidence and request additional collection.
 - Keep alternative hypotheses visible until disproven.
 

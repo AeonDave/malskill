@@ -1,50 +1,28 @@
-# API cheatsheet (LangChain 1.2)
+# Agent API contracts
 
-Fast reference for symbols commonly used in this skill.
+## Construct and invoke
 
-## create_agent essentials
+```python
+from langchain.agents import create_agent
 
-- `model`: string id or chat model instance
-- `tools`: callables / BaseTool / provider tool dicts
-- `system_prompt`: `str | SystemMessage`
-- `middleware`: sequence of middleware instances
-- `response_format`: schema, `ToolStrategy`, or `ProviderStrategy`
-- `state_schema`: TypedDict extension of `AgentState`
-- `context_schema`: runtime context type
-- `checkpointer`: per-thread persistence
-- `store`: cross-thread persistence
-- `name`: useful for subgraph integration
+def ask(model, tools, question):
+    agent = create_agent(model=model, tools=tools, system_prompt="Answer from available evidence.")
+    return agent.invoke({"messages": [{"role": "user", "content": question}]})
+```
 
-## ToolRuntime essentials
+- A model identifier selects an integration; a configured chat model instance preserves caller-specific settings. A tool-calling agent needs a model supporting tool binding.
+- For `@tool`, provide typed arguments and a docstring or explicit description. Inspect `tool_instance.args` for the public schema. Inject `runtime: ToolRuntime` rather than exposing state as a model-supplied argument.
+- Read a completed text reply from the final AI message. With `response_format`, read `result["structured_response"]` instead of parsing text. Passing a schema lets LangChain choose a strategy; verify native structured output or tool calling against the provider. Handle interrupts and tool errors before claiming a final answer.
 
-In tools, `runtime` gives:
+## ToolRuntime and Command
 
-- `runtime.state`: mutable short-term state
-- `runtime.context`: immutable invocation context
-- `runtime.store`: long-term memory store
-- `runtime.tool_call_id`: required for proper `ToolMessage` pairing
-- `runtime.stream_writer`: progress streaming
+| Need | Use |
+|---|---|
+| Read conversation state | `runtime.state`; return `Command(update=...)` to change declared fields |
+| Request-specific dependencies | `runtime.context` with the agent's `context_schema` |
+| Persistence across threads | Configured `runtime.store`; it can be absent |
+| Pair a tool result with a model call | `runtime.tool_call_id` on a `ToolMessage` |
+| Emit progress without modifying state | `runtime.stream_writer` with a matching custom stream consumer |
+| Continue a paused graph | `Command(resume=value)` with the original checkpoint configuration, not a new user message |
 
-## Command essentials
-
-`Command` can control:
-
-- `update`: state update payload
-- `goto`: next node/agent routing
-- `graph=Command.PARENT`: route to parent graph
-- `resume`: interrupt resume payload
-
-## Quality checklist before shipping code
-
-- No legacy imports from `langgraph.prebuilt.create_react_agent`
-- No outdated state schema types (use TypedDict/AgentState extension)
-- Handoffs preserve tool-call message pairing
-- Checkpointer configured for multi-turn stateful workflows
-- Middleware order reviewed (prompt/tools/model changes intentional)
-
-## Source links
-
-- Agents docs: https://docs.langchain.com/oss/python/langchain/agents
-- Tools docs: https://docs.langchain.com/oss/python/langchain/tools
-- Middleware docs: https://docs.langchain.com/oss/python/langchain/middleware
-- create_agent reference: https://reference.langchain.com/python/langchain/agents/factory/create_agent
+[create_agent](https://reference.langchain.com/python/langchain/agents/factory/create_agent) · [Tools](https://docs.langchain.com/oss/python/langchain/tools) · [Structured output](https://docs.langchain.com/oss/python/langchain/structured-output)

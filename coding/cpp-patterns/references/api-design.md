@@ -23,7 +23,7 @@ Pick one approach per layer:
 - Exceptions (common for library boundaries)
 - Status code + out-params
 - `std::optional` for absence
-- `std::expected` (C++23; GCC 12+/Clang 16+/MSVC 19.33+) or a local equivalent on older toolchains
+- `std::expected<T, E>` for a value or diagnostic. In C++23 mode check `__cpp_lib_expected >= 202202L` after including `<version>`; monadic operations such as `and_then` require `202211L`. The compiler version alone does not identify the standard library. On C++20 use the project’s result type.
 
 Avoid mixing styles within a single API.
 
@@ -31,7 +31,7 @@ When exceptions are disabled, define and document a consistent error-value conve
 
 ## Return by value
 
-Return by value when reasonable; rely on move elision.
+Return a local result as `return value;`. Named return value optimization is optional; the non-elided path must still be valid. `return std::move(value);` prevents NRVO. A same-type prvalue such as `return Result{args};` constructs the result directly. [Copy elision](https://eel.is/c++draft/class.copy.elision)
 
 Prefer named result structs when a function naturally returns multiple values.
 

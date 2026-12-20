@@ -1,39 +1,22 @@
-# Sensors for Home Automation and Practical Monitoring
+# Home automation: state and recovery
 
-Use this when the task is closer to domotica, environment sensing, or binary sensor logic.
+Separate a measured state from the decision an automation makes. In [Home Assistant](https://www.home-assistant.io/integrations/binary_sensor/), a binary sensor's device class determines how `on` and `off` are presented. `unknown` and `unavailable` are not synonyms for `off`.
 
-## Common home-automation sensor classes
+| Observation | Supported inference | Missing evidence |
+|---|---|---|
+| Reed contact changes | Door opened or closed after polarity mapping | Who crossed, direction or room count |
+| PIR fires | Motion detected in its field of view | Still occupancy or vacancy after silence |
+| Doorway beam interrupted | Passage candidate | Direction or number of people in a group |
+| Leak probe changes state | Contact at the probe location | Absence of water elsewhere |
 
-- `binary_sensor` style events: door, motion, leak, smoke, vibration alarm
-- environmental sensors: temperature, humidity, pressure, CO2, light
-- presence/occupancy sensors: PIR, mmWave, Bluetooth-derived presence
-- utility sensors: power, water flow, energy pulses
+## Occupancy example
 
-## Good automation design
+Keep the raw `binary_sensor` for motion separate from derived occupancy. Refresh a vacancy deadline on each valid motion event. Before clearing, check for a later observation, an independent presence signal and sensor availability. If motion is the only input, label the result as a timeout estimate rather than confirmed vacancy.
 
-- model simple states first
-- trigger on clean transitions
-- add cooldowns and quiet periods where needed
-- keep fail-safe behavior obvious
-- distinguish sensing from actuation
+Test a stationary occupant, a second motion event just before expiry, loss of the sensor while active and a restart during the hold period. On restart, recover a persisted deadline or wait for fresh evidence. Home Assistant [trigger `for` intervals](https://www.home-assistant.io/docs/automation/trigger/) reset on restart or automation reload.
 
-## Preferred simple hardware
+## Transport failures
 
-- reed switch or Hall sensor for open/closed
-- PIR for basic motion
-- DHT22/BME280-class sensors for climate
-- leak probe for water detection
-- break-beam only when a path crossing truly matters
+For [MQTT binary sensors](https://www.home-assistant.io/integrations/binary_sensor.mqtt/), separate state from availability. A retained message can restore an old state immediately after subscription. Track freshness independently. Use expiry only if the publisher refreshes the state on a known cadence; a healthy change-only contact can be silent for days.
 
-## Agent guidance
-
-When asked to design a sensor-based home automation setup:
-1. identify whether the user needs measurement, occupancy, or event detection
-2. choose the simplest reliable sensor per zone
-3. specify wiring and power domain
-4. describe debounce, polling interval, and failure modes
-5. if using Home Assistant semantics, name likely entities as `sensor.*` or `binary_sensor.*`
-
-## Distilled source notes
-
-This reference borrows the most reusable patterns from Home Assistant binary-sensor conventions and practical smart-home project writeups: clean state transitions, explicit entity meaning, and preference for robust low-complexity hardware.
+Choose the actuator's response to missing data independently from the displayed state. For example, a lost leak probe should raise a sensor fault, not emit a dry transition.

@@ -1,8 +1,4 @@
-# Preserved source: games-and-vms-4.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Misc - Games, VMs & Constraint Solving (Part 4)
+# Games, VMs & Constraint Solving (Part 4)
 
 Additional constraint-solving and multi-layer artifact patterns. For earlier parts, see [games-and-vms.md](games-and-vms.md), [games-and-vms-2.md](games-and-vms-2.md), and [games-and-vms-3.md](games-and-vms-3.md).
 

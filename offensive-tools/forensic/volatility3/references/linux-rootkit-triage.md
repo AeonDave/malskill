@@ -5,31 +5,37 @@ Use this workflow when a Linux memory image shows hidden modules or processes, i
 ## Establish trustworthy symbols
 
 1. Hash the memory image and supplied ISF; keep both immutable.
-2. Pass `-s` the directory containing the Linux ISF JSON:
+2. Match the complete image banner to the debug kernel as in [Linux symbol setup](windows-memory-triage-flow.md#linux-memory-analysis). Pass the symbol root to `-s` (e.g. `symbols/` for `symbols/linux/kernel.json`):
 
 ```bash
 vol -q -s /path/to/symbols -f linux.mem linux.pslist.PsList
 ```
 
-3. Confirm symbol resolution with two independent views, such as `PsList` and `Lsmod`. Empty output or a plugin exception is a symbol/profile failure until proven otherwise.
-4. Capture `vol --version` and `vol -h`; canonical plugin class names change across releases.
+3. Compare `PsList` and `Lsmod` for plausibility. Both rely on the same symbols. An unsatisfied symbol requirement, a plugin exception and a successful query with no rows are different outcomes. Check missing pages, kernel features and plugin support before interpreting a negative result.
+4. Save `vol -h` with stderr: it includes the framework version and available plugin names. Version 2.28.2 rejects `vol --version`.
 
 ## Collect once, filter later
 
-Write each result and stderr to separate files. These views cover the shortest rootkit path:
+Use a fresh output directory and retain stderr, stdout and the exit status for each plugin. Keep partial output separate from successful reports.
 
 ```bash
-vol -q -s "$SYMBOLS" -f "$MEM" linux.pslist.PsList > pslist.tsv 2>pslist.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.psaux.PsAux > psaux.tsv 2>psaux.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.envars.Envars > envars.tsv 2>envars.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.sockstat.Sockstat > sockstat.tsv 2>sockstat.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.kmsg.Kmsg > kmsg.tsv 2>kmsg.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.lsmod.Lsmod > lsmod.tsv 2>lsmod.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.malware.hidden_modules.Hidden_modules > hidden_modules.tsv 2>hidden_modules.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.malware.modxview.Modxview > modxview.tsv 2>modxview.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.malware.check_modules.Check_modules > check_modules.tsv 2>check_modules.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.tracing.tracepoints.CheckTracepoints > tracepoints.tsv 2>tracepoints.stderr
-vol -q -s "$SYMBOLS" -f "$MEM" linux.tracing.ftrace.CheckFtrace > ftrace.tsv 2>ftrace.stderr
+collect() {
+    local name=$1 plugin=$2 rc=0
+    vol -q -s "$SYMBOLS" -f "$MEM" "$plugin" > "$name.tsv" 2> "$name.stderr" || rc=$?
+    printf '%s\t%s\n' "$plugin" "$rc" >> status.tsv
+    if (( rc != 0 )); then mv -- "$name.tsv" "$name.partial"; fi
+}
+collect pslist linux.pslist.PsList
+collect psaux linux.psaux.PsAux
+collect envars linux.envars.Envars
+collect sockstat linux.sockstat.Sockstat
+collect kmsg linux.kmsg.Kmsg
+collect lsmod linux.lsmod.Lsmod
+collect hidden_modules linux.malware.hidden_modules.Hidden_modules
+collect modxview linux.malware.modxview.Modxview
+collect check_modules linux.malware.check_modules.Check_modules
+collect tracepoints linux.tracing.tracepoints.CheckTracepoints
+collect ftrace linux.tracing.ftrace.CheckFtrace
 ```
 
 ## Interpret module evidence

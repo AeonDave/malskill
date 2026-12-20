@@ -1,8 +1,4 @@
-# Preserved source: games-and-vms.md
-
-This reference is a debrandized preservation copy of imported CTF-skill material. It keeps technical techniques, code patterns, workflows, and decision cues while removing challenge, platform, and competition branding. Treat it as a domain knowledge bank loaded after the concise SKILL.md routing guidance.
-
-# CTF Misc - Games, VMs & Constraint Solving (Part 1)
+# Games, VMs & Constraint Solving (Part 1)
 
 ## Table of Contents
 - [WASM Game Exploitation via Patching](#wasm-game-exploitation-via-patching)

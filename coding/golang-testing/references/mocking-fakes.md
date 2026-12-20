@@ -2,9 +2,9 @@
 
 ## Prefer fakes for most tests
 
-A fake is a small in-memory implementation of a dependency. It tends to be simpler and more robust than a mock.
+Run the same behavioral contract against the fake and real implementation for the cases the test relies on. Specify missing IDs, duplicate saves, canceled requests and whether a returned value is a snapshot.
 
-Example: fake repository
+This fake models overwrite-by-ID and cancellation already visible after locking. It assumes `User` has value-only fields and `ID` is a string. Copy mutable slices and maps on both ingress and egress if callers expect snapshots; the mutex alone protects only repository operations.
 
 ```go
 type UserRepo interface {
@@ -23,6 +23,7 @@ func NewFakeUserRepo() *FakeUserRepo {
 
 func (r *FakeUserRepo) Get(ctx context.Context, id string) (User, error) {
     r.mu.Lock(); defer r.mu.Unlock()
+    if err := ctx.Err(); err != nil { return User{}, err }
     u, ok := r.users[id]
     if !ok { return User{}, ErrNotFound }
     return u, nil
@@ -30,6 +31,7 @@ func (r *FakeUserRepo) Get(ctx context.Context, id string) (User, error) {
 
 func (r *FakeUserRepo) Save(ctx context.Context, u User) error {
     r.mu.Lock(); defer r.mu.Unlock()
+    if err := ctx.Err(); err != nil { return err }
     r.users[u.ID] = u
     return nil
 }

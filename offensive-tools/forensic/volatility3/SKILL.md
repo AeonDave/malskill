@@ -2,7 +2,7 @@
 name: volatility3
 description: "Volatility3 memory forensics; process, module, network, registry, file, and suspicious-artifact triage from RAM images."
 license: VSL-1.0
-compatibility: "Python 3.6+; Linux/macOS/Windows."
+compatibility: "Volatility 3 2.28.2: Python 3.8+; Linux/macOS/Windows."
 metadata:
   author: AeonDave
   version: "2.2"
@@ -12,32 +12,16 @@ metadata:
 
 Memory forensics — extract processes, network state, credentials, files, and malware artifacts from RAM images.
 
-## Installation
+## Installation and symbols
 
 ```bash
-pip install volatility3
-# or
-git clone https://github.com/volatilityfoundation/volatility3 && cd volatility3 && pip install -e .
-
-# Verify
-python3 vol.py --help
-
-# Alias (convenience)
-alias vol='python3 /path/to/volatility3/vol.py'
+python3 -m pip install volatility3
+vol --help
 ```
 
-## Symbol Tables (Windows)
+The examples use `python3 vol.py` from the root of a [source checkout](https://github.com/volatilityfoundation/volatility3) installed with `python3 -m pip install -e .`. For a package install, replace that prefix with `vol`. Check the local plugin list before translating older commands.
 
-Volatility 3 auto-downloads symbol tables for most Windows versions. If offline:
-
-```bash
-# Download ISF symbol packs from:
-# https://github.com/volatilityfoundation/volatility3/releases (windows.zip, mac.zip, linux.zip)
-# Extract to: volatility3/volatility3/symbols/
-
-# Verify symbols available
-python3 vol.py -f memory.raw isfinfo
-```
+Windows can fetch missing PDBs online. For offline work, keep the [symbol pack](https://github.com/volatilityfoundation/volatility3/tree/v2.28.2#symbol-tables) as `symbols/windows.zip` and test the actual image with `vol --offline -s ./symbols -f memory.raw windows.info`. An entry in `isfinfo` alone does not establish a match. For manual conversion or Linux banners, load [symbol troubleshooting](references/windows-memory-triage-flow.md#symbol-table-troubleshooting).
 
 ---
 
@@ -67,12 +51,8 @@ python3 vol.py -f memory.raw windows.pslist
 # Process tree (shows parent/child relationships)
 python3 vol.py -f memory.raw windows.pstree
 
-# Process scan (finds hidden/unlinked processes)
+# Pool scan can also return terminated processes
 python3 vol.py -f memory.raw windows.psscan
-
-# Compare pslist vs psscan — differences = hidden processes
-diff <(python3 vol.py -f memory.raw windows.pslist 2>/dev/null | awk '{print $2}' | sort) \
-     <(python3 vol.py -f memory.raw windows.psscan 2>/dev/null | awk '{print $2}' | sort)
 
 # Detailed process info (PID, PPID, handles, threads, path)
 python3 vol.py -f memory.raw windows.cmdline     # command line of each process
@@ -90,10 +70,12 @@ python3 vol.py -f memory.raw windows.handles --pid 1234
 - `CreateTime` — when process started
 - `Offset(V)` — virtual memory address
 
+Compare `pslist` and `psscan` by process object offset in the same address space, PID and creation time. A scan-only record is a lead, not proof of hiding: inspect `ExitTime`, PID reuse and acquisition gaps. See the [batch comparison](references/windows-memory-triage-flow.md#batch-triage-script).
+
 **Suspicious indicators:**
 - `svchost.exe` with no parent `services.exe`
 - `explorer.exe` with parent other than `userinit.exe`
-- Duplicate `lsass.exe`, `csrss.exe`, `smss.exe`
+- Unexpected process counts for the session and boot phase; multiple `csrss.exe` instances across sessions are normal.
 - Process name with extra space or unicode lookalike
 
 ### Network Analysis
@@ -105,11 +87,11 @@ python3 vol.py -f memory.raw windows.netstat
 # All network artifacts (broader)
 python3 vol.py -f memory.raw windows.netscan
 
-# Sort by PID for process correlation
-python3 vol.py -f memory.raw windows.netscan 2>/dev/null | sort -k5 -n
+# Sort the default tab-separated rows by PID, not ForeignAddr
+python3 vol.py -f memory.raw windows.netscan | sort -t $'\t' -k8,8n
 ```
 
-**Fields:** LocalAddr, LocalPort, ForeignAddr, ForeignPort, State, PID, Owner, Created
+**Fields:** Offset, Proto, LocalAddr, LocalPort, ForeignAddr, ForeignPort, State, PID, Owner, Created
 
 ### Memory Region Analysis
 
@@ -186,8 +168,6 @@ python3 vol.py -f memory.raw windows.cachedump
 python3 vol.py -f memory.raw windows.lsadump
 ```
 
-**Note**: First run requires internet to fetch the ntkrnlmp symbol pack for the target OS version. Run foreground or in a persistent session — background jobs (e.g. `nohup &`) may be killed when the shell idles.
-
 ### Registry
 
 ```bash
@@ -216,9 +196,6 @@ python3 vol.py -f memory.raw windows.dumpfiles --virtaddr 0xXXXXXXXXXXXX
 
 # Dump all files (slow on large dumps)
 python3 vol.py -f memory.raw windows.dumpfiles
-
-# Dump process executable
-python3 vol.py -f memory.raw windows.procdump --pid 1234
 ```
 
 ### Process and Memory Dump
@@ -227,14 +204,14 @@ python3 vol.py -f memory.raw windows.procdump --pid 1234
 # Dump full process memory
 python3 vol.py -f memory.raw windows.memmap --pid 1234 --dump
 
-# Dump process executable (pe header reconstruction)
-python3 vol.py -f memory.raw windows.procdump --pid 1234
+# Dump process executable (<pid>.<name>.<imagebase>.dmp)
+python3 vol.py -f memory.raw windows.pslist --pid 1234 --dump
 
-# Dump specific DLL from process
+# Dump mapped DLLs from the process
 python3 vol.py -f memory.raw windows.dlllist --pid 1234 --dump
 
-# Extract strings from dumped memory
-strings -n 8 pid.1234.0x400000.dmp | grep -i flag
+# Search the memmap dump, not the reconstructed executable
+strings -n 8 pid.1234.dmp | grep -i flag
 ```
 
 ### User and Session
@@ -246,9 +223,6 @@ python3 vol.py -f memory.raw windows.getservicesids
 
 # Environment variables per process
 python3 vol.py -f memory.raw windows.envars --pid 1234
-
-# Clipboard content
-python3 vol.py -f memory.raw windows.clipboard
 ```
 
 ### Other Useful Plugins
@@ -263,10 +237,7 @@ python3 vol.py -f memory.raw windows.svcscan
 # Mutexes (malware often creates unique mutex)
 python3 vol.py -f memory.raw windows.handles --pid 1234 2>/dev/null | grep Mutant
 
-# Atoms (message hooks, global vars)
-python3 vol.py -f memory.raw windows.atoms
-
-# Detect process hooks
+# Inspect kernel system call table entries, not per-process hooks
 python3 vol.py -f memory.raw windows.ssdt
 ```
 
@@ -322,7 +293,7 @@ vol windows.netscan > netscan.txt
 vol windows.cmdline > cmdline.txt
 
 # Phase 2 — anomaly hunt
-diff <(awk '{print $2}' pslist.txt | sort) <(awk '{print $2}' psscan.txt | sort)
+# Compare only successful, nonempty reports as above; column 2 is PPID, not PID.
 grep -E "443|8080|4444|1337" netscan.txt        # suspicious ports
 grep -E "Temp|AppData|ProgramData" cmdline.txt  # suspicious paths
 
@@ -352,10 +323,10 @@ python3 vol.py -f memory.raw windows.cmdline --pid 1234
 python3 vol.py -f memory.raw windows.malfind --pid 1234
 
 # 4. Dump process binary
-python3 vol.py -f memory.raw windows.procdump --pid 1234
+python3 vol.py -f memory.raw windows.pslist --pid 1234 --dump
 
 # 5. Check strings in dumped binary
-strings -n 8 pid.1234.*.exe | grep -iE "flag|key|pass|http|C2"
+strings -n 8 1234.*.dmp | grep -iE "flag|key|pass|http|C2"
 ```
 
 ### Workflow 3: File extraction from memory
@@ -395,7 +366,7 @@ python3 vol.py -f memory.raw linux.pagecache.InodePages --find /etc/shadow --dum
 
 | Goal | Command |
 |------|---------|
-| Find hidden processes | `windows.psscan` vs `windows.pslist` diff |
+| Triage scan-only processes | Compare `windows.psscan` with `windows.pslist`, then check exit and creation times |
 | Find C2 connections | `windows.netscan` → look for unusual foreign IPs/ports |
 | Find injected shellcode | `windows.malfind` → MZ header in RWX VAD |
 | Recover deleted file | `windows.filescan` → `windows.dumpfiles --virtaddr` |

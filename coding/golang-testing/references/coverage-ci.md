@@ -1,34 +1,17 @@
-# Coverage and CI
+# Go coverage and CI
 
-## Coverage basics
+Run from the module root. The test package set and the instrumentation set are different: `./...` selects tests, while `-coverpkg` selects which matching packages contribute instrumented code. Without it, each test normally measures its own package.
 
 ```bash
-go test -cover ./...
-go test -coverprofile=coverage.out ./...
-go tool cover -func=coverage.out
+go test -count=1 -coverpkg=./... -coverprofile=coverage.out ./... &&
+    go tool cover -func=coverage.out
+# Interactive inspection after a successful run
 go tool cover -html=coverage.out
 ```
 
-## Coverage targets
+- A helper exercised only through another package can be absent from that package's default coverage. Compare profiles only with the same package patterns, build tags, platform and generated-file exclusions. Report statement coverage, not branch coverage.
+- Use `-covermode=atomic` for concurrent execution counts. The default `set` records only whether a statement ran. Race-enabled coverage defaults to atomic; coverage itself does not detect races.
+- Run `go test -race ./...` on a supported build. Preserve the test exit status before publishing a profile. A stale or partial profile is not evidence that the suite passed.
+- Separate a missed assertion from a missed execution path: add a negative case that fails when the behavior changes, not just another call through the same statements.
 
-Treat coverage as a *signal*, not a goal.
-- critical logic should be well-covered
-- prefer meaningful assertions over “line hits”
-
-## About excluding files
-
-Excluding generated code or packages from coverage is **repo-specific**.
-Common approaches include:
-- generating a combined profile and filtering paths
-- using `-coverpkg` to include relevant packages
-
-Avoid recommending build-tag tricks generically unless the repo already uses them.
-
-## CI integration
-
-Run at least:
-- `go test ./...`
-- `go test -race ./...` (where feasible)
-- coverage profile generation
-
-Prefer incremental coverage gates on critical packages instead of a single global threshold that encourages low-signal tests.
+[Go test flags](https://pkg.go.dev/cmd/go#hdr-Testing_flags) · [Coverage profiles](https://go.dev/blog/cover)

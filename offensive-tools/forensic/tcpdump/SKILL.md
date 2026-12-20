@@ -198,7 +198,7 @@ not / !                   # negation
 # Exclude specific host from capture
 'not host 10.0.0.1'
 
-# TCP SYN-ACK only (established connections)
+# SYN and ACK set; this alone does not prove a completed handshake
 'tcp[tcpflags] & (tcp-syn|tcp-ack) == (tcp-syn|tcp-ack)'
 
 # Large packets (data transfer detection)
@@ -261,16 +261,9 @@ tcpdump -nn -r capture.pcap 'tcp[tcpflags] & tcp-rst != 0' | wc -l
 tcpdump -nn -r capture.pcap 'udp' | awk '{print $5}' | sort | uniq -c | sort -rn
 ```
 
-### Workflow 4: Find C2 beaconing
+### Workflow 4: Check periodicity
 
-```bash
-# Regular intervals from same source to same dest
-tcpdump -nn -r capture.pcap 'host SUSPECT_IP' | awk '{print $1}' | \
-  awk 'NR>1{printf "%.1f\n", $1-prev} {prev=$1}' | sort | uniq -c | sort -rn | head
-
-# Long-duration connection (persistent C2)
-# → look for connections with many packets over long time window
-```
+For one endpoint pair and service, compare start times of distinct conversations, not adjacent packet times. Use epoch seconds (`tcpdump -tt`) rather than subtracting formatted clock strings. Account for retransmissions, capture gaps and scheduled legitimate traffic. See the [offline stream workflow](references/forensic-capture-flow.md#tcp-stream-reassembly).
 
 ### Workflow 5: Extract files from PCAP
 
@@ -281,8 +274,8 @@ sudo apt install tcpflow
 tcpflow -r capture.pcap -o output_dir/
 
 # Or with NetworkMiner (Windows GUI)
-# Or reassemble TCP streams with tshark:
-tshark -r capture.pcap -z follow,tcp,raw,0 2>/dev/null | xxd -r -p > stream0.bin
+# The follow report contains headers and both directions, not a binary file.
+tshark -n -q -r capture.pcap -z follow,tcp,raw,0 > stream0.txt
 ```
 
 ---
@@ -294,7 +287,7 @@ tshark -r capture.pcap -z follow,tcp,raw,0 2>/dev/null | xxd -r -p > stream0.bin
 sudo tcpdump -i eth0 -nn -A 2>/dev/null | grep -i "password\|flag\|secret"
 
 # Save and display simultaneously
-sudo tcpdump -i eth0 -nn -s 0 -w capture.pcap | tcpdump -nn -r -
+sudo tcpdump -i eth0 -nn -s 0 -U -w - | tee capture.pcap | tcpdump -nn -r -
 
 # Rotate files every 5 minutes (long capture)
 sudo tcpdump -i eth0 -nn -s 0 -G 300 -w "capture_%Y%m%d_%H%M%S.pcap"
