@@ -4,7 +4,7 @@ description: "Find vulnerabilities by reading source code, ideally with a build 
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Source review technique
@@ -34,6 +34,7 @@ Do not make a fuzzer or symbolic-execution harness built from guessed assertions
    - A privileged operation stays inside the scope the caller is entitled to: path, account, tenant, memory region.
    - An operation that must happen once, in order or within a limit still does under repetition, reordering and concurrency (single-use tokens, workflow steps, balances, quotas).
    - An analysis (verifier, type or borrow checker, policy engine, parser) never accepts an input that violates the property it exists to enforce.
+   - An object submitted to an asynchronous API has exactly one owner after each return code. Enumerate the callee's codes and the request flags that select them: queued (`-EINPROGRESS`), queued as backlog (`-EBUSY` from `crypto_enqueue_request()` when `MAY_BACKLOG` is set), rejected (`-ENOSPC`). A caller that completes the request on anything but one "pending" code frees an object the callee still holds (krb5enc, Linux 6.15 to 6.18, [Phrack 73](https://phrack.org/issues/73/a-journey-into-kernel-exploit-development-in-the-llm-era#article)). Sibling code that handles the other code shows what the missing branch looks like.
    - A rule applies only under the conditions that make it true (width, signedness, type, state). Sibling rules that already check those conditions show what a missing check looks like (a null-check shortcut written for 64-bit compares, applied to a 32-bit compare).
 2. **Break the invariants that guard consequential operations.** Find the path, input or interleaving that violates each one, build that input, run it, and compare the result with the secure behavior.
 3. **For a component with a property that must hold for every input** (a verifier, type checker, compiler pass, authorization or sandbox policy, secure-boot or update flow), write an informal correctness proof: the theorem the component should satisfy, definitions, assumptions, and the lemmas the theorem needs, each tied to the code meant to discharge it. The proof need not be correct; its purpose is to surface claims. Every lemma the code does not discharge is a candidate counterexample: build the input that realizes it.

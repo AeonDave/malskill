@@ -4,7 +4,7 @@ description: "Discover and validate vulnerabilities in applications, services, s
 license: MIT
 metadata:
   author: AeonDave
-  version: "2.2"
+  version: "2.3"
 ---
 
 # Vulnerability Research

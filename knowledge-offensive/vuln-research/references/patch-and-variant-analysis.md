@@ -10,6 +10,15 @@ Load when a patch or established root cause provides a lead for comparing revisi
 4. Apply the same relevant normal and suspect cases to both revisions when executable. Verify that the case reaches the intended path: a fixed build failing during setup or rejecting every input does not demonstrate a correct fix.
 5. Keep a patch-derived hypothesis separate from a demonstrated vulnerability. If builds cannot be reproduced, preserve the static argument and the exact missing comparison.
 
+## Reproduce the bug from the patch
+
+When source and a build are available, the fix commit defines both sides of the experiment.
+
+1. Build the parent of the fix commit as the target and the fixed commit as the control, from the same configuration. Keep a code index or an editor-free browsing tool at hand; the work is reading the changed function, its callers and the data it owns.
+2. Drive the reproduction by the cheapest method that can reach the path: directed fuzzing to the patch area, or an agent with code browsing, a VM console and a debugger. For the Linux kernel numbers and tool sets, load [kernel fuzzing and reproduction](../../../offensive-techniques/fuzzing-technique/references/kernel-fuzzing-and-reproduction.md).
+3. Accept the PoC when it triggers on the parent build after a reboot and does not trigger on the fixed build. A crash that depends on debugger-forced state (a forced return value, patched memory) demonstrates the primitive, not the trigger; ask for the uninstrumented version.
+4. For an agent-produced PoC, record whether the bug predates the model's knowledge cutoff and compare rates on both sides before crediting the method.
+
 ## Check the patch in another binary
 
 Use when source or version labels cannot establish whether a target build contains the relevant correction.

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux/Windows/macOS; source-available and binary-only targets; local and remote environments."
 metadata:
   author: AeonDave
-  version: "1.4"
+  version: "1.5"
   language: multi
 ---
 
@@ -190,6 +190,7 @@ When using this skill, the agent should output:
 
 ## References
 
+- [references/kernel-fuzzing-and-reproduction.md](references/kernel-fuzzing-and-reproduction.md) — Load for Linux kernel targets: syzkaller description coverage, reproduction from a fix commit, trigger tuning without root, and exploitability judgment.
 - [references/android-fuzzing.md](references/android-fuzzing.md) — Load for Android native, JNI, managed-parser, or Binder campaigns: select the execution boundary, validate coverage, and replay with device-specific evidence.
 - [references/harness-writing.md](references/harness-writing.md) — Load when building or repairing deterministic harnesses or request models before scaling a campaign.
 - [references/binary-fuzzing.md](references/binary-fuzzing.md) — Load for binary-only targets, instrumentation choices, and persistent/coverage workflows without source.
