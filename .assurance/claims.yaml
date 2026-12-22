@@ -29,6 +29,7 @@ content_currency:
   # executions, source checks and open categories. Incremental reviews retain the baseline date.
   # Incremental ai, coding, hardware and knowledge-offensive review: f7e2677.
   # See reviews/2026-12-20.md. Full-review dates remain unchanged.
+  # Incremental knowledge-offensive review and six receipts: 4478d9d, see reviews/2026-12-22.md.
   verified_digest:
     ai: 3503739832236efbb699ce7deedab44f700748afa08390cde955ca0a80adf958
     behaviours: 367c2d7d0d4e565643899122546c65f8e95638df38731a5f99d25802484e7edb
@@ -36,7 +37,7 @@ content_currency:
     coding-behaviours: a97132a0a35aafa9bd79522f2274d21b3cdb58ea2d6b698abea63e7eeb2bc301
     hardware: 8d3b8316ffe063aad5d12a9aa52d277fdd116d6be5fb6761e8c9bc215eb8f7df
     harness-dev: a7fd6b94d8c0f8f607881058e78400830b58b11a14167c7afd868292256a421a
-    knowledge-offensive: 4a01e673b9b339fabbea5ddc84b96a2e760700de87bd554aab8e81578464c1dd
+    knowledge-offensive: e000697967c80787b382562e8dbeef70d2def8dc12dae5fe5ea1603229d80ad4
     offensive-coding: 14eb62214645157531c5b834cf7a7aa035e0e27e61353a7793e99bb5f688819a
     offensive-ctf: 9c7540f4d625e3c7c1ed9d54a77c1bb8418d72fa430b5dc9d3114a478536df61
     offensive-tools: a4c49e2c70be61990d29b9ef07287a9203df4ab178092f5ee026d9da58834da2
@@ -152,3 +153,13 @@ content_currency:
       revision: "3198892376ae96090d3d7e63c2c5b1a4948e3059"
       files:
         offensive-tools/windows/evil-winrm/SKILL.md: "6579b54f0d30e61ed0d6d2ba8d0516ffb716ac30c9f626448068db35863781ea"
+    - reviewed: 2026-12-22
+      base: "3bc321e1b1168aad208ae4c23baad15f802cf422"
+      revision: "4478d9d2c2e212dc90956d7528ff3767a9a98d0e"
+      files:
+        offensive-ctf/pwn-ctf/SKILL.md: "1b9efab486f8775e0033e93a3379f4ce90c73fd89372cea228a73c32c082db00"
+        offensive-ctf/pwn-ctf/references/kernel.md: "1c9fa682dc7693c4ae320b6b5de14263359cfe7372e1063897020a56a7ae3acf"
+        offensive-techniques/fuzzing-technique/SKILL.md: "cff5124b59074ed06f5adcafb823b004584b105808a41a4cc59ee298d1e03ece"
+        offensive-techniques/fuzzing-technique/references/kernel-fuzzing-and-reproduction.md: "491206feac778e416b35819a73e4a6e98b8c7a7df0af265ab5b7ebc29f4ee640"
+        offensive-techniques/oracle-verification-technique/SKILL.md: "337518dc0b8119b5ed7da35a2730d330b71f20082905dfd213162b617c3e56d5"
+        offensive-techniques/source-review-technique/SKILL.md: "03e91a21c709929e887fc1908acc5822d40efdef92961e15c93ade3fc190e4c8"
