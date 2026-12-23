@@ -27,6 +27,21 @@ def extract_strings(data: bytes, min_len: int = 6) -> tuple[list[str], list[str]
 
 # ── IOC patterns ─────────────────────────────────────────────────────────────
 
+_B58 = "[1-9A-HJ-NP-Za-km-z]"
+
+
+def _base58_addr(prefix: str, body: str, extra: str = "") -> re.Pattern[str]:
+    """prefix + `body` (a regex quantifier bound) base58 characters (or `extra`), with a digit, outside base64 runs.
+
+    The digit rules out camelCase identifiers of address length; the bounds stop '+' and '/'
+    inside base64 blobs from acting as word boundaries.
+    """
+    tail = (rf"(?<![A-Za-z0-9+/]){prefix}(?={_B58}{{{body}}}(?![A-Za-z0-9+/]))"
+            rf"(?=[1-9A-HJ-NP-Za-km-z]*[1-9]){_B58}{{{body}}}(?![A-Za-z0-9+/])")
+    return re.compile(f"(?:{tail}){extra}")
+
+
+
 IOC_PATTERNS = {
     # Network indicators
     "URL": re.compile(r"https?://[^\s\"'<>]{4,}"),
@@ -59,11 +74,25 @@ IOC_PATTERNS = {
     "Pastebin": re.compile(r"pastebin\.com/(?:raw/)?[A-Za-z0-9]{8}"),
     "UserAgent": re.compile(r"Mozilla/\d\.\d\s*\([^)]+\)", re.IGNORECASE),
 
-    # Crypto wallets
+    # Crypto wallets: shape only, no checksum. Leading characters and lengths follow each
+    # chain's address spec; base58Check coins with a nonzero version byte are 34 characters.
+    # Chains with a single leading character go through _base58_addr().
     "Bitcoin_Addr": re.compile(r"\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b"),
     "Bitcoin_Bech32": re.compile(r"\bbc1[ac-hj-np-zAC-HJ-NP-Z02-9]{11,71}\b"),
+    "BitcoinCash_Addr": re.compile(
+        r"\b(?:bitcoincash:)?(?:[qp][qpzry9x8gf2tvdw0s3jn54khce6mua7l]{41}|[QP][QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{41})\b"
+    ),
     "Ethereum_Addr": re.compile(r"\b0x[0-9a-fA-F]{40}\b"),
-    "Monero_Addr": re.compile(r"\b4[0-9AB][1-9A-HJ-NP-Za-km-z]{93}\b"),
+    "Litecoin_Addr": _base58_addr("[LM]", 33, r"|\bltc1[ac-hj-np-zAC-HJ-NP-Z02-9]{11,71}\b"),
+    "Dogecoin_Addr": _base58_addr("D", 33),
+    "Dash_Addr": _base58_addr("X", 33),
+    "Tron_Addr": _base58_addr("T", 33),
+    "Zcash_Addr": re.compile(r"\bt[13][a-km-zA-HJ-NP-Z1-9]{33}\b"),      # transparent P2PKH/P2SH
+    "Ripple_Addr": _base58_addr("r", "24,34"),   # 25 to 35 characters in total
+
+    "Tezos_Addr": re.compile(r"\btz[123][a-km-zA-HJ-NP-Z1-9]{33}\b"),
+    "Stellar_Addr": re.compile(r"\bG[A-Z2-7]{55}\b"),
+    "Monero_Addr": re.compile(r"\b[48][1-9A-HJ-NP-Za-km-z]{94}\b"),       # 4 standard, 8 subaddress
     "Nano_Addr": re.compile(r"\b(?:nano|xrb)_[13][13-9a-km-uw-z]{59}\b"),
 
     # Credentials and secrets
@@ -481,8 +510,9 @@ _CATEGORY_WEIGHTS: dict[str, int] = {
     "PDB_Path": 2, "UNC_Path": 2,
     "Telegram": 5, "Discord_Webhook": 5, "Slack_Webhook": 5,
     "Pastebin": 3, "UserAgent": 1,
-    "Bitcoin_Addr": 4, "Bitcoin_Bech32": 4, "Ethereum_Addr": 4, "Monero_Addr": 4,
-    "Nano_Addr": 4,
+    "Bitcoin_Addr": 4, "Bitcoin_Bech32": 4, "BitcoinCash_Addr": 4, "Ethereum_Addr": 4,
+    "Litecoin_Addr": 4, "Dogecoin_Addr": 4, "Dash_Addr": 4, "Tron_Addr": 4, "Zcash_Addr": 4,
+    "Ripple_Addr": 4, "Tezos_Addr": 4, "Stellar_Addr": 4, "Monero_Addr": 4, "Nano_Addr": 4,
     "AWS_Key": 5, "AWS_Secret": 5, "Private_Key_Header": 5,
     "JWT_Token": 4, "Generic_API_Key": 4,
     "MD5_Hash": 1, "SHA1_Hash": 1, "SHA256_Hash": 1,
