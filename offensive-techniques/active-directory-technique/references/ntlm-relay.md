@@ -118,8 +118,16 @@ Responder and ntlmrelayx conflict on port 445. Run ntlmrelayx for relay; Respond
 | ADCS HTTP endpoint | Certificate request | Domain auth certificate (→ DCSync) |
 | LDAP (DC, no channel binding) | Create computer account | RBCD → DA impersonation |
 | LDAP + delegate-access | RBCD setup | Impersonate any user to target |
+| Same host (reflection) | Machine NTLM handshake or service ticket relayed back to the coerced host | SYSTEM on the coerced host, per branch (see below) |
 
 Priority: ADCS relay (ESC8) > LDAP relay > SMB relay.
+
+**Same-host reflection branches** — "reflection is blocked" is false; each patch closes one branch. After each reflection patch, enumerate the protocol and ticket paths it does not cover.
+- NTLM via the SMB client: the CVE-2025-33073 fix (June 2025, `mrxsmb.sys`) rejects NTLM to a server whose challenge carries marshalled target info (`CredUnmarshalTargetInfo` on the target name succeeds); it is not a generic loopback check ([MSRC](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-33073), [analysis](https://www.synacktiv.com/en/publications/ntlm-reflection-is-dead-long-live-ntlm-reflection-an-in-depth-analysis-of-cve-2025)).
+- Kerberos, Ghost SPN: an extra `HOST/` or `CIFS/` SPN on the target computer account whose hostname has no DNS record; bypassed the 2025-33073 fix until CVE-2025-58726 (October 2025, SMB server `srv2.sys`) ([MSRC](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-58726), [write-up](https://www.semperis.com/blog/exploiting-ghost-spns-and-kerberos-reflection-for-smb-server-privilege-elevation)).
+- NTLM, local SMB server on an arbitrary TCP port: CVE-2026-24294 (March 2026); before the patch it worked by default on Windows Server 2025 but not on Windows 11 24H2, where SMB signing is enforced ([MSRC](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-24294), [write-up](https://synacktiv.com/en/publications/bypassing-windows-authentication-reflection-mitigations-for-system-shells-part-1)).
+- Kerberos, homoglyph SPN: accepted by the KDC's SPN normalization but not by DnsCache; CVE-2026-26128 (March 2026), local SYSTEM through a local forwarder ([MSRC](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-26128)).
+- HTTP endpoint (not same-host only, the attacker is remote): Windows Admin Center before 2.6.4 (Kestrel, no EPA) accepted remote Kerberos or NTLM reflection of a coerced machine authentication, giving the rights of the user running the application; CVE-2026-26119 (February 2026) ([MSRC](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-26119), [write-up](https://www.semperis.com/blog/what-you-need-to-know-windows-admin-center-remote-privilege-escalation-cve-2026-26119)).
 
 ---
 

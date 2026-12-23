@@ -40,9 +40,10 @@ High-value imports/patterns:
 
 1. Identify module metadata, vermagic, init/exit functions.
 2. Review hooks: syscall table, ftrace, kprobes, eBPF, LSM, netfilter.
-3. Inspect procfs/sysfs/debugfs interfaces.
-4. Look for hidden task/module/file/network logic.
-5. Correlate with persistence: `/etc/modules`, DKMS, initramfs, systemd loaders.
+3. Review registrations, not only hooks: `request_irq()` and `request_threaded_irq()` (the name string lands in `/proc/interrupts`), platform device registration, the subsystem character nodes used to move data out (IIO, misc, hwmon) and the sysfs attributes user space must write to arm them.
+4. Inspect procfs/sysfs/debugfs interfaces.
+5. Look for hidden task/module/file/network logic.
+6. Correlate with persistence: `/etc/modules`, DKMS, initramfs, systemd loaders.
 
 ## Bootkit workflow
 

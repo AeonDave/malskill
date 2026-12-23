@@ -419,7 +419,7 @@ Pattern: an unprivileged service account holding `SeImpersonatePrivilege` coerce
 | Variant | Coercion mechanism | State |
 |---|---|---|
 | Hot Potato | WPAD + NBNS spoofing + HTTP→SMB relay | Patched pre-2017 on modern builds |
-| Rotten Potato | DCOM IStorage marshalled NTLM | Blocked by NTLM reflection fixes |
+| Rotten Potato | DCOM IStorage marshalled NTLM | Blocked by reflection mitigations, which apply per transition (protocol, ticket path), not globally — see the same-host reflection branches in [ntlm-relay.md](../../../offensive-techniques/active-directory-technique/references/ntlm-relay.md#relay-target-selection-strategy) |
 | Juicy Potato | Picks a COM server running as SYSTEM | Broken on 1809+ (COM IL checks) |
 | Rogue Potato | Fake OXID resolver on port 135 | Usually blocked; works on misconfigured hosts |
 | PrintSpoofer | Spooler RPC `IRemotePrintNotifyServer` → SYSTEM pipe | Works where spooler enabled |

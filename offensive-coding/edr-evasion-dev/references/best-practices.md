@@ -161,6 +161,13 @@ Each deployment must be byte-distinct:
 - Rotate `TimeDateStamp` (PE) or `BuildID` (ELF) per build.
 - Section names stay in the safe list (`SKILL.md` §11) — do not randomize (randomness is itself a signal).
 
+Measure the diversity before shipping a rotation:
+
+- Build at least 20 seeds; compare every pair positionally (`a[i] == b[i]`) and record the longest shared run per pair.
+- On x86-32 the positional floor is encoding padding: `0x00` high bytes of small immediates (`MOV r32, imm32` has no imm8 form) and `0xFF` sign bytes of disp32 stack slots. Report non-padding matches separately.
+- The `0xFF` share is the generator's choice, not the encoding's: emit the disp8 form (`89 45 fc`, not `89 85 00 ff ff ff`) for stack slots whose displacement from the frame base is in −128..+127.
+- The longest surviving run is an epilogue followed by the next prologue: shuffle function order and interleave junk functions to break it.
+
 Do not:
 
 - Ship the same binary twice (identical SHA-256 = shared signature).

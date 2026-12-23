@@ -320,6 +320,7 @@ Unpacking workflow:
    - Check class/architecture and `PT_LOAD` bounds: `p_offset + p_filesz` must fit the file and `p_filesz <= p_memsz`.
    - For a dynamically linked object, require a parseable `PT_DYNAMIC`/`DT_*` table; compare segment offsets/addresses with the process mappings.
    - A single mapped range does not prove a complete ELF; label it a segment dump until the ELF headers and required segments are present.
+   - Run the same command on the original sample: a `PT_LOAD` whose file range is the file tail with RWX flags, with the `PT_NOTE` entry missing or out of order, maps an appended segment — carve it as the infection body and expect `e_entry` or an entry trampoline to reach into it.
 7. Rerun triage and validate behavior against runtime traces.
 
 ### In-memory ELF loading

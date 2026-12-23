@@ -22,7 +22,7 @@ Turn a research lead into a defensible finding, a rejected hypothesis, or a prec
 
 Map the relevant chain: **controlled input or action → reachable processing → security decision/state → observable consequence**. Include callers, transformations, checks, ownership, and error paths needed to explain it.
 
-Prioritize plausible input control, consequential boundaries, changed or complex code, and the cost of resolving uncertainty. Language, a suspicious API, or a severity score alone does not select the best research path.
+Prioritize plausible input control, consequential boundaries, changed or complex code, code no analyzer or reviewer has examined, and the cost of resolving uncertainty. Reachable bugs persist where a subsystem is treated as dead or as good as dead, so a broad pass over unexamined code can outrank deep work on a picked-over core. Language, a suspicious API, or a severity score alone does not select the best research path.
 
 For each active lead, record one proposed failure, supporting evidence, the strongest alternative explanation, and the observation that would distinguish them. Follow one consequential unknown to an answer; expand to adjacent paths when the result gives a reason. When parallel work is useful, separate independent hypotheses and artifacts, with one integration owner.
 

@@ -33,6 +33,8 @@ Review the pipeline configuration files (`.github/workflows/*.yml`, `.gitlab-ci.
 ### 3. Pipeline Poisoning (Artifacts)
 - Identify if the pipeline builds the production Docker image or binaries.
 - If you can push code or control dependencies (e.g., typosquatting `package.json`), you can implant backdoors natively into the production deployment cycle.
+- **Source implant that survives review** (push access to a rarely rebuilt artifact such as a kernel, libc or firmware): a two-line change inside an existing function that grants privilege on a magic argument — an exact flag or argument combination no legitimate caller or test produces — and returns the function's normal error code; no new file, hook or exported symbol.
+- **What catches it**: per-commit checksums of the source tree against the upstream mirror, and a reviewer reading operators: an assignment (`=`) where a comparison (`==`) was expected on the caller's uid or role.
 
 #### Resolver and cache checks
 - **Python/pip**: `--extra-index-url` is not a lower-priority fallback: pip checks all configured locations and selects the best matching version. Audit installs for private names also exposed to public indexes; use a controlled source for those names. [pip install: finding packages](https://pip.pypa.io/en/stable/cli/pip_install/#finding-packages).

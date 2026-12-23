@@ -316,6 +316,18 @@ while (block < end) {
 
 ---
 
+## Appending code to an image
+
+Grow `.text` — raise `SizeOfRawData` (raw-aligned) and `VirtualSize` (section-aligned), keep the start's raw alignment — and place the body at its old end; grow `.data` the same way for the blob plus a new import descriptor. Every later section then moves in file and memory, so:
+
+- Update each moved section's `PointerToRawData` and `VirtualAddress`, and `SizeOfImage`.
+- Update every data-directory RVA that points into a moved section (import, export, reloc, resource, TLS, exception, load config) and the RVAs nested inside them (import descriptors, export tables, `.pdata` entries).
+- Before the loader's `.reloc` pass (which only adds the base delta), pre-apply the shift to every relocation target inside a moved range whose value points into a moved range, and re-base the `VirtualAddress` of each `.reloc` block that describes a moved page.
+
+A `.text` that grows by hundreds of KiB between a known-good copy and the sample is itself a triage signal.
+
+---
+
 ## TLS Directory (DataDirectory[9])
 
 For a normally loaded native image, the loader runs that image's TLS callbacks before its PE entry point. This does not make the callback the executable's C/C++ `main` or a DLL's user `DllMain`.

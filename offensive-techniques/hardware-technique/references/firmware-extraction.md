@@ -146,6 +146,8 @@ qemu-arm-static -L squashfs-root squashfs-root/usr/sbin/httpd
 | `/tmp/` (in running device) | Temp credentials, session tokens |
 | Build artifacts | Debug symbols, hardcoded IPs, internal hostnames |
 
+- Crash-counting recovery path: a device whose watchdog or service supervisor counts crashes and then rolls back to the alternate firmware bank or drops a login shell is not reached by a crash flood — CPU saturation makes each run last at least the dwell time, resetting the counter. When the service sets its clock on start from a plain-HTTP `Date` header, answer that request with a time before process start: elapsed time goes negative and one crash trips the counter (shown on one DVR).
+
 ---
 
 ## Tools summary

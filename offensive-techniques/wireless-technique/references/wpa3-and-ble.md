@@ -63,7 +63,7 @@ Password-dependent branches in SAE's PWE derivation leak through cache access pa
 No PSK — authentication via RADIUS server. Attack paths:
 
 1. **Evil twin EAP downgrade**: rogue AP advertises weaker EAP method (PEAP-MSCHAPv2) → client may accept → capture MSCHAPv2 hash → crack offline.
-2. **Certificate theft**: if client uses EAP-TLS, steal client certificate from host → use for legitimate auth.
+2. **Certificate theft**: if client uses EAP-TLS, take the client certificate and its key from the host store → use for legitimate auth. A card-backed client certificate cannot be exported (the key never leaves the card): use the card in place on the host (hook the minidriver's `CardAuthenticateEx` for the PIN, relay `CardSignData`) or capture the authenticated session after the user unlocks it — [smart-card-minidriver.md](../../../offensive-coding/windows-internals-dev/references/smart-card-minidriver.md).
 3. **RADIUS credential spray**: if RADIUS accepts EAP-PEAP, spray domain credentials.
 
 ```bash

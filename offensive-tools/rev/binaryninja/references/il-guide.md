@@ -113,11 +113,35 @@ for block in func_ssa:
     for inst in block:
         print(f"  {inst}")
 
-# Get definitions and uses of a variable
-var = func.hlil.vars[0]  # first variable
-defs = func.hlil.ssa_form.get_ssa_var_definition(var)
-uses = func.hlil.ssa_form.get_ssa_var_uses(var)
+# Get definitions and uses of a variable: get_ssa_* take an SSAVariable; a plain Variable
+# (func.hlil.vars[0]) raises ValueError("Expected SSAVariable")
+from binaryninja import SSAVariable
+var = func.hlil.vars[0]  # first variable; ssa_versions yields ints (none for aliased variables)
+ssa_var = SSAVariable(var, max(var.ssa_versions, default=0))  # latest SSA version, 0 = parameter/undefined
+defs = func.hlil.ssa_form.get_ssa_var_definition(ssa_var)
+uses = func.hlil.ssa_form.get_ssa_var_uses(ssa_var)
 ```
+
+MLIL SSA backward slice (use-def from a sink argument, one branch per PHI operand, pointer flow through the memory version read by the instruction):
+
+```python
+from binaryninja import MediumLevelILOperation as MLOP
+
+ssa = func.mlil.ssa_form if func.mlil is not None else None   # both Optional: None when IL generation fails
+if ssa is not None:
+    rets = [r for b in ssa for r in b if r.operation == MLOP.MLIL_RET]   # this function's exit sites (each r.src: list)
+    def slice_back(v, seen=frozenset()):            # v = SSAVariable(var, version)
+        if v in seen: return "LOOP"
+        d = ssa.get_ssa_var_definition(v)           # None at version 0 = parameter/undefined: continue at the callers' argument
+        if d is None: return "PARAM/UNDEF"
+        if d.operation == MLOP.MLIL_VAR_PHI:        # one branch per operand (d.src, merge target d.dest)
+            return [slice_back(o, seen | {v}) for o in d.src]
+        return d                                     # MLIL_CALL_SSA (v in d.output): slice the callee's rets
+    def memory_def(inst):                           # pointer flow: defining instruction of the version read here
+        return ssa.get_ssa_memory_definition(inst.ssa_memory_version)   # only *_SSA operation names occur in ssa_form
+```
+
+Listing notation: the version an instruction reads is `@ mem#N` (`ssa_memory_version`, `src_memory`); the version it defines is `mem#N = …` on a call (`output_dest_memory`) or `-> mem#N` on a store (`dest_memory`); `MLIL_MEM_PHI` merges versions (`dest_memory`, `src_memory` list). A pure load defines none.
 
 ## Lifting Architecture-Specific Code
 

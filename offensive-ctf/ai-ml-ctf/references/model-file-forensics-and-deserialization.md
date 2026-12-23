@@ -63,7 +63,21 @@ torch.save({"model_state_dict": P()}, "malicious.ckpt")
 
 - **Keras/HDF5**: a `Lambda` layer stores a serialized Python function executed on model load. Dump the model config (`h5dump`, or `keras` model JSON) and inspect `Lambda` `function` blobs and `config` for marshalled code. Legacy HDF5 Lambda calling `/bin/sh` is a classic PoC.
 - **GGUF (CVE-2024-34359)**: chat-template metadata is rendered with Jinja2; `{{ ... }}`/`{% ... %}` in the template means server-side template injection → RCE. Dump metadata with `gguf-dump`/`llama.cpp` tools and inspect `tokenizer.chat_template`.
-- **ONNX**: external-data tensors reference filesystem paths; crafted `external_data` location can traverse paths or read attacker-chosen files. Inspect with `onnx.load` (no execution) and check initializer external-data references.
+- **ONNX**: external data can sit in `graph.initializer`, `graph.sparse_initializer[].values/.indices`, `Constant` node attributes (`value`, `sparse_value`) and subgraphs. A default `onnx.load(path)` (`load_external_data=True`) reads the referenced files relative to the model directory — onnx v1.24.0 rejects an absolute `location` and a `..` path that leaves it — then erases the references it resolved (`data_location` back to `DEFAULT`, `external_data` emptied) and never touches the sparse carriers: the inspection itself performs the read and then hides it. onnxruntime < 1.27.0 read `sparse_initializer` external data in the `Graph` constructor, before `ValidateExternalDataPath()` ran, so a crafted model read a file outside the model directory when `InferenceSession()` was created (fixed in 1.27.0, PRs #28408, #28709, #28725). A `location` of `_ORT_MEM_ADDR_` or `_ORT_NATIVE_ENDIAN_MEM_ADDR_` makes onnxruntime copy `dims × element size` bytes from address `offset` by design; from a protobuf model the tags are rejected — on dense initializers already before 1.27.0, on sparse initializers since 1.27.0. Inspect without opening any referenced file:
+
+  ```python
+  import onnx
+  m = onnx.load(p, load_external_data=False)   # default load reads the files, then clears external_data
+  ts = [*onnx.external_data_helper._get_all_tensors(m),   # initializer, attribute t/tensors, subgraphs, functions
+        *(t for s in m.graph.sparse_initializer for t in (s.values, s.indices)),
+        *(t for n in m.graph.node for a in n.attribute     # Constant sparse_value lives in attribute.sparse_tensor
+          if a.type == onnx.AttributeProto.SPARSE_TENSOR for t in (a.sparse_tensor.values, a.sparse_tensor.indices))]
+  for t in ts:
+      if t.data_location == onnx.TensorProto.EXTERNAL:
+          print(t.name, {e.key: e.value for e in t.external_data})
+  ```
+
+  Flag every `data_location` other than `DEFAULT`: read the `location` and `offset` keys — either memory tag, an absolute path, anything but a plain file name beside the model, and any external reference in a sparse carrier (the pre-1.27.0 path around validation). Graph-level implants and their detection: [model-attacks.md](model-attacks.md#graph-level-backdoor-in-a-deployed-onnx-llm).
 - **Safetensors**: no code path, but the JSON header carries arbitrary `__metadata__` — a frequent hiding spot for flags/keys. Read the header without loading tensors:
 
 ```python

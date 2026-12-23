@@ -26,6 +26,16 @@ Invariants:
 - `p_filesz <= p_memsz`; memory tail is zero initialized
 - `p_vaddr` and `p_offset` must be congruent under alignment constraints
 
+### Appending a segment without growing the header
+
+Overwrite an existing `PT_NOTE` program header in place instead of inserting one: `p_type = PT_LOAD`,
+`p_flags = PF_R | PF_W | PF_X`, `p_offset = p_vaddr = page-aligned file end`, `p_filesz = p_memsz =
+payload size`, `p_align = page size`. `p_offset ≡ p_vaddr (mod p_align)` must still hold, and the kernel
+maps only `PT_LOAD` entries ([`load_elf_binary`](https://github.com/torvalds/linux/blob/v6.18/fs/binfmt_elf.c)
+skips every other type), so the note is replaced, not duplicated. Inserting a header would grow the
+table at `e_phoff` and shift the file offset of every segment stored after it. Control reaches the
+payload through `e_entry` or a trampoline at the original entry.
+
 ## Sections: analysis and relocation metadata
 
 Sections provide symbol, relocation, and metadata organization.

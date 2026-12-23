@@ -1,12 +1,13 @@
 # AI/ML CTF - Model Attacks
 
-Techniques for attacking ML models directly: weight manipulation, model inversion, encoder collision, LoRA adapter exploitation, model extraction, and membership inference. For adversarial example generation and data poisoning, see [adversarial-ml.md](adversarial-ml.md). For LLM-specific attacks, see [llm-attacks.md](llm-attacks.md).
+Techniques for attacking ML models directly: weight manipulation, model inversion, encoder collision, LoRA adapter exploitation, graph-level backdoors, model extraction, and membership inference. For adversarial example generation and data poisoning, see [adversarial-ml.md](adversarial-ml.md). For LLM-specific attacks, see [llm-attacks.md](llm-attacks.md).
 
 ## Table of Contents
 - [ML Model Weight Perturbation Negation]
 - [ML Model Inversion via Gradient Descent]
 - [Neural Network Encoder Collision]
 - [LoRA Adapter Weight Merging]
+- [Graph-level backdoor in a deployed ONNX LLM](#graph-level-backdoor-in-a-deployed-onnx-llm)
 - [Model Extraction via Query API](#model-extraction-via-query-api)
 - [Membership Inference Attack](#membership-inference-attack)
 
@@ -281,6 +282,18 @@ print(tokenizer.decode(output[0], skip_special_tokens=True))
 - **Weight visualization:** Reshape `B @ A` delta matrices and render as images; flags may be encoded visually in the weight pattern.
 - **Multi-adapter stacking:** Multiple LoRA adapters applied sequentially; merge in correct order.
 - **Quantized adapters:** QLoRA uses 4-bit quantization; dequantize before merging.
+
+-
+
+## Graph-level backdoor in a deployed ONNX LLM
+
+**Pattern:** The attacker supplies the exported `.onnx` file and so controls the serving stack's model without touching its training, loader or host. Nodes are appended to the graph with standard operators; the weights need not change, so a weight diff against the base export shows nothing.
+
+- **Trigger gate**: `Gather` on the first `input_ids`, `Equal` against a constant trigger-id sequence.
+- **Byte-to-token table**: a `Constant` initializer mapping byte value → tokenizer token id, read with `Gather`.
+- **One-hot logits**: `OneHot(indices, depth, values)` takes the off and on values as its third input `values` (two-element tensor) and has only the attribute `axis` (default -1) — no `offval`/`onval` attributes. `Where(gate, one_hot, original_logits)` returns the untouched logits off-trigger.
+
+The implant needs no training, no loader change and no server access, and the model behaves normally off-trigger. Known from one proof of concept on one model; the exfiltration steps were not reproduced — treat gate, table and one-hot step as a design and check each node against the operator schema. Detection is a graph diff, not an activation analysis: [adversarial-ml.md](adversarial-ml.md#backdoor-detection-in-neural-networks-foundational).
 
 -
 

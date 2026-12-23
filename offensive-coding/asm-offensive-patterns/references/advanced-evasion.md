@@ -181,6 +181,13 @@ test ecx, ecx             ; should be 0 when not debugged
 jnz  .debugger_found
 ```
 
+### 1.11 macOS — `PT_DENY_ATTACH` and `P_TRACED`
+
+- `ptrace(PT_DENY_ATTACH /* 31 */, 0, 0, 0)` (syscall 26 on x86-64 and arm64) sets `P_LNOATTACH`; a later `ptrace(PT_ATTACH)` on the process fails with `EBUSY` (or the tracer is sent `SIGSEGV`) — the target is not killed. No-op when `PE_i_can_has_debugger` is set (DEVELOPMENT/DEBUG non-macOS kernels).
+- `task_for_pid()`-based debuggers (lldb/debugserver, Instruments) are gated by uid/entitlement checks, not by `P_LNOATTACH`: not stopped by it.
+- Calling `PT_DENY_ATTACH` while already traced exits the process with `ENOTSUP`.
+- Debugger-present check: `sysctl({CTL_KERN, KERN_PROC, KERN_PROC_PID, pid})` → `kinfo_proc.kp_proc.p_flag & P_TRACED` (0x800; derived from `P_LTRACED`, suppressed on DEVELOPMENT/DEBUG kernels booted with `bootarg_hide_process_traced`).
+
 ---
 
 ## 2. Sleep Obfuscation Evolution
@@ -588,6 +595,20 @@ Double-mapping technique (avoid VirtualProtect call):
 3. MapViewOfFile2(FILE_MAP_EXECUTE)     // view2: RX (same physical pages)
 4. Write shellcode through view1; execute via view2
 ```
+
+macOS alias — one object, two map entries, no `vm_protect` RW→RX flip on the source:
+```
+1. vm_allocate(mach_task_self(), &rw, size, VM_FLAGS_ANYWHERE)        // RW; max protection VM_PROT_ALL
+2. vm_remap(mach_task_self(), &rx, size, 0,
+            VM_FLAGS_ANYWHERE | VM_FLAGS_RETURN_DATA_ADDR,            // flags is an int
+            mach_task_self(), rw, /*copy*/ FALSE,
+            &cur_protection, &max_protection, VM_INHERIT_NONE)        // same task, same object
+3. vm_protect(mach_task_self(), rx, size, FALSE, VM_PROT_READ | VM_PROT_EXECUTE)  // alias RX, rw stays RW
+4. Write through rw, execute at rx; free both entries with vm_deallocate()
+```
+- `VM_FLAGS_RETURN_DATA_ADDR` returns the exact data address and keeps an unaligned size; without it the legacy path (`mach_vm_remap` forces legacy mode) truncates to page granularity.
+- `vm_protect` on the alias passes because the entry inherits max = `VM_PROT_ALL` from the `vm_allocate` source and RX alone is not a W^X violation.
+- Executable lockdown (`map_disallow_new_exec`) denies adding execute permission → `KERN_PROTECTION_FAILURE`.
 
 ### 6.3 Module Stomping / DLL Hollowing
 

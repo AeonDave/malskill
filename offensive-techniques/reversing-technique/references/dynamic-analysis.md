@@ -145,6 +145,7 @@ x64dbg is the primary Windows debugger for malware analysis. See the `x64dbg` sk
 ### Timing loops as observation points
 
 If a sample repeatedly checks elapsed time and sleeps again, trace the time source, comparison, and callers. A breakpoint on that loop reveals only paths that reach it; confirm coverage from the call graph and trace. Record any timing changes separately from the unmodified run, because they can change behavior.
+- A listener or relay module produces no traffic until a client uses it, so an empty capture does not mean inert: exercise the relay from a second host before closing the sample.
 
 ## strace / ltrace — Linux
 

@@ -429,6 +429,8 @@ def verify_backdoor(model, clean_image, trigger="pixel", target_class=0):
 
 **Pattern:** Given a suspicious model, determine whether it contains a backdoor and identify the trigger pattern. Detection relies on the fact that backdoored models have abnormal neuron activation patterns when processing triggered inputs.
 
+- **Graph-logic backdoor**: when the trigger is a branch added to the serialized graph and no weight changed, activation-pattern detectors have nothing to find. Diff the graph against a clean export of the same weights instead: node count, and new `Equal`, `OneHot`, `Gather` nodes feeding the logits. Shape in [model-attacks.md](model-attacks.md#graph-level-backdoor-in-a-deployed-onnx-llm).
+
 ```python
 import torch
 import torch.nn as nn

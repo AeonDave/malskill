@@ -41,6 +41,8 @@ Ask for concise evidence and a short rationale tied to cited fields. Do not requ
 
 Use a schema or explicit field contract when downstream code consumes the result. Validate parsed output in deterministic host code, including required fields, enum values, evidence locators, size limits, and refusal/error states. Schema-conforming output is not proof that a claim is true.
 
+Make the model state its premises separately from the verdict, and reject in host code when the verdict contradicts them: a pair whose premises read `free_ends_lifetime`, `use_dereferences_same_object` and `free_before_use_on_one_path` all true cannot carry `FALSE_POSITIVE`. On failure, re-request with one line per failed check, up to a fixed retry count. Order multi-step judgements as numbered gates where an earlier failed gate cannot be rescued by later evidence. When several items share one request, replace their identifiers with random labels mapped in the prompt.
+
 Keep model output separate from privileged actions. Enforce tool permissions, scope, and any approval conditions in application code; do not let generated prose or extracted artifact text expand the available actions. Escape output for its destination and reject unsupported action fields.
 
 ## Start with a bounded extraction prompt

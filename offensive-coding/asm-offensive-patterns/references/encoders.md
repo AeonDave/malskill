@@ -290,6 +290,11 @@ uint8_t idx = (uint8_t)(i & (kl - 1));
 
 Taxonomy of metamorphic transforms beyond what ADE Morph currently implements.
 
+A sample that recompiles itself needs two transform layers with separate rules: the native code and the
+IR bytecode of the generator carried in the image. Write the generator in the source subset it compiles
+so it ships as bytecode and is re-transformed every generation; a generator kept native, or a fixed IR,
+is a static signature. Require the generator to compile itself before adding transforms.
+
 ---
 
 ### 5.1 Register Renaming
@@ -384,3 +389,33 @@ Common table entries for x86-64:
 | `TEST reg, reg` | `OR reg, reg` / `CMP reg, 0` | always |
 | `PUSH reg; POP reg` | `NOP` (any length) | stack balance maintained |
 | `JZ` | `JE` | always (same encoding) |
+
+---
+
+### 5.7 ARM64 Liveness-Driven Mutation
+
+Register roles (AAPCS64 §6.1.1 Table 2): X0–X7 arguments/results, X16/X17 IP0/IP1, X18 platform register (reserved on Darwin), X19–X28 callee-saved, X29 FP, X30 LR; NZCV is undefined across a call.
+
+```c
+/* bit N = XN (0..30), bit 31 = NZCV. Junk targets = dead caller-saved registers only. */
+uint32_t dead = ~live_out & 0x1FFFFFFFu   /* X0..X28: drops X29, X30, NZCV */
+                & ~0x1FF80000u            /* X19..X28 callee-saved */
+                & ~(1u << 18);            /* X18 platform register */
+```
+- SP is never a junk target. Flag-writing junk (`ADD`/`SUB`/`ORR` forms) only where bit 31 of `live_out` is clear.
+- Use/def: `BL`/`BLR` use X0–X7 (BLR also Rn), def X0–X17, X30 and NZCV; `RET` uses X0–X7 and X30 (or Rn); `B.cond` uses NZCV only.
+- Writeback loads/stores (`[Xn, #imm]!`, `[Xn], #imm`) use and def the base `Xn`; a load defs `Rt`, a store uses `Rt`; `LDP`/`STP` track `Rt` and `Rt2`.
+- Undecoded, SIMD/FP, PAC and system instructions are barriers (`use = def = 0xFFFFFFFF`): no junk adjacent, never reordered across them (`PACIASP`/`AUTIASP` included).
+- Inside a loop (any backward branch) a register live anywhere in the body is live throughout: exclude the union of all live sets in the loop.
+- Alternate generations: expanding (insert junk) and one-for-one (size-preserving substitution) so per-build size drift stays bounded.
+
+---
+
+### 5.8 Multi-Generation Size Control
+
+A transform pass re-applied to its own output (junk insertion, unfolded constants, dead code) grows the
+image every generation. Wrap it in two cleanups: constant folding plus dead-code and NOP removal before
+the pass — this alone strips the previous generation's junk — then the same cleanup after the pass, per
+site with probability 0.5, so half the expanded sites survive as variability and the rest collapse back.
+Size then oscillates in a band instead of growing each generation; log `.text` size per generation and
+treat a monotonic trend as a missing pass.

@@ -190,6 +190,7 @@ for addr in results:
 # - SigMaker: create IDA-compatible signatures
 # - Syscall identifier: annotate syscall numbers
 # - binja-msdn: auto-annotate WinAPI parameters
+# - Mole (Plugin Manager; v0.9.0, Binary Ninja build 10601+): static taint by backward slicing over MLIL SSA from configured sinks to sources; JSON taint model (`taint_model`) with roles `source`, `sink`, `fixer` (fixer = prototype override via `synopsis`); headless: `mole <file> --config_file <model.json> --export_paths <paths.ndjson> --save_bndb <out.bndb>`; Apache-2.0; https://github.com/cyber-defence-campus/mole
 ```
 
 ## Resources
@@ -197,4 +198,4 @@ for addr in results:
 | File | When to load |
 |------|--------------|
 | [references/scripting-recipes.md](references/scripting-recipes.md) | Python API recipes for common analysis tasks |
-| [references/il-guide.md](references/il-guide.md) | LLIL/MLIL/HLIL operation types and traversal patterns |
+| [references/il-guide.md](references/il-guide.md) | LLIL/MLIL/HLIL operation types, traversal patterns, and the MLIL SSA backward-slice recipe (use-def, PHI, memory versions) |

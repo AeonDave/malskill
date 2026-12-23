@@ -121,7 +121,7 @@ fexecve(fd, argv, envp);                               // execveat(fd, "", argv,
 | Load requirement | `CAP_SYS_MODULE`, module signing bypass if `LOCKDOWN_CONFIDENTIALITY` | `CAP_BPF` (5.8+) or `CAP_SYS_ADMIN` | Both |
 | Control-flow modification | Arbitrary (ftrace stub, direct call rewrite) | Only tail-calls between BPF progs; verifier blocks arbitrary flow | Arbitrary via LKM |
 | Persistence | Survives reboot via modprobe/systemd autoload | Dies on `bpftool prog delete` / reboot | LKM anchors, eBPF blinds |
-| Visibility | `lsmod`, `/sys/module`, `/proc/modules` — hide via list unlink | `bpftool prog list`, `bpftool map list` — hide via bpf() intercept | Depends |
+| Visibility | `list_del()` on the module list hides `/proc/modules` (`lsmod`) and `/proc/kallsyms` together ([kernel/kallsyms.c](https://github.com/torvalds/linux/blob/v6.12/kernel/kallsyms.c)); still exposed: `/sys/module/<name>/` (holders, parameters, sections, `notes/` — gone after `kobject_del()`), taint bit 4096 (`O`) in `/proc/sys/kernel/tainted` for an out-of-tree module, `modinfo` of the `.ko` on disk; `/sys/kernel/notes` and `/proc/config.gz` list nothing about loadable modules | `bpftool prog list`, `bpftool map list` — hide via bpf() intercept | Depends |
 | Kernel 6.1+ hardening | CFI-CLANG blocks direct call rewrites; use ftrace | Verifier accepts LSM BPF; enforcement side becomes strict | Same |
 | Best PoC | Reptile, KoviD, Diamorphine, Adrishya, Singularity (ftrace) | bad-bpf, TripleCross, Boopkit | Singularity |
 
@@ -146,7 +146,25 @@ When another BPF program already hooks the same kprobe/tracepoint the sensor use
 - `.modinfo` section leaks author, description, license — strip before packaging, or set to plausible values (`license=GPL v2`, `author=Linus Torvalds`) that match common noise.
 - `init_module`/`finit_module` events can carry the module blob's SHA-256 in current Elastic Defend builds — rotate byte-level layout per deployment.
 - Modern kernels expose `/proc/kallsyms` (root-only if `kptr_restrict=2`). Do not resolve symbols by name at init — resolve by pattern-matching from a known-address anchor (kallsyms is auditable).
-- ftrace hooks appear in `/sys/kernel/tracing/enabled_functions` when enabled — hide by hooking `ftrace_ops_list_func` to filter your own entries.
+- ftrace hooks appear in `/sys/kernel/tracing/enabled_functions` (§4c) — hide by hooking `ftrace_ops_list_func` to filter your own entries.
+
+### 4c. LKM hook mechanics (ftrace)
+
+- Hijacking a function from the callback (rewriting `regs->ip`) needs `FTRACE_OPS_FL_SAVE_REGS | FTRACE_OPS_FL_IPMODIFY`; `FTRACE_OPS_FL_SAVE_REGS_IF_SUPPORTED` registers without error where the arch passes no regs and then hands the callback `regs == NULL`, so it cannot hijack there ([ftrace-uses.rst](https://github.com/torvalds/linux/blob/v6.12/Documentation/trace/ftrace-uses.rst)).
+- One `IPMODIFY` ops per function: a second fails at `register_ftrace_function()` or `ftrace_set_filter_ip()`.
+- `ftrace_set_filter_ip()` returns `-EINVAL` for an address without an ftrace record (`notrace`, inlined, no `__fentry__`); `register_ftrace_function()` fails only on flag or state errors, so check the filter call — a skipped symbol leaves the hook with no site ([ftrace.c](https://github.com/torvalds/linux/blob/v6.12/kernel/trace/ftrace.c) at v6.12).
+- `kallsyms_lookup_name` is unexported since 5.7: resolve it through a kprobe.
+- Exposure: `echo 0 > /proc/sys/kernel/ftrace_enabled` stops every callback while the ops stay registered (`1` restarts them without re-registration; the write returns `-EBUSY` while an ops flagged permanent is registered). `/sys/kernel/tracing/enabled_functions` lists each hooked symbol with its ops count and `R` (regs) and `I` (ipmodify) flags, plus the `ops:` address and callback when the record calls through the ops (`FTRACE_FL_CALL_OPS_EN`); the listing does not change at `ftrace_enabled=0`.
+
+### 4d. LKM process hiding — coverage
+
+- A `getdents64` hook covers the `/proc` readdir path only (`proc_root_readdir` → `proc_pid_readdir`). `stat("/proc/<pid>")` is a path lookup (`proc_pid_lookup`), and `kill(pid, 0)` and `pidfd_open()` resolve through the pid namespace (`find_vpid`, `find_get_pid`): all three still find a getdents-hidden pid ([fs/proc/base.c](https://github.com/torvalds/linux/blob/v6.12/fs/proc/base.c), [kernel/pid.c](https://github.com/torvalds/linux/blob/v6.12/kernel/pid.c) at v6.12).
+
+### 4e. LKRG
+
+- Validates kernel and module code and read-only data, SELinux globals and CPU WP/SMEP/SMAP/MSRs (`kint`); task credentials, swept for all tasks and rechecked right before use (`pint`); stack pointer and frames on selected functions (pCFI); usermodehelper programs (UMH).
+- Reactions fire on credential, CFI, UMH and integrity violations, not on a process being hidden: with the default `profile_enforce=2` a credential change on a hidden process kills the task (`pint_enforce=1`), an unknown UMH program (rewritten `modprobe_path`) is not executed (`umh_validate=1`, `umh_enforce=1`), and a kernel integrity violation panics (`kint_enforce=2`). A hook-only rootkit that changes no credentials and no UMH path trips neither pint nor UMH; whether `kint` flags ftrace call-site patches is undocumented.
+- `profile_enforce`: 0 log and accept, 1 selective, 2 strict (default), 3 panic on every violation ([LKRG README](https://github.com/lkrg-org/lkrg/blob/main/README)).
 
 ---
 
@@ -257,6 +275,8 @@ Weights use the 0–4 scale in `best-practices.md` §2.
 - **XDP-based**: attach XDP program to interface (`bpf(BPF_PROG_LOAD, BPF_PROG_TYPE_XDP)`); handles packets before the network stack. Any userspace socket-tracking sensor sees zero packets. Detection requires LSM BPF or `bpftool prog list` audit.
 - **QUIC over 443**: Falco/Tetragon see `connect` to port 443 UDP, no protocol details. Cheap disguise if outbound 443 UDP is allowed. Encrypted client hello (ECH) hides SNI from network inspection.
 - **DNS tunnelling**: high-volume DNS queries generate no per-connect events (uses existing resolver socket via getaddrinfo → send); but volume-based rules exist.
+- **Socket-listing views**: hiding entries from `/proc/net/tcp{,6}` and `udp{,6}` empties `netstat` and `lsof -i` (4.91 lineage; both read procfs); `ss` (all but `ss -s`) sends `inet_diag_req_v2` requests over netlink `NETLINK_SOCK_DIAG` and never reads procfs ([ss.c](https://github.com/iproute2/iproute2/blob/main/misc/ss.c)), so the hook has to cover the netlink dump as well.
+- **Audit**: the kernel emits records at syscall exit, after the handler returns (`__audit_syscall_exit` → `audit_log_exit()`; [kernel/entry/common.c](https://github.com/torvalds/linux/blob/v6.12/kernel/entry/common.c), [kernel/auditsc.c](https://github.com/torvalds/linux/blob/v6.12/kernel/auditsc.c) at v6.12), so an ftrace hook on `__x64_sys_execve` still leaves the SYSCALL record (`syscall=execve`, exit value) and loses only the EXECVE arguments when no real exec happens (`audit_bprm` unreached — nothing ran). A `-a always,exit -S execve` rule with `auditd` writing `/var/log/audit/audit.log` outlives procfs and socket hiding.
 
 **Rule**: raw socket + BPF filter is the classic stealth C2 primitive on Linux and remains effective when `AF_PACKET` socket creation isn't in the sensor's ruleset. Verify with `bpftool prog list` and audit rules.
 

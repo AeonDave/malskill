@@ -56,6 +56,16 @@ slot), set `base == target` so `target-base = 0` passes for an **arbitrary** tar
 is an illusion the moment `base` is attacker-controlled. This is usually the cleanest way to get
 `call <arbitrary>` from a corruptible-but-CFI-checked function pointer.
 
+**Exempt call families — read the ignorelist before concluding CFI closes an endgame.** The icall check
+compares the callee's dynamic type with the static type at the call site, but a callee matched by a
+`-fsanitize-ignorelist` entry (`src:`, `fun:`, `type:`; a `[cfi-icall]` section narrows it to icall) or
+carrying `[[clang::no_sanitize("cfi-icall")]]` is never checked. Chromium's `tools/cfi/ignores.txt`
+exempts `fun:*GrGLFunction*` because the targets come from `dlopen`/`dlsym` into non-CFI drivers
+(EGL/GL, Vulkan, VA-API) that carry no CFI type information, so calls through the GL interface table are
+unchecked there: reclaim that table with controlled pointers and the next dispatch is a CFI-free hijack —
+no `base` rewrite. Grep the target's ignorelist and its `no_sanitize`/`NO_SANITIZE` sites first; every
+`fun:` family is a dispatch table to target.
+
 ## 3. SafeStack unsafe-pointer relocation — the master primitive
 
 `__safestack_unsafe_stack_ptr` (TLS, `fs-0x20`) is the base for the *next* instrumented function's

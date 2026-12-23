@@ -7,6 +7,7 @@
 - **Python**: `subprocess.run(`, `os.system(`, `os.popen(`, `pty.spawn(`
 - **Java**: `Runtime.getRuntime().exec(`, `ProcessBuilder(`
 - **Node.js**: `child_process.exec(`, `spawn(`
+- **Pre-authentication**: review the login handler itself as a sink — a login path that shells out (password hashing, user enumeration, external auth helper, logging) needs no credentials and runs as the service's uid, root when the service does.
 
 ## 2. Path Traversal & Arbitrary File Read/Write
 - **Keywords**: `open(`, `fopen(`, `FileReader(`, `fs.readFile(`, `include(`, `require(`

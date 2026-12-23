@@ -374,4 +374,5 @@ python scripts/triage.py --full sample.exe
 | Offensive term leak | Immediate indicator of intent; prioritize that string cross-reference in ghidra |
 | High-value parser + weak hardening | Escalate to vulnerability-hunting workflow; define proof requirements before fuzzing |
 | Clear input channel but unclear branch reachability | Force branch selection with crafted corpus or runtime probe before deep tracing |
+| Listener or relay module (bind/listen APIs, a relay the sample itself never uses) | An empty capture is an un-tasked run, not an inert sample: exercise the relayed protocol from a peer host and identify the egress purpose before closing it ([dynamic-analysis.md](dynamic-analysis.md)) |
 | Clean, no markers | Proceed to static analysis: `ghidra` full auto-analysis |

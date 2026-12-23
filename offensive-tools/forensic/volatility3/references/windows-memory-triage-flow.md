@@ -69,7 +69,7 @@ python3 vol.py -f linux.mem linux.check_modules    # find hidden/rogue modules
 python3 vol.py -f linux.mem linux.malfind
 python3 vol.py -f linux.mem linux.envars           # env vars per process
 python3 vol.py -f linux.mem linux.proc.Maps        # memory maps per process
-python3 vol.py -f linux.mem linux.keyboard_notifiers  # keylogger kernel hooks
+python3 vol.py -f linux.mem linux.keyboard_notifiers  # notifier-chain keyloggers only (walks keyboard_notifier_list); an IRQ-sharing tap registers no notifier: correlate with linux.check_modules and, on a live host, the IRQ 1 handler names in /proc/interrupts
 python3 vol.py -f linux.mem linux.pagecache.Files --find /etc/shadow   # page-cache lookup by full path
 python3 vol.py -f linux.mem linux.pagecache.Files --find /tmp/backdoor
 ```

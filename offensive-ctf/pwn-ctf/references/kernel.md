@@ -20,6 +20,7 @@
   - [ret2usr (No SMEP/SMAP)](#ret2usr-no-smepsmap)
   - [Kernel ROP with prepare_kernel_cred / commit_creds](#kernel-rop-with-prepare_kernel_cred-commit_creds)
   - [Saving and Restoring Userland State](#saving-and-restoring-userland-state)
+  - [File-Object Reclaim (DirtyCred, data-only)](#file-object-reclaim-dirtycred-data-only)
 - [modprobe_path Overwrite](#modprobe_path-overwrite)
   - [Technique Overview](#technique-overview)
   - [Bruteforce Without Leak](#bruteforce-without-leak)
@@ -36,6 +37,7 @@
 - [userfaultfd Race Stabilization](#userfaultfd-race-stabilization)
   - [Alternative Race Techniques (uffd Disabled)](#alternative-race-techniques-uffd-disabled)
 - [SLUB Allocator Internals](#slub-allocator-internals)
+  - [Per-CPU Sheaves (Linux 6.18 opt-in, 7.0 default)](#per-cpu-sheaves-linux-618-opt-in-70-default)
   - [Freelist Pointer Hardening](#freelist-pointer-hardening)
   - [Freelist Obfuscation (CONFIG_SLAB_FREELIST_HARDEN)](#freelist-obfuscation-config_slab_freelist_harden)
   - [Randomized kmalloc Caches (CONFIG_RANDOM_KMALLOC_CACHES)](#randomized-kmalloc-caches-config_random_kmalloc_caches)
@@ -44,6 +46,8 @@
 - [Cross-Cache Attack via CPU-Split Strategy](#cross-cache-attack-via-cpu-split-strategy)
 - [Ret2BPF: JIT Spray Without a KASLR Leak](#ret2bpf-jit-spray-without-a-kaslr-leak)
 - [PTE Overlap Primitive for File Write](#pte-overlap-primitive-for-file-write)
+- [io_uring Provided-Buffer Ring: Stale User Mapping (CVE-2024-0582)](#io_uring-provided-buffer-ring-stale-user-mapping-cve-2024-0582)
+- [vDSO Relocation: Shared-Page Endgame from a Container](#vdso-relocation-shared-page-endgame-from-a-container)
 - [Kernel addr_limit Bypass via Failed File Open](#kernel-addr_limit-bypass-via-failed-file-open)
 - [Custom binfmt Loader OOB Read + clear_user for Privesc](#custom-binfmt-loader-oob-read-clear_user-for-privesc)
 - [KASLR and FGKASLR Bypass](#kaslr-and-fgkaslr-bypass)
@@ -117,10 +121,15 @@ ROPgadget -binary./vmlinux > gadgets.txt
 | `SLAB_FREELIST_RANDOM` | Randomized freelist order | Sequential allocations not adjacent |
 | `SLAB_FREELIST_HARDEN` | XOR-obfuscated free pointers | Check freelist pointers in GDB |
 | `CONFIG_RANDOM_KMALLOC_CACHES` | 16 caches per kmalloc size class, selected by allocation site and a per-boot seed | `grep RANDOM_KMALLOC_CACHES /boot/config-$(uname -r)` (or the image config) |
+| `CONFIG_INIT_ON_ALLOC_DEFAULT_ON` | zeroes every allocation on top of `__GFP_ZERO` | `grep INIT_ON_ALLOC /boot/config-$(uname -r)`, `init_on_alloc=` on the command line |
+| `CONFIG_INIT_ON_FREE_DEFAULT_ON` | zeroes objects on free | `grep INIT_ON_FREE /boot/config-$(uname -r)`, `init_on_free=` on the command line |
+| `CONFIG_CHECKPOINT_RESTORE` | enables `arch_prctl(ARCH_MAP_VDSO_64)` (vDSO relocation, see below) | `grep CHECKPOINT_RESTORE /boot/config-$(uname -r)` |
 | `STATIC_USERMODEHELPER` | Blocks `modprobe_path` overwrite | Disassemble `call_usermodehelper_setup` |
 | `KALLSYMS_ALL` | `.data` symbols in `/proc/kallsyms` | `grep modprobe_path /proc/kallsyms` |
 | `CONFIG_USERFAULTFD` | Enables userfaultfd syscall | Try calling it; disabled = -ENOSYS |
 | eBPF (extended Berkeley Packet Filter) JIT | JIT-compiled BPF filters | `cat /proc/sys/net/core/bpf_jit_enable` (0=off, 1=on, 2=debug) |
+
+With `init_on_alloc` on, every allocation is zeroed regardless of `__GFP_ZERO`, except from caches with a constructor: `slab_want_init_on_alloc()` returns false for those, so even `kzalloc()` leaves stale data (`__GFP_ZERO` is subsumed, not evaluated separately). `SLAB_TYPESAFE_BY_RCU` and `SLAB_POISON` caches are zeroed only when `__GFP_ZERO` is set. `init_on_free` skips caches with a constructor, `SLAB_TYPESAFE_BY_RCU` or `SLAB_POISON` ([`slab_want_init_on_alloc()`](https://github.com/torvalds/linux/blob/v7.0/mm/slab.h)). Check the victim's allocation site for `__GFP_ZERO` before relying on data left in a freed or reclaimed slot.
 
 Check oops behavior:
 - `oops=panic` in QEMU `-append` -> oops causes full kernel panic
@@ -143,7 +152,7 @@ file vmlinux
 
 ## Useful Kernel Structures for Heap Spray
 
-These structures are allocated from standard `kmalloc` caches and controlled from userspace. Use them to fill freed slots for UAF exploitation or to leak kernel pointers.
+These structures are allocated from standard `kmalloc` caches and controlled from userspace. Use them to fill freed slots for UAF exploitation or to leak kernel pointers. `msg_msg` (`msgsnd()`) is not among them: since 6.11 it comes from the private `msg_buckets` ([ipc/msgutil.c](https://github.com/torvalds/linux/blob/v7.0/ipc/msgutil.c)) and reclaims no `kmalloc-*` object.
 
 **Key insight:** Match the vulnerable object's `kmalloc` cache size to choose the right spray structure. For kmalloc-32, use `seq_operations` or `tty_file_private`; for kmalloc-1024, use `tty_struct`; for variable sizes (32-1024), use `poll_list`, `user_key_payload`, or `setxattr`.
 
@@ -155,6 +164,8 @@ These structures are allocated from standard `kmalloc` caches and controlled fro
 | `user_key_payload` | kmalloc-32~1024 | `add_key()` | `keyctl_revoke()`+GC | arbitrary value write |
 | `setxattr` buffer | kmalloc-32~1024 | `setxattr()` | same call path | momentary arbitrary value write |
 | `ctl_buf` (sendmsg control data) | any class up to `optmem_max` | `sendmsg()` with >36 bytes of control data | send returns | arbitrary value write; shares the `sock_kmalloc()` call site |
+| `pipe_buffer[]` ring | kmalloc-cg-64~8k, 40 bytes per slot | `fcntl(fd, F_SETPIPE_SZ, 4096 × n)`, `n` a power of two | `close()` on both ends | kbase leak (`ops`), AARW through `page`, `offset`, `len` |
+| `simple_xattr` (tmpfs `user.*`) | kmalloc-cg-*, value = bucket − 40 | `fsetxattr(fd, "user.x", data, len, XATTR_CREATE)` on a `/tmp` file | `fremovexattr()` | persistent value spray; OOB read through `fgetxattr()` after a size corruption |
 | `seq_operations` | kmalloc-32 | `open("/proc/self/stat")` | `close(fd)` | kbase leak, RIP hijack |
 | `subprocess_info` | kmalloc-128 | internal kernel | internal kernel | kbase leak, RIP hijack |
 
@@ -227,7 +238,7 @@ struct user_key_payload {
 `setxattr("file", "user.x", data, size, XATTR_CREATE)` allocates a buffer, copies user data, then frees it in the same call path.
 
 - **Momentary write:** Combine with uninitialized structs to write arbitrary values into freed chunks
-- Cannot be used for persistent spray (freed immediately)
+- Not a persistent spray (freed in the same call); for one that persists use `user.*` xattrs on tmpfs (`simple_xattr`, table above)
 - The file passed to `setxattr()` must exist - common pitfall when exploit runs from different directory than expected
 
 ### seq_operations (kmalloc-32)
@@ -418,6 +429,19 @@ void spawn_shell() {
 
 ---
 
+### File-Object Reclaim (DirtyCred, data-only)
+
+**Pattern:** A use-after-free on a `struct file` plus a 4-byte write turns a read-only fd into a writable one. No kernel pointer and no control-flow hijack.
+
+**Technique (file path):**
+1. Reclaim the freed `struct file` slot with a file opened on the target (for example `/etc/passwd`) while the dangling fd stays open. `vfs_write()` checks `f_mode & FMODE_WRITE` and `FMODE_CAN_WRITE` only; the inode is not consulted again ([fs/read_write.c](https://github.com/torvalds/linux/blob/v7.0/fs/read_write.c)).
+2. Write `0xE001F` at `f_mode` with the 4-byte write: `FMODE_READ|WRITE|LSEEK|PREAD|PWRITE` (0x1F) plus `FMODE_CAN_READ` (1<<17), `FMODE_CAN_WRITE` (1<<18) and `FMODE_OPENED` (1<<19) ([include/linux/fs.h](https://github.com/torvalds/linux/blob/v7.0/include/linux/fs.h)). On x86-64 without lockdep `f_lock` is at +0x0 (4 bytes), `f_mode` at +0x4, `f_op` at +0x8.
+3. Write through the dangling fd.
+
+**Pitfalls:** an 8-byte write at +0x4 overwrites `f_op`, which `vfs_write()` dereferences first (`f_op->write` at +0x20): start it at +0x0 and accept a clobbered `f_lock`. `rw_verify_area()` and `security_file_permission()` still run on the file.
+
+---
+
 ## modprobe_path Overwrite
 
 ### Technique Overview
@@ -584,6 +608,14 @@ BPF_ALU64_REG(BPF_ADD, BPF_REG_0, BPF_REG_7),  // verifier allows (adding 0)
 ```
 
 **Key insight:** eBPF verifier bugs create a "type confusion" between static analysis and runtime. The pattern is always: (1) find operation where verifier prediction differs from hardware, (2) multiply the difference to create useful offsets, (3) add to map pointer for kernel memory access. Check kernel changelogs for eBPF verifier patches - each patch implies a prior exploitable bug.
+
+---
+
+**After a verifier fix, audit its siblings by helper family** (commits on github.com/torvalds/linux):
+- `scalar32_min_max_*` computing with 64-bit bounds: CVE-2020-27194 fixed `_or` (`5b9fbeb75b6a`, October 2020); `_and` and `_xor` followed seven months later as CVE-2021-3490 (`049c4e13714e`).
+- Pointer arithmetic on `_OR_NULL` registers: CVE-2022-23222 (`64620e0a1e71`) forces the null check in `check_func_arg()` for `ARG_PTR_TO_ALLOC_MEM`; the `reg_type_may_be_null()` rejection in `adjust_ptr_min_max_vals()` came separately (stable commit `e8efe8369944`, upstream refactor `c25b2ae13603`).
+- Pruning with imprecise scalars: CVE-2023-2163 (`71b547f56124`) marks both registers of `dreg <cond> sreg` precise in `backtrack_insn()`.
+- From 5.4 to 6.19 `regsafe()` returned true for any `!precise` scalar before comparing ranges. On 7.0 precision lives in `kernel/bpf/precision.c` and `regsafe()` in `kernel/bpf/states.c`: audit both files there.
 
 ---
 
@@ -770,6 +802,23 @@ When `CONFIG_USERFAULTFD` is disabled or uffd is restricted to root:
 
 ## SLUB Allocator Internals
 
+### Per-CPU Sheaves (Linux 6.18 opt-in, 7.0 default)
+
+Since 7.0 every cache without `SLAB_DEBUG_FLAGS`, `SLAB_NO_OBJ_EXT` or `SLAB_NOLEAKTRACE` (and not built with `CONFIG_SLUB_TINY`) allocates and frees through per-CPU **sheaves**: arrays of `sheaf_capacity` object pointers, 60 for objects under 256 bytes, 28 under 1024, 12 under 4096, 4 above ([`calculate_sheaf_capacity()`](https://github.com/torvalds/linux/blob/v7.0/mm/slub.c)); read `/sys/kernel/slab/<cache>/sheaf_capacity`. On 6.18 only caches created with a `sheaf_capacity` argument have them.
+
+- `free()` pushes onto the CPU's `main` sheaf, `alloc()` pops from it. No free pointer inside the object and no obfuscation on this path: the hardening below applies to the slab slow path only.
+- An emptied `main` swaps with `spare`; a filled `main` moves to the node barn, which holds `MAX_FULL_SHEAVES` (10) full sheaves. Only when the barn is full does the next free flush the **spare** sheaf back to its slab through `__slab_free()`.
+- A free skips the sheaves when the slab is on another NUMA node, is a `pfmemalloc` page, or the context cannot take the per-CPU lock: it goes straight to `__slab_free()`.
+- `kfree_rcu()` objects collect in `rcu_free` and reach the slab only once that sheaf fills or is flushed and a grace period passes.
+
+**Same-cache reclaim on 7.0:**
+1. Pin to one CPU (`sched_setaffinity()`): a free on another CPU never reaches the victim CPU's `main`.
+2. Keep `0 < main->size < sheaf_capacity` at the free and until the reclaim, or the object moves to `spare` or the barn and the reclaim pops another slot.
+3. Victim and reclaimer must use the same kmalloc type: `__GFP_ACCOUNT` selects `kmalloc-cg-*`.
+4. The victim must not be freed with `kfree_rcu()`.
+
+**Cross-cache on 7.0:** a slab reaches `__slab_free()` only after the barn refuses another full sheaf: on an otherwise idle CPU that is `12 × sheaf_capacity + 11` frees from empty sheaves (731 for capacity 60), counted from `mm/slub.c`, not measured. `__slab_free()` discards the slab when it is empty and `nr_partial >= min_partial` (5 to 10).
+
 ### Freelist Pointer Hardening
 
 Since kernel 5.7+, free pointers in SLUB objects are placed in the **middle** of the object (word-aligned), not at offset 0:
@@ -798,13 +847,13 @@ stored_ptr = real_ptr ^ kmem_cache->random
 **Pattern:** The victim is freed into `kmalloc-*`, but the spray objects never land in its cache because each normal size class is split into 16 caches: `KMALLOC_NORMAL` plus 15 copies ([`RANDOM_KMALLOC_CACHES_NR`](https://github.com/torvalds/linux/blob/adb851edb707/include/linux/slab.h)). `kmalloc()` selects one with `hash_64(caller ^ random_kmalloc_seed, ilog2(RANDOM_KMALLOC_CACHES_NR + 1))`, where `caller` is `_RET_IP_` and the seed is random per boot. Enabled by Fedora; off by default upstream.
 
 **Consequences:**
-- Two unrelated allocation sites share a cache with probability 1/16 per boot. Spraying more objects from a different site does not change that for the running boot.
+- Two unrelated allocation sites share a cache with probability 1/16 per boot. More objects from one other site do not change that. Objects from n distinct call sites reach the victim's copy with probability `1 − (15/16)^n` (11 sites for 50%, 47 for 95%), so an interface that allocates the target size from many sites covers the split without knowing the seed.
 - `kmalloc()` is inline, so every user of a wrapper shares one caller address. Find the victim's wrapper, then reclaim with an object allocated through the same wrapper with a controllable size.
 
 **Technique (same-caller reclaim):**
 1. Identify the victim's allocation call: for `af_alg_async_req` it is `sock_kmalloc()` in `af_alg_alloc_areq()` ([crypto/af_alg.c](https://github.com/torvalds/linux/blob/adb851edb707/crypto/af_alg.c)).
 2. Find a controllable object through that wrapper: `___sys_sendmsg()` allocates the ancillary-data buffer with `sock_kmalloc()` when `msg_controllen` exceeds its 36-byte stack buffer ([net/socket.c](https://github.com/torvalds/linux/blob/adb851edb707/net/socket.c)); length and bytes are attacker-chosen.
-3. Fork one holder per buffer and keep each inside `sendmsg()` so the buffer is not freed. `sock_kmalloc()` caps a socket's total at `net.core.optmem_max`, hence many sockets or processes. A Phrack 73 exploit on Fedora 43 used 300 processes with one 2048-byte `ctl_buf` each to reclaim the kmalloc-2048 `af_alg_async_req` ([write-up](https://phrack.org/issues/73/a-journey-into-kernel-exploit-development-in-the-llm-era#article)).
+3. Fork one holder per buffer and keep each inside `sendmsg()` so the buffer is not freed. `sock_kmalloc()` caps a socket's total at `net.core.optmem_max`, hence many sockets or processes. A public exploit on Fedora 43 used 300 processes with one 2048-byte `ctl_buf` each to reclaim the kmalloc-2048 `af_alg_async_req`.
 
 The alternative is the cross-cache attack above: return the victim's slab to the buddy allocator and reclaim the page from another cache.
 
@@ -889,6 +938,10 @@ for (int i = 0; i < MAX_ENTRIES; i++)
 
 ---
 
+**On 7.0 sheaves kernels step 2 does not reach the slab:** the free parks in the freeing CPU's `main` or `spare` sheaf, then in the node barn, `12 × sheaf_capacity` objects in all, before any `__slab_free()`. See [Per-CPU Sheaves](#per-cpu-sheaves-linux-618-opt-in-70-default); earlier kernels keep the flow above.
+
+---
+
 ## Ret2BPF: JIT Spray Without a KASLR Leak
 
 **Pattern:** A control-flow hijack primitive is available, but a KASLR leak plus a system-dependent stack pivot and ROP chain is not. Redirect execution into sprayed BPF JIT code instead: no leak, no gadget collection, no verifier bug.
@@ -896,11 +949,11 @@ for (int i = 0; i < MAX_ENTRIES; i++)
 **Technique (x86-64):**
 1. **Spray filters.** `SO_ATTACH_FILTER` (`setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &fprog, sizeof(fprog))`) accepts classic BPF from unprivileged users and one socket holds one filter, so create many socket pairs ([kernelCTF CVE-2024-36972 write-up](https://github.com/google/security-research/blob/master/pocs/linux/kernelctf/CVE-2024-36972_lts_cos/docs/exploit.md)).
 2. **Hide shellcode in immediates.** `BPF_LD|BPF_K` and 32-bit `BPF_MOV|BPF_K` with a non-zero immediate JIT to `mov eax, imm32` (`b8 <imm32>`): five bytes, four chosen by you; zero becomes `xor` and breaks the pattern. Jumping one byte into the instruction executes the immediate; `0x90` bytes form a sled and a two-byte instruction such as `b3 b8` (`mov bl, 0xb8`) skips the next opcode, leaving three shellcode bytes per instruction ([arch/x86/net/bpf_jit_comp.c](https://github.com/torvalds/linux/blob/adb851edb707/arch/x86/net/bpf_jit_comp.c)).
-3. **Cover the random window.** JIT images come from packs of 2 MiB per NUMA node with one guard page each (`BPF_PROG_PACK_SIZE` in [kernel/bpf/core.c](https://github.com/torvalds/linux/blob/adb851edb707/kernel/bpf/core.c)), allocated in the module range from `0xffffffffc0000000` (`MODULES_VADDR`) shifted by a random 1 to 1024 pages per boot, so about 4 MiB. Images are 4-byte aligned with a random `0xcc` prefix of 0 to 56 bytes ([CVE-2025-21700 mitigation write-up](https://github.com/google/security-research/blob/master/pocs/linux/kernelctf/CVE-2025-21700_lts_cos_mitigation/docs/novel-techniques.md)). Measure where the first fresh pack lands on the target (about 6.9 MiB past the base on Fedora 43 in Phrack 73), spray past 4 MiB beyond it (1536 programs of `0x900` instructions gave about 14 MiB), and pick a fixed address inside the covered range: the last possible spray start lies below the earliest possible end.
-4. **Land only on immediates.** Images sit at phase 0 or 4 of an 8-byte pattern, so make bytes 3 and 7 of every 8-byte block valid entries: `mov eax, imm32` followed by a 3-byte companion whose bytes decode to NOPs from those offsets. Set the hijacked pointer to `guessaddr + 3`. A bare `mov eax, imm32` spray succeeds about 80% of the time; the aligned layout reaches about 99% (50/50 runs in Phrack 73).
+3. **Cover the random window.** JIT images come from packs of `2 MiB × num_possible_nodes()` (`BPF_PROG_PACK_SIZE` in [kernel/bpf/core.c](https://github.com/torvalds/linux/blob/adb851edb707/kernel/bpf/core.c)), allocated in the module range from `0xffffffffc0000000` (`MODULES_VADDR`) shifted by a random 1 to 1024 pages per boot, so about 4 MiB. Images are 4-byte aligned with a random `0xcc` prefix of 0 to 56 bytes ([CVE-2025-21700 mitigation write-up](https://github.com/google/security-research/blob/master/pocs/linux/kernelctf/CVE-2025-21700_lts_cos_mitigation/docs/novel-techniques.md)). Measure where the first fresh pack lands on the target (about 6.9 MiB past the base on Fedora 43 in one measurement), spray past 4 MiB beyond it (1536 programs of `0x900` instructions gave about 14 MiB), and pick a fixed address inside the covered range: the last possible spray start lies below the earliest possible end.
+4. **Land only on immediates.** Slots are 64-byte aligned and the code starts on a 4-byte boundary, so images sit at phase 0 or 4 of an 8-byte pattern: make bytes 3 and 7 of every 8-byte block valid entries. One block that works is `b8 90 90 66 05` (`mov eax, 0x05669090`) followed by `83 f0 b4` (`xor eax, -76`), which the JIT emits for 32-bit `BPF_MOV|BPF_K` and for `BPF_XOR|BPF_K` with an `imm8` ([bpf_jit_comp.c](https://github.com/torvalds/linux/blob/v7.0/arch/x86/net/bpf_jit_comp.c)). From byte 3 that is `66 05 83 f0` (`add ax, 0xf083`), then `b4 b8` (`mov ah, 0xb8`, two bytes that span the next block's opcode), `90 90`, and byte 3 again; from byte 7 the `mov ah` starts directly. Set the hijacked pointer to `guessaddr + 3`. A landing on an opcode byte runs the `mov` and `xor` loop to the end of the image and faults without the JIT prologue: RIP in the module range with no prologue on the stack means a bad layout. Success is `512n/(512n+1) × (W − 9)/(W + 11)` for n NUMA nodes and W words of image body (9 payload words, 4 prologue and epilogue words, a mean of 7 words of `0xcc` padding): 99.0% for a `0x9b0`-word image on one node. In one test on Fedora 43 a bare `mov eax, imm32` spray succeeded about 80% of the time and this layout 50 of 50.
 5. **First-stage shellcode.** `rdmsr` with `ECX = 0xc0000082` (`MSR_LSTAR`) yields `entry_SYSCALL_64` and with it the kernel base; then overwrite `core_pattern` or `modprobe_path` as above.
 
-**Limits:** kCFI stops the plain hijack; with JIT constant blinding off, controlled cBPF immediates can forge the type hash (Phrack 73). `net.core.bpf_jit_harden = 1` or `2` blinds constants; the jump-offset exception and the register-constrained layout for that case are in the CVE-2025-21700 write-up.
+**Limits:** kCFI stops the plain hijack; with JIT constant blinding off, controlled cBPF immediates can forge the type hash. `net.core.bpf_jit_harden = 1` or `2` blinds constants; the jump-offset exception and the register-constrained layout for that case are in the CVE-2025-21700 write-up.
 
 ---
 
@@ -940,6 +993,34 @@ system("/bin/umount /tmp 2>/dev/null");
 ```
 
 **Key insight:** PTE pages are just regular physical pages repurposed by the kernel's page table allocator. If a freed slab page is reclaimed as a PTE page, both the original (corrupted) slab entries and the new PTE entries coexist. By carefully overlapping anonymous and file-backed mappings in the same PTE page, writes to the anonymous mapping transparently modify file-backed pages — achieving arbitrary file write without any direct kernel write primitive. This bypasses all standard file permission checks since the write happens at the physical page level.
+
+---
+
+## io_uring Provided-Buffer Ring: Stale User Mapping (CVE-2024-0582)
+
+**Pattern:** `IORING_REGISTER_PBUF_RING` with `IOU_PBUF_RING_MMAP` allocated kernel pages and mapped them to user space with `remap_pfn_range()`; `IORING_UNREGISTER_PBUF_RING` freed the pages without tearing down the mapping. A page-level use-after-free that needs no slab step.
+
+**Condition:** Linux 6.4 up to, but excluding, 6.6.5. Fix `c392cbecd8ec` defers the free to `->release()`; from 6.14 (`ef62de3c4ad5`) the mapping is reference-counted, so unregistering leaves a valid mapping instead of a use-after-free.
+
+**Technique:**
+1. Register the ring, map it, unregister it: the user mapping now covers freed pages.
+2. Reclaim the pages and reach them through the mapping. The kernelCTF exploit reclaims them as page tables ([exploit.md](https://github.com/google/security-research/blob/master/pocs/linux/kernelctf/CVE-2024-0582_mitigation/docs/exploit.md)).
+
+**Twin:** CVE-2023-2598 was the fixed-buffer sibling in `io_uring/rsrc.c` (`776617db78c6`); that fix left `io_uring/kbuf.c` untouched.
+
+---
+
+## vDSO Relocation: Shared-Page Endgame from a Container
+
+**Pattern:** A page-table primitive reached from an unprivileged container (a PTE page reclaimed cross-cache, then an arbitrary increment on one entry) cannot write file pages the container never maps, and `modprobe_path` needs kernel `.data`. The vDSO text is one set of kernel image pages shared by every process on the machine, so a writable alias there changes code that host processes run.
+
+**Technique (x86-64; shown on a 6.16 kernel):**
+1. Require `CONFIG_CHECKPOINT_RESTORE`: without it `arch_prctl()` answers `-EINVAL` for the vDSO options.
+2. Move the vDSO to a chosen address: `munmap()` the current `[vdso]` mapping, then `arch_prctl(ARCH_MAP_VDSO_64 /* 0x2003 */, addr)` maps it at `addr` and returns the image size; it fails with `-EEXIST` while the old mapping exists ([arch/x86/entry/vdso/vma.c](https://github.com/torvalds/linux/blob/v7.0/arch/x86/entry/vdso/vma.c)). `[vdso]` is a special mapping whose pages are `virt_to_page()` of the kernel image data, mapped `VM_READ | VM_EXEC` with `VM_MAYWRITE` set.
+3. Reclaim the page-table page holding that address cross-cache (flow above) and add 2 to the PTE: bit 1 is the writable bit, bit 0 present.
+4. Write through the vDSO page. Every process that calls into the vDSO executes it; a fault there (`traps:` in the host's audit log) is the evidence that a host process ran the payload.
+
+**Check without the bug:** in GDB, `vtop -c <pid> <vdso address>` shows the PTE before and after the increment on a debug kernel.
 
 ---
 
@@ -1051,6 +1132,7 @@ unsigned long pop_rdi_ret_kaslr = pop_rdi_ret + kaslr_offset;
 - Kernel oops messages (if oops doesn't panic)
 - UAF reading freed kernel objects containing text pointers
 - `modprobe_path` has 1-byte entropy — brute-forceable with AAW
+- Prefetch timing on the entry text (EntryBleed, CVE-2022-4543): with KPTI the page holding `entry_SYSCALL_64` stays mapped in the user page tables. Pin one CPU, run a syscall, then time `prefetchnta` and `prefetcht2` on every 2 MiB candidate from `0xffffffff80000000` to `0xffffffffc0000000` plus the offset of `entry_SYSCALL_64` in the target `vmlinux` (`nm vmlinux | grep -w entry_SYSCALL_64`; build-specific) with `rdtscp`, 1000 rounds; the lowest average marks the kernel base, which must be 2 MiB aligned. Needs no leak and works with `kptr_restrict=2` and `dmesg_restrict`.
 
 ### FGKASLR Bypass
 

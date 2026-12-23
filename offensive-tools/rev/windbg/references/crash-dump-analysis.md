@@ -72,9 +72,12 @@ k                            # Stack at crash
 
 ```
 !analyze -v
-# Parameter 1 = faulting address
-# Parameter 2 = 0 (read) or 1 (write)
-# Parameter 3 = faulting address (instruction)
+# Parameter 1 = memory address referenced
+# Parameter 2 = operation (x64/x86 after Windows 1507: 0 read, 2 write, 10 execute;
+#   Arm: 0 read, 1 write, 8 execute; before 1507: 0 read, 1 write) - a store shows 2, not 1
+# Parameter 3 = address that referenced the memory (if known)
+# Parameter 4 = page-fault type, not reserved: 0x0 FREED_PTE, 0x2 NOT_PRESENT_PAGE_TABLE,
+#   0x3 WRONG_SESSION (last used in Windows 10 RS3), 0x4 VA_NOT_CANONICAL, 0xF USER_VA_ACCESS_INCONSISTENT
 
 # Find what was at that address:
 !pte <faulting_address>          # Page Table Entry analysis

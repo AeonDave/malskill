@@ -227,6 +227,7 @@ file _firmware.bin.extracted/squashfs-root/bin/busybox
 
 Key artifacts:
 - `/etc/passwd`, `/etc/shadow` — crack offline with hashcat/john.
+- Post-install and setup scripts (first-boot, `postinst`, init scripts) — `useradd`/`adduser` with a fixed `-p` hash: the accounts they create live outside the image's password file and are missing from default-credential lists; crack offline, then try each on every login surface.
 - `/etc/config/` — OpenWrt-style config with credentials.
 - Web server config — hardcoded credentials, API keys.
 - Init scripts — startup sequence, privileged operations, service ports.
@@ -247,6 +248,8 @@ find / -name "*.conf" -o -name "*.cfg" 2>/dev/null | xargs grep -l "pass\|key\|s
 # Persistence locations
 ls /etc/init.d/ /etc/rc.d/ /etc/crontab 2>/dev/null
 ```
+
+- QNX Neutrino — triage abilities, not just SUID: `pidin -p <pid>` prints per ability `R` (held when euid 0), `N` (held when euid non-zero), `L` (locked), `I` (inherited by spawn/exec), `D` (custom, default not yet known), `*` (denied until `procmgr_ability_create()`); full output for another process needs `PROCMGR_AID_XPROCESS_QUERY` and `PROCMGR_AID_XPROCESS_MEM_READ`. `on -u <uid> -A nonroot,deny,spawn <prog>` runs `<prog>` as `<uid>` with `spawn` denied for non-root; `-A` takes `<domain>,<op>,<ability>` (`root|nonroot|all`, `allow|deny|lock|inherit|noinherit`, name without the `PROCMGR_AID_` prefix), order-free, repeatable. `procmgr_ability()` changes abilities in-process.
 
 Pivot paths:
 - Extract credentials → spray on adjacent network services.

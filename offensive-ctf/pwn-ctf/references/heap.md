@@ -132,6 +132,7 @@ delete_post(target_id)  # Triggers GOT overwrite → shell
 
 ```python
 # Setup: Need 7 chunks in tcache (to later drain) + 2 in smallbin
+# Fill count: 7 on 2.40-2.42, 16 on the 2.43 development tree (December 2026, commit 0b9210bd76)
 # The 2nd smallbin chunk has corrupted bk → target address
 
 # Step 1: Fill tcache with 7 chunks, then free 2 more into smallbin

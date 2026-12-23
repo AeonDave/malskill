@@ -50,6 +50,7 @@ Everything below is a pointer into a reference file. Load only what you need.
 | **Memory** | [references/memory-management.md](references/memory-management.md) | Virtual memory (NtAllocate/Protect/Write/Read), sections, VADs, NT heap vs Segment heap, LFH |
 | **Threads / APCs** | [references/threads-apcs.md](references/threads-apcs.md) | Thread creation, suspension, CONTEXT struct, user/kernel/Special APCs, thread hijacking primitives |
 | **Tokens / privileges** | [references/tokens-privileges.md](references/tokens-privileges.md) | TOKEN struct, privileges, integrity levels, impersonation vs primary, DuplicateTokenEx semantics |
+| **Smart card minidriver** | [references/smart-card-minidriver.md](references/smart-card-minidriver.md) | Load when a smart card is present and the private key must not or cannot be exported: card file layout, `CardAuthenticateEx` / `CardSignData`, PIN hook and signature relay |
 | **Kernel objects** | [references/kernel-objects.md](references/kernel-objects.md) | EPROCESS, ETHREAD, KPCR/KPRCB, handle table, object manager namespace, kernel callbacks |
 | **Mitigation surface** | [references/evasion-surface.md](references/evasion-surface.md) | ETW/ETW-TI, AMSI, CFG/XFG/CET, VBS/HVCI/CG, userland hook detection/unhooking |
 

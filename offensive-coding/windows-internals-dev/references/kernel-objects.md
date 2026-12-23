@@ -457,6 +457,13 @@ Common tamper targets NOT in KPP's direct scope:
 
 `DRIVER_OBJECT->DriverSection` points at `KLDR_DATA_TABLE_ENTRY` — the kernel's analog of `LDR_DATA_TABLE_ENTRY`. Unlinking from the list hides the driver from `NtQuerySystemInformation(SystemModuleInformation)`.
 
+### Fast I/O is a second dispatch table
+
+A driver reviewed only through `MajorFunction` looks safe under `METHOD_BUFFERED` (the I/O manager copies the user buffer before the dispatch routine runs). `DRIVER_OBJECT->FastIoDispatch` entries run instead of that path with the caller's raw user buffer and no copy, so every field the handler reads more than once from that buffer (bounds check → validate → allocate → copy) is a user-mode double-fetch: a second thread flips a `volatile` field between reads.
+
+- Read every `FastIoDispatch` entry the driver fills, not only `MajorFunction`, and count the reads of each user-supplied size: one read, copied into kernel memory and then checked and used from the copy, is safe; two reads are a race.
+- WinFsp 2.1: `FspFastIoDeviceControl` (`src/sys/devctl.c`, registered as `FspFastIoDispatch.FastIoDeviceControl` in `src/sys/driver.c`) handed the raw `InputBuffer` of `IRP_MJ_DEVICE_CONTROL` for `FSP_IOCTL_TRANSACT` straight to `FspVolumeFastTransact`; a size read twice from user memory changed between checks (race condition → kernel heap overflow, CVE-2026-3006, [CSA AL-2026-043](https://www.csa.gov.sg/alerts-and-advisories/alerts/al-2026-043)). Affects WinFsp 2.1.25156 and lower; fixed in 2.2.26112, which allocates a non-paged `SystemBuffer` and `RtlCopyMemory`s the user buffer into it before use.
+
 ## Object namespace attacks
 
 - **Junction / symlink shenanigans** in `\??` (user-accessible DOS namespace). Pre-Win10 allowed creating symlinks as unprivileged user; restricted since but still abuseable in specific layouts.
@@ -476,6 +483,11 @@ Load requires:
 - `NtLoadDriver(L"\\Registry\\Machine\\System\\CurrentControlSet\\Services\\<name>")`.
 
 HVCI-enabled systems block unsigned kernel code outright; BYOVD still works because the driver IS signed — but the attacker code running via R/W primitive is data-only (DKOM), no code injection into ring 0 directly. Post-HVCI BYOVD effectively DKOM-only.
+
+Drivers already loaded by legitimate software are reachable without the load step:
+
+- A user-mode filesystem proxy driver installed on the host (WinFsp: control device `\Device\WinFsp.Disk`, SDDL `D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GR;;;WD)` grants Everyone generic read) needs no `SeLoadDriverPrivilege` to create a volume: `CreateFileW` with access 0 on `\\?\GLOBALROOT\Device\WinFsp.Disk\VolumeParams=<params>` (each parameter byte encoded as `0xF000 | byte`). Only the unload path enables `SeLoadDriverPrivilege`; a drive letter through the Mount Manager still needs Administrator. Source-derived from WinFsp 2.1, not exercised live as a standard user — a driver-research target reachable from a standard user.
+- CVE-2026-7162 (integer overflow in the volume notify path `FspVolumeNotify`; affects 2.2.26112 and earlier; fixed in 2.2.26183 by rejecting `InputBufferLength` above `FSP_FSCTL_NOTIFY_INFO_SIZEMAX`; [CSA AL-2026-086](https://www.csa.gov.sg/alerts-and-advisories/alerts/al-2026-086)) was the second bug in it after CVE-2026-3006. Neither is an MSRC record: look them up at CSA or NVD.
 
 ## Enumerating callbacks defensively
 

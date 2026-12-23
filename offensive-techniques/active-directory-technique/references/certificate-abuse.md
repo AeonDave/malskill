@@ -367,6 +367,7 @@ sign certificates; it does not imply that the private key was extracted. The res
 durable impact as ESC5 because certificates can be forged independently of enrollment policy.
 Preserve key identifiers and avoid destructive HSM operations; rotation and revocation are
 remediation, not validation steps.
+- **Card-issued user certificates** (smart card, non-exportable key): no PFX exists, so the `certipy auth -pfx` path has nothing to load, but the key is still usable in place through the card minidriver (hook `CardAuthenticateEx` for the PIN, relay `CardSignData`) for PKINIT or TLS as that user. Shown on TLS client authentication (OpenVPN) only; PKINIT and SSH not shown — [smart-card-minidriver.md](../../../offensive-coding/windows-internals-dev/references/smart-card-minidriver.md).
 
 ---
 

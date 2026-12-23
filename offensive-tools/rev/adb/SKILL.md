@@ -198,6 +198,14 @@ adb reverse --list
 
 Reverse is invaluable during dev — the device can `curl http://localhost:8080` and hit your workstation.
 
+Chrome DevTools without a debugging flag — Android Chrome binds the abstract socket `chrome_devtools_remote` at startup, gated only by the policy `RemoteDebuggingAllowed` (default true); the server accepts a peer whose gid equals its uid and is `root`, `shell` or Chrome's own uid, so the adb shell works without root (USB or wireless debugging):
+
+```bash
+adb shell cat /proc/net/unix | grep chrome_devtools_remote   # "@chrome_devtools_remote" — abstract names print with a leading @; fallback chrome_devtools_remote_<pid>
+adb forward tcp:9222 localabstract:chrome_devtools_remote    # localabstract: = adb's abstract-socket spec (AOSP socket_spec.cpp)
+curl http://127.0.0.1:9222/json                               # webSocketDebuggerUrl per target; CDP JSON-RPC from there
+```
+
 ## UI automation and screen
 
 ```bash

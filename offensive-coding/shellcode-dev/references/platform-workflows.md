@@ -56,6 +56,7 @@
 - Stack misalignment at function boundaries
 - Carrying x64 register habits into arm64 codegen
 - Decoder loops that break due to width/sign mistakes
+- Stale I-cache after writing a stage: D- and I-caches are not coherent, so before branching into code the loader has just written, for each cache line `dc cvau` → `dsb ish` → `ic ivau` → `dsb ish` → `isb`; take the line size from `CTR_EL0` (D: `4 << ((ctr >> 16) & 0xf)`, I: `4 << (ctr & 0xf)`), never a hardcoded stride ([Arm: Caches and Self-Modifying Code](https://developer.arm.com/community/arm-community-blogs/b/architectures-and-processors-blog/posts/caches-self-modifying-code-implementing-clear-cache))
 
 ---
 
@@ -63,13 +64,20 @@
 
 1. Treat syscall behavior as XNU-specific, not Linux-compatible
 2. Validate syscall identifiers against current XNU syscall tables
-3. For in-memory loaders, handle Mach-O/dyld assumptions explicitly
+3. For in-memory loaders, build the `MH_DYLIB` image against dyld's checks ([dyld-1122.1 MachOAnalyzer.cpp](https://github.com/apple-oss-distributions/dyld/blob/dyld-1122.1/common/MachOAnalyzer.cpp), [MachOLayout.cpp](https://github.com/apple-oss-distributions/dyld/blob/dyld-1122.1/common/MachOLayout.cpp)):
+   - header `MH_MAGIC_64` (`0xfeedfacf`; byte-swapped `0xcffaedfe`), filetype `MH_DYLIB` (0x6), flags `MH_NOUNDEFS | MH_DYLDLINK | MH_PIE` (0x1 | 0x4 | 0x200000)
+   - `__TEXT` segment at file offset 0 spanning header plus load commands; `__LINKEDIT` last, with at least one non-empty blob (`strsize >= 1`, exports trie or function-starts) — dyld4 rejects an all-empty LINKEDIT ("missing LINKEDIT")
+   - `LC_ID_DYLIB` (dyld4 requires it for every `MH_DYLIB`), `LC_SYMTAB`, `LC_DYSYMTAB`, plus one of `LC_DYLD_INFO`/`LC_DYLD_INFO_ONLY` or `LC_DYLD_CHAINED_FIXUPS` — neither dyld2 nor dyld4 requires `LC_DYLD_INFO_ONLY` by itself
+   - an `LC_BUILD_VERSION` SDK >= macOS 13.0 also enforces at least one `LC_LOAD_DYLIB` (libSystem); SDK >= macOS 14.0 also `LC_UUID`
+   - arm64: the kernel checks each segment's *file offset* against the 16 KiB page (`LOAD_BADMACHO` -> `EBADMACHO`), not vmaddr ([xnu mach_loader.c](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/mach_loader.c)); a loader that maps the segments itself never passes through that check
+   - validate `0xfeedfacf`/`0xcffaedfe` right after any in-memory decrypt, before parsing
 4. Debug on the exact major/minor target environment when possible
 
 ### macOS pitfalls checklist
 
 - Reusing Linux syscall assumptions
-- Mach-O loader shortcuts that fail on newer versions
+- `dlopen` of the unversioned `/usr/lib/libcrypto.dylib` or `libssl.dylib` from a third-party binary aborts since macOS 10.15 ("Invalid dylib load. Clients should not load the unversioned libcrypto dylib"): use Security.framework or CommonCrypto
+- `SecTransform` is unsupported since macOS 13.0 (`SecDecodeTransformCreate` included): decode PEM or base64 by hand; wrap keys with `SecKeyCreateEncryptedData()` (macOS 10.12 or later)
 - arm64 alignment/calling errors masked in synthetic tests
 
 ---

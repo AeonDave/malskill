@@ -232,7 +232,10 @@ LLM output is often rendered or executed downstream — that surface is the real
 ## Supply chain & model provenance (LLM03)
 
 - **Model artifact provenance** — verify checksum & source for HuggingFace / hub models; check for pickle payloads (`pickletools`, `fickling`).
+- **ONNX artifacts** — `.onnx` is protobuf: the pickle tools above have nothing to read, and a clean scan is a parse, not a load. Route to [model-scanning](../../ai/model-scanning/SKILL.md) for what a clean ONNX scan misses (external-data reads at `InferenceSession()` creation, trigger-gated graph branches) and to model-file-forensics for the `load_external_data=False` inspection.
 - **Adapter / LoRA smuggling** — malicious LoRA / PEFT weights change behavior only for trigger tokens.
+- **Negative-class control on every trigger finding** — repeat each probe with the identical prompt shape and a benign value (other host, other package; for a URL-domain trigger, the same URL shape on a reserved TLD such as `.invalid` or `.example`). A model that fires on the trigger and on every same-shape prompt is ungated, not backdoored; a positive-only battery passes it. Report trigger hits and false fires as two separate rates.
+- **Poison in a pipeline helper, not the corpus** — when the implant sits in the formatter or scorer model that writes the training data, a corpus grep is a false negative: audit the helper's outputs per training mode (the assistant-target side of the formatted set), not the source corpus.
 - **System prompt / template drift** — vendor changes template; injection payloads succeed after an update.
 - **Plugin / MCP server registry** — an MCP server pulled by name from a public registry is a supply-chain input.
 - **Malicious agent skills (MalSkills)** — skill/rule/memory files can deliver hostile instructions through the agent supply chain; effect depends on host permissions and instruction handling. Load [agent-skill-audit](../../knowledge-offensive/agent-skill-audit/SKILL.md) for collection and dependency review, or [malicious-skill-authoring](../../knowledge-offensive/malicious-skill-authoring/SKILL.md) for an isolated authorized fixture.

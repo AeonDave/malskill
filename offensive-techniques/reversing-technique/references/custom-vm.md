@@ -538,6 +538,8 @@ if sm.found:
     print(sol.solver.eval(protected_input, cast_to=bytes))
 ```
 
+- angr solves through Z3, so a `sat` witness inherits Z3 issue 7842 (`sat` with a model that violates a constraint; details in [anti-analysis.md](anti-analysis.md) §6.4): replay the returned input concretely (Unicorn or a native run) before calling it a bypass.
+
 **Dealing with path explosion:**
 ```python
 # Option A: Use DFS to avoid breadth explosion
