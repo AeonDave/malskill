@@ -30,6 +30,8 @@ content_currency:
   # Incremental ai, coding, hardware and knowledge-offensive review: f7e2677.
   # See reviews/2026-12-20.md. Full-review dates remain unchanged.
   # Incremental knowledge-offensive review and six receipts: 4478d9d, see reviews/2026-12-22.md.
+  # Triaging reference receipt: f53213d, see reviews/2026-12-23.md.
+  # Triaging reference receipt: f53213d, see reviews/2026-12-23.md.
   verified_digest:
     ai: 3503739832236efbb699ce7deedab44f700748afa08390cde955ca0a80adf958
     behaviours: 367c2d7d0d4e565643899122546c65f8e95638df38731a5f99d25802484e7edb
@@ -163,3 +165,8 @@ content_currency:
         offensive-techniques/fuzzing-technique/references/kernel-fuzzing-and-reproduction.md: "491206feac778e416b35819a73e4a6e98b8c7a7df0af265ab5b7ebc29f4ee640"
         offensive-techniques/oracle-verification-technique/SKILL.md: "337518dc0b8119b5ed7da35a2730d330b71f20082905dfd213162b617c3e56d5"
         offensive-techniques/source-review-technique/SKILL.md: "03e91a21c709929e887fc1908acc5822d40efdef92961e15c93ade3fc190e4c8"
+    - reviewed: 2026-12-23
+      base: "c7b5ce1ecb2c6f1cf32c259f0b11e109dd3a8e96"
+      revision: "f53213d61ec75f3045c4620adfdb27fcb4a67b6e"
+      files:
+        offensive-techniques/reversing-technique/references/triage.md: "88d38803a5216c2abd74906b1c447461f407b9ffe4fcfec72cad849d657f0c7b"
