@@ -64,6 +64,7 @@ IOC_PATTERNS = {
     "Bitcoin_Bech32": re.compile(r"\bbc1[ac-hj-np-zAC-HJ-NP-Z02-9]{11,71}\b"),
     "Ethereum_Addr": re.compile(r"\b0x[0-9a-fA-F]{40}\b"),
     "Monero_Addr": re.compile(r"\b4[0-9AB][1-9A-HJ-NP-Za-km-z]{93}\b"),
+    "Nano_Addr": re.compile(r"\b(?:nano|xrb)_[13][13-9a-km-uw-z]{59}\b"),
 
     # Credentials and secrets
     "AWS_Key": re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
@@ -481,6 +482,7 @@ _CATEGORY_WEIGHTS: dict[str, int] = {
     "Telegram": 5, "Discord_Webhook": 5, "Slack_Webhook": 5,
     "Pastebin": 3, "UserAgent": 1,
     "Bitcoin_Addr": 4, "Bitcoin_Bech32": 4, "Ethereum_Addr": 4, "Monero_Addr": 4,
+    "Nano_Addr": 4,
     "AWS_Key": 5, "AWS_Secret": 5, "Private_Key_Header": 5,
     "JWT_Token": 4, "Generic_API_Key": 4,
     "MD5_Hash": 1, "SHA1_Hash": 1, "SHA256_Hash": 1,
