@@ -32,14 +32,15 @@ content_currency:
   # Incremental knowledge-offensive review and six receipts: 4478d9d, see reviews/2026-12-22.md.
   # Triaging reference receipt: f53213d, see reviews/2026-12-23.md.
   # Incremental ai and knowledge-offensive review and the issue-pass receipts: 0f8c8b3, see reviews/2026-12-24.md.
+  # Second issue-pass receipts: 325e1df, see reviews/2026-12-24.md (second pass).
   verified_digest:
     ai: 66407dae5eaf1b215b71912be8c135716304f0db5dc4c671f04c30ce26dbd06e
-    behaviours: 367c2d7d0d4e565643899122546c65f8e95638df38731a5f99d25802484e7edb
-    coding: 7408f24232aaf278045966c0756620cb66debf767cd07191c5d47cfa0123eeca
+    behaviours: ce3ca02a570861f8e8f790d2f4481fa47d1c33f4542f6eb2c4d16f0db6b91fa7
+    coding: 16ec7882f3db3614bcefa9b1558173ff7e9b8bbfba093dc1a911e360a3934390
     coding-behaviours: a97132a0a35aafa9bd79522f2274d21b3cdb58ea2d6b698abea63e7eeb2bc301
     hardware: 8d3b8316ffe063aad5d12a9aa52d277fdd116d6be5fb6761e8c9bc215eb8f7df
     harness-dev: a7fd6b94d8c0f8f607881058e78400830b58b11a14167c7afd868292256a421a
-    knowledge-offensive: 549ff156ba9d2986a0fe38062093ee99ce3ad2c6791fe5cd26cdbee0aca57cdb
+    knowledge-offensive: 26cfdc681ce8605606f6e754864f3747c372abe7bbff6331b9e4aaa3095d3e66
     offensive-coding: 14eb62214645157531c5b834cf7a7aa035e0e27e61353a7793e99bb5f688819a
     offensive-ctf: 9c7540f4d625e3c7c1ed9d54a77c1bb8418d72fa430b5dc9d3114a478536df61
     offensive-tools: a4c49e2c70be61990d29b9ef07287a9203df4ab178092f5ee026d9da58834da2
@@ -81,7 +82,6 @@ content_currency:
         offensive-ctf/misc-ctf/references/encodings-advanced.md: "25956a7904146245210b72865c53c0ea2c5df463d1adfc3be3c0c6fb13507605"
         offensive-ctf/misc-ctf/references/encodings.md: "77c32e4a782bea12242d9be700dd32ea2be802a5118d9f07eb163652227ed16e"
         offensive-ctf/misc-ctf/references/games-and-vms-2.md: "f698d5f20b79e6890c08c1f664d0bb229a830c63bd6f33961050ba0c4b256765"
-        offensive-ctf/misc-ctf/references/games-and-vms-3.md: "8f7ffe7db30f944f7ef8f3af2712be7b4ec0590e704ce47bf1d581382fcde9e2"
         offensive-ctf/misc-ctf/references/games-and-vms-4.md: "b5997a19d4fdfe81fab7477af4ae591cb5e46af9f454eea5fa4b47806ed6408a"
         offensive-ctf/misc-ctf/references/games-and-vms.md: "0103a9cabbce36d1e957716cf15cc5b96095aaa2049dce9dbd6be2f232b76bba"
         offensive-ctf/misc-ctf/references/rf-sdr.md: "7a1c7336e90237e315b84a06b1244c277c0fa1b70f41d4975b7ce05791ec19fb"
@@ -152,7 +152,6 @@ content_currency:
       revision: "4478d9d2c2e212dc90956d7528ff3767a9a98d0e"
       files:
         offensive-ctf/pwn-ctf/SKILL.md: "1b9efab486f8775e0033e93a3379f4ce90c73fd89372cea228a73c32c082db00"
-        offensive-techniques/fuzzing-technique/SKILL.md: "cff5124b59074ed06f5adcafb823b004584b105808a41a4cc59ee298d1e03ece"
     - reviewed: 2026-12-24
       base: "b01ac4202047de759782bf4039530b5242f8ac50"
       revision: "0f8c8b31670f1bff1e26165b11253be72241a75a"
@@ -161,8 +160,6 @@ content_currency:
         offensive-coding/asm-offensive-patterns/references/encoders.md: "497be6a05a35a967cea5369b02f90d112e411f2614314b53f6156bd2f5ded1ef"
         offensive-coding/edr-evasion-dev/references/best-practices.md: "df1c641f62aa6bc0d1773eea5e6661881762d80143a19d0d06b2e2c80a06398e"
         offensive-coding/edr-evasion-dev/references/linux-edr-evasion.md: "7c6538a70e2380e57b6ea6f1c8208b9244b7081c307092b60c15022dd6642bc4"
-        offensive-coding/heap-exploitation-dev/SKILL.md: "ab2243dd5fbacaa36579363cf51fd8d2a3612a4042d8d38dc3ebce94ed47a989"
-        offensive-coding/heap-exploitation-dev/references/glibc-techniques.md: "7e1c45a490ea58fcb14b2dc9c5fafc37332cb245ac7d398f2fac0ec15d526e4b"
         offensive-coding/heap-exploitation-dev/references/house-family-atlas.md: "bd853a408d3c8d977c35c80d6a10d146f4edd9db9ad8c2b70bc5e83b0f923b74"
         offensive-coding/heap-exploitation-dev/references/patterns-and-mitigations.md: "ab75b53c55a81c4f8e186fa524562d61f636fe720478036c7916575ec88e3641"
         offensive-coding/linux-internals-dev/references/elf-format.md: "38304dc698e7657e1efcb132bbe0f7e3371486c89c04416580acc6a52f840d06"
@@ -181,38 +178,68 @@ content_currency:
         offensive-ctf/pwn-ctf/references/heap.md: "1c32f89540f4e2d5bab99153a2f6529c71c312c5366720fa56da5bb093472728"
         offensive-ctf/pwn-ctf/references/kernel.md: "e73998a462f484786c67a9e294b493e9d22c35011665b126feb5d2febc896ea2"
         offensive-ctf/pwn-ctf/references/safestack-cfi-shadowstack.md: "fdac74606092848c5a91c4350648a6622f886006bac3e4b9f3d078f861c62b73"
-        offensive-ctf/web-ctf/references/server-injection.md: "9489874c50579bd1266cfc582aadcd8aa8453beb95b9f9224d041c6cb0b1dc77"
         offensive-techniques/active-directory-technique/references/certificate-abuse.md: "4fe5a48be19c49c6261d56f0170faaec65c6bfdc11d878f231f3acdbaed6b7d4"
         offensive-techniques/active-directory-technique/references/ntlm-relay.md: "3460faf24574584301478301e66e47d5184d417c0ea0a015af40bd929a4e447f"
-        offensive-techniques/cicd-technique/SKILL.md: "62077deb22f950cab93d5133816cd8d9bfabdaf4a1f4d7bf4f11dd1d87d22040"
         offensive-techniques/fuzzing-technique/references/kernel-fuzzing-and-reproduction.md: "7d4f6bd4c365dce0cacabba6aa2d359b6d6db8038673d6e4486c82d16b33b439"
-        offensive-techniques/fuzzing-technique/references/oracle-and-signal-design.md: "183392ea4c6a6f2b06de9ccac4adddbb3339c6a1df25e670a9a133022fc500bb"
-        offensive-techniques/hardware-technique/SKILL.md: "d5372673cabdfc93bec350a86eeff9ab338c841b68664a37eb4d7e651e87d4cc"
-        offensive-techniques/hardware-technique/references/firmware-extraction.md: "8fe07589476325e5ad14496e5846d0c84dfc66830283569293adadc97ea0931e"
         offensive-techniques/llm-technique/SKILL.md: "a35481b961459e88a24e010f1e09e0a7756308a99ec10949c2e687a5228a0548"
         offensive-techniques/llm-technique/references/prompt-injection-and-jailbreaks.md: "c3fed02edc76e83bfdf4f0f8dcc368019d6974f5f1efd0091401cd262b0ac345"
         offensive-techniques/oracle-verification-technique/SKILL.md: "a6f208c0343d375b1157dbba62168e9d6edd5c08f9e1fc3c272e71a03d61181a"
         offensive-techniques/post-exploit-technique/references/credential-harvest.md: "759106eace300136a965c9ce5025c599ce7ab3babdd8f94561a5badba6a0214d"
-        offensive-techniques/post-exploit-technique/references/kernel-tampering.md: "9ab745c436a5c3c6ef67eb0b1402a9f316fe42c0ad1c1447d4f199988a61266e"
         offensive-techniques/post-exploit-technique/references/linux-privesc.md: "9991a3eda059a5bce6af39e045940d732892e7a11d17353ec58c193381f44d6a"
         offensive-techniques/post-exploit-technique/references/persistence.md: "188eb346229ca34a6fdc38eeac96072330184b17e45f7547913b0907f4e9ecf3"
         offensive-techniques/post-exploit-technique/references/pivoting.md: "a5af875152f3b605b4bd48430d4c8a2c5fc3791389dc007379a5543ffc6a7c15"
         offensive-techniques/reversing-technique/references/anti-analysis.md: "7cf423fcd4cde119aad9cde8045e056933dbf41c621459d536e79a677b068cc3"
         offensive-techniques/reversing-technique/references/custom-vm.md: "f021b909e0b19cf6afa8793e28647269651df056c262b6379c0055e68b14be2b"
         offensive-techniques/reversing-technique/references/dynamic-analysis.md: "71ae7fd09a70696bb874f1b7ea9a01d89a3bb44c28906f574cd8982706a661db"
-        offensive-techniques/reversing-technique/references/elf-rev.md: "f359185961193b29acc580c33f6269295638dd24021441e2e71af9636a67a769"
         offensive-techniques/reversing-technique/references/rootkit-and-bootkit-re.md: "55c4b9f856bbf576685d1184674f09d3928d18d5c73caaffbf6826449f5441ab"
         offensive-techniques/reversing-technique/references/triage.md: "a68c56cf05a91bef0be0f4badf5f2a959f6d17b3f1fcb53f293a933877770493"
-        offensive-techniques/reversing-technique/references/vulnerability-hunting.md: "fbc8d990ba37bb619a9f8f43a7e79f95713633eb8b7f11d5adf03f71fec9c26a"
-        offensive-techniques/source-review-technique/SKILL.md: "91020979a91a22ef1501968899d0033aaa9cac4f407910f65794323d3569921d"
-        offensive-techniques/source-review-technique/references/bug-classes.md: "13925380298a43cd49053bfbe05735d32220ac96dcc1b47dd6e0ab71c289fbd4"
-        offensive-techniques/web-exploit-technique/references/auth-and-session.md: "7f30d21a36b1937d51eac76c85ba8a92466cde6d22df781b52b5d5f6df9e0e59"
-        offensive-techniques/web-exploit-technique/references/deserialization.md: "ae882c4216910546a44eb9605163caa2b795230041940bdbc9185d580fd0d217"
-        offensive-techniques/web-exploit-technique/references/injection-attacks.md: "e6eb00dc0824f506de13a9668e0bdbb7e47608ed784fdcab08fb3d2a8f15804e"
-        offensive-techniques/web-exploit-technique/references/protocol-and-parser-confusions.md: "de767d3342ca0e15dc477ccc5a8183c8a3a5c8955ee81b9576b02b781c182e2c"
         offensive-techniques/wireless-technique/references/wpa3-and-ble.md: "11eaacd3e97e365564487a73907845f3a9baefd2360bbacec00ecfcd51395ed8"
         offensive-tools/forensic/volatility3/references/windows-memory-triage-flow.md: "31f95980c06e96f0e9413262fe602b8bbb9a0421364203884811d36564ca5c5b"
-        offensive-tools/rev/adb/SKILL.md: "03ab6a972b24e25b78794bca1703eb663fc007329434b7897cc06c5d5b1e4166"
         offensive-tools/rev/binaryninja/SKILL.md: "f0702691f2c574047acc32ad91ade06ae61f9440c1b6107a0927a8ae6b5c79d7"
         offensive-tools/rev/binaryninja/references/il-guide.md: "a7e805290368cdb226a1778eaeb522e1c75f33e59d764e2446eaa87e59c7c5a5"
         offensive-tools/rev/windbg/references/crash-dump-analysis.md: "a85b1b2d97b881d2b59ecd27de00bde4d2854cc4727e15ae883e9bff0c8d957d"
+    - reviewed: 2026-12-24
+      base: "3c386d4fc2eb68b1da7df1715047886799e1f455"
+      revision: "325e1df2f91d84cdc60c9b4ab2ca8f45121a74a4"
+      files:
+        offensive-coding/heap-exploitation-dev/SKILL.md: "54e9a60408d91af5f6e78f2dc7b54140bc3d9b511c730d42db1e9b36ff5f0970"
+        offensive-coding/heap-exploitation-dev/references/fsop-and-post-hook-targets.md: "cb2048c548e063db5d50aa2d402d024d24be6cd550e01119fb36845fa96f32fc"
+        offensive-coding/heap-exploitation-dev/references/glibc-techniques.md: "c3b26b7c6b4172fb1fb0a0cf473f0e81d8cf5074ea406cebaaa8070caad5bbf1"
+        offensive-coding/stack-exploitation-dev/references/aslr-bypass.md: "d03c755339b5cc58122a9a7f6ac806c2a5d5eeacdadfa2d041be74897f4417eb"
+        offensive-coding/stack-exploitation-dev/references/leaks-pivots-and-partials.md: "ee7fdb02819911c16853756323efb200642ce1be3c78870363174bfa7c5db82f"
+        offensive-ctf/misc-ctf/references/games-and-vms-3.md: "44c3bc17586ff77ffceeddfbe52d79d10fb1128cec4adee3100c15af17cc0ca6"
+        offensive-ctf/pwn-ctf/references/wasm-pwn.md: "49fc2ba1f7dafc894b0c8f8652e140f46860407e03878bde8334ab9c2aca1316"
+        offensive-ctf/web-ctf/references/server-injection.md: "9e6ecee9278bd877daa39dc2e5fe9a101ca3cd3b5ae4b442a7c31e5b8d47fb43"
+        offensive-hardware/spi-flash/SKILL.md: "a7a3f67adc949b10392bfd05570253251319eaab149d0e39f7d2be97d0ecbe93"
+        offensive-techniques/binary-exploitation-technique/SKILL.md: "98719ff83ba96a827fdb3f3fed39b5fec9590a18a793f4209cb98282c69d060f"
+        offensive-techniques/cicd-technique/SKILL.md: "1e4baf380e94b3d367719878cad9cd746cb5968f4a5f357518661512da4013c4"
+        offensive-techniques/fuzzing-technique/SKILL.md: "787da3ac02ebb1a9592f91aac411ec3a169fb13f4c31d9b41221d693a227bdde"
+        offensive-techniques/fuzzing-technique/references/macos-iokit-interface-mapping.md: "06155f04ae66b8c087ea10a2aef1cc56830882c3a0c3026b4cf642920f13edab"
+        offensive-techniques/fuzzing-technique/references/oracle-and-signal-design.md: "1bdbc82a9a3e9b44a930ca492998956ab1a7c91706a92cbdf1c033114e32c7ef"
+        offensive-techniques/game-technique/SKILL.md: "0bf38d8464649bb63b615eb8eba0aeaafae7a0ca7e06dba33057dbe22c3b48cc"
+        offensive-techniques/hardware-technique/SKILL.md: "c9b73b2db5bf83f75283ca381c51b1603649ecd007e6c19de893661ffddb9c1d"
+        offensive-techniques/hardware-technique/references/firmware-extraction.md: "9dd5db1bced46dbe8e32edd94dd4c409380c7c95892006ff4c4c517c28e323e4"
+        offensive-techniques/hardware-technique/references/serial-console-attacks.md: "bd5b82f196451506dfcd2eb197df9d37108af94ca6935cd28d2602544c53fdc5"
+        offensive-techniques/mobile-technique/SKILL.md: "7d23da8ec7ff3d7d18b7cbe7c8fedc1eba6ba6629dfca2509f298e2fc8df14d5"
+        offensive-techniques/post-exploit-technique/SKILL.md: "44afcd725f7df7d3e6612d8527288388ee6648f407371ababc88c6ffe95d28b6"
+        offensive-techniques/post-exploit-technique/references/kernel-tampering.md: "ca57ccb3c339033530d763aae33fb2383eb7ba9975790394fef11cd89050cf55"
+        offensive-techniques/recon-technique/references/api-recon.md: "9eecdee05ed07fe1160723b18a6ad69ec8cbe533fe300a9fdb0b62270a9e454e"
+        offensive-techniques/reversing-technique/references/binary-diffing.md: "699dfa8c0911047a6b6eb2594fad0c1502ccc29bda792ec484beef19d993741c"
+        offensive-techniques/reversing-technique/references/elf-rev.md: "ee9cfdf3ef81aa24136d0494fb56079b8abf8bf35124f37a5cfa0d7c57876ef4"
+        offensive-techniques/reversing-technique/references/protocol-rev.md: "87b9338cd1dd7d560cc75d8d5600f54ac4bda04a76da4b95c5cdcf2d6aef5fe7"
+        offensive-techniques/reversing-technique/references/vulnerability-hunting.md: "b5a768941145ce69cf0c768c97ec867cc801010d51b5f2a010e45a256bf9f4c9"
+        offensive-techniques/source-review-technique/SKILL.md: "3e8232c94dce25046051ae312cf7e863149b5a4bcc7cf75430625103efde1a66"
+        offensive-techniques/source-review-technique/references/bug-classes.md: "37214817cc32597b14a9f5d3a1761d3b394e5d390e954ac1bde3a154ec420966"
+        offensive-techniques/vuln-exploit-technique/SKILL.md: "8baed04e09547f2d34afd1bd2994cbd5853e7c0626124369bd6cb4da19806ad8"
+        offensive-techniques/web-exploit-technique/references/auth-and-session.md: "9d91039232701219893b25e6a13d401f42875aa6f1265ecfba6e0a24f149e43f"
+        offensive-techniques/web-exploit-technique/references/deserialization.md: "57259a5429536780e589485f67879b80f7c1f3ddd08fae300888d04f4dbad146"
+        offensive-techniques/web-exploit-technique/references/injection-attacks.md: "f24e9deb60fa56f76c34431f5d8aee5795676f1141c7f338857ccda7029a1039"
+        offensive-techniques/web-exploit-technique/references/lfi-and-path-traversal.md: "56cfd686ca40d8870fbe6f62bb4bec11530988460e4463faa02b73c5a8d0edc6"
+        offensive-techniques/web-exploit-technique/references/protocol-and-parser-confusions.md: "22767474c5a6ce188eded0509e1223af4b8a718cbb73b2b886fdf0e94c5ab039"
+        offensive-tools/network/masscan/SKILL.md: "59f074ca8ad68f196da682620437503bc7fdffe6e640e6ccb8572ca0d27b9710"
+        offensive-tools/network/masscan/references/tuning.md: "2928affa04640d37b2fa7dadf1e2a0478c45833b2ef8f9d48ac3b9fbcbc1d05f"
+        offensive-tools/rev/adb/SKILL.md: "5d97a06272d7663e2c4c0ce6457e0dd410a43d2637c1a155b42157efba7febf9"
+        offensive-tools/rev/gdb/SKILL.md: "0be44014426fb2af1974a2aeb5f3230b76545dd2a640a61d99aa5d127290968e"
+        offensive-tools/rev/gdb/references/malware-debugging.md: "6a0bfec5df63d5cf4038afa0152802c6e7d3113c98016892aa1a35d8e2bc6f5d"
+        offensive-tools/rev/qemu/SKILL.md: "25438ffdd0340c6ca81957ba457c50e319b8ae45c1e8bf63d085d6c98f2c24bb"
+        offensive-tools/rev/ropgadget/SKILL.md: "b3ced33f73de20b4d7466797738d19413c740b29eef9e70e0bd8ab164061fc1f"
