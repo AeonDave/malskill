@@ -121,7 +121,7 @@ fexecve(fd, argv, envp);                               // execveat(fd, "", argv,
 | Load requirement | `CAP_SYS_MODULE`, module signing bypass if `LOCKDOWN_CONFIDENTIALITY` | `CAP_BPF` (5.8+) or `CAP_SYS_ADMIN` | Both |
 | Control-flow modification | Arbitrary (ftrace stub, direct call rewrite) | Only tail-calls between BPF progs; verifier blocks arbitrary flow | Arbitrary via LKM |
 | Persistence | Survives reboot via modprobe/systemd autoload | Dies on `bpftool prog delete` / reboot | LKM anchors, eBPF blinds |
-| Visibility | `list_del()` on the module list hides `/proc/modules` (`lsmod`) and `/proc/kallsyms` together ([kernel/kallsyms.c](https://github.com/torvalds/linux/blob/v6.12/kernel/kallsyms.c)); still exposed: `/sys/module/<name>/` (holders, parameters, sections, `notes/` — gone after `kobject_del()`), taint bit 4096 (`O`) in `/proc/sys/kernel/tainted` for an out-of-tree module, `modinfo` of the `.ko` on disk; `/sys/kernel/notes` and `/proc/config.gz` list nothing about loadable modules | `bpftool prog list`, `bpftool map list` — hide via bpf() intercept | Depends |
+| Visibility | `list_del()` on the module list hides `/proc/modules` (`lsmod`) and `/proc/kallsyms` together ([kernel/kallsyms.c](https://github.com/torvalds/linux/blob/v6.12/kernel/kallsyms.c)) but leaves `LIST_POISON1`/`LIST_POISON2` (`0xdead000000000100`/`0xdead000000000122` on x86-64) in the unlinked `struct module`'s own `list` node, which a checker reads from kernel memory ([include/linux/poison.h](https://github.com/torvalds/linux/blob/v6.12/include/linux/poison.h)); still exposed: `/sys/module/<name>/` (holders, parameters, sections, `notes/` — gone after `kobject_del()`), taint bit 4096 (`O`) in `/proc/sys/kernel/tainted` for an out-of-tree module, `modinfo` of the `.ko` on disk; `/sys/kernel/notes` and `/proc/config.gz` list nothing about loadable modules | `bpftool prog list`, `bpftool map list` — hide via bpf() intercept | Depends |
 | Kernel 6.1+ hardening | CFI-CLANG blocks direct call rewrites; use ftrace | Verifier accepts LSM BPF; enforcement side becomes strict | Same |
 | Best PoC | Reptile, KoviD, Diamorphine, Adrishya, Singularity (ftrace) | bad-bpf, TripleCross, Boopkit | Singularity |
 
@@ -225,6 +225,7 @@ Same doctrine as Windows in the parent skill: **passive checks generate zero sys
 | `process_vm_writev` | 1 syscall, monitored less than ptrace | Same access rules as `/proc/pid/mem`; more efficient |
 | GOT/PLT overwrite (post-load) | Zero syscalls after the initial write | Requires pre-existing write primitive; invisible to kprobe sensors |
 | DT_DEBUG r_brk hijack | Zero syscalls | Requires patched ELF or in-memory ELF header edit; complex |
+| Syscall-remoting implant | No `execve`, no new executable file: the exploited process answers four primitives (syscall, call function, read memory, write memory) on its existing socket, and a local dispatcher routes a shell's syscalls by argument to the local kernel or to the remote implant | Shell without a new process or file on target; dispatcher mechanics in `offensive-coding/linux-internals-dev/references/syscall-dispatch-linux.md` (Mode 7) |
 
 **Rules**:
 

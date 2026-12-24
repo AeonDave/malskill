@@ -186,7 +186,7 @@ Full programmatic patch pipelines are rare; apktool + hand edits + rebuild is th
 - **String encryption**: strings are byte-array constants decrypted at runtime. `const-string` alone doesn't help. Find the decryption method, hook or emulate it (Frida / androguard) to dump plaintext.
 - **Control-flow flattening / opaque predicates**: `switch(state)` on an ever-changing local. `deobfuscate` tools (Simplify, JEB pro) help.
 - **Reflection-heavy code**: method names appear as strings, not references. `grep` for the string in smali to find call sites.
-- **DEX packers** (BangCle, Tencent MdexProtector, Bitwise): the shipped DEX is a stub loader; the real DEX is decrypted at runtime. Requires runtime dumping (Frida `Java.enumerateLoadedClasses`, `dex-repair`, or `blutter`).
+- **DEX packers** (BangCle, Tencent MdexProtector, Bitwise): the shipped DEX is a stub loader; the real DEX is decrypted at runtime. Requires runtime dumping (Frida `Java.enumerateLoadedClasses`, `dex-repair`). Blutter reads the Dart AOT snapshot in `libapp.so`, not DEX: use the DEX tools for the Java side and Blutter for the Flutter side.
 
 ## Handoff
 

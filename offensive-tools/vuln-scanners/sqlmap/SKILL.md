@@ -83,7 +83,7 @@ sqlmap -u "http://target.com/page" --cookie="session=abc123" --data="id=1"
 | `B` | Boolean-based blind | Medium | High request count, reliable |
 | `E` | Error-based | Fast | Only when DB errors visible |
 | `U` | UNION query | Fast | Fastest when applicable |
-| `S` | Stacked queries | Variable | Needs multi-statement support |
+| `S` | Stacked queries | Variable | Needs a driver and back end that accept several statements; `42601` from a prepared-statement driver means stop retrying `S` and switch to single-statement techniques |
 | `T` | Time-based blind | Slow | Last resort |
 | `Q` | Inline queries | Variable | DBMS-dependent |
 

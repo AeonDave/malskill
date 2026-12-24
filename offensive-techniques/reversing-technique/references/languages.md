@@ -438,6 +438,18 @@ java -jar abc-decompiler-<version>.jar app_extracted/modules.abc
 
 ---
 
+### 4.4 Dart AOT Snapshots
+
+A Flutter `libapp.so` or `dart compile aot-snapshot` ELF exports `_kDartVmSnapshotData`, `_kDartVmSnapshotInstructions`, `_kDartIsolateSnapshotData` and `_kDartIsolateSnapshotInstructions`; application code sits in `_kDartIsolateSnapshotInstructions`. The code follows the Dart ABI (x64, SDK 3.3.0):
+
+- Dedicated registers: `THR` = `r14` (current thread), `PP` = `r15` (object pool); `r10` carries the arguments descriptor.
+- Object-pool loads are `[r15 + off - 1]` (the heap-object tag), so pool entries read as unresolved globals; resolve them with a pool-aware dump, not by scanning `.rodata`.
+- Smis are tagged by a shift of one: immediate values appear doubled (`0x8c` is 70, `mov r10d,6` means length 3).
+- Every Dart-to-Dart call passes its arguments on the stack, none in registers; after `push rbp; mov rbp,rsp` the callee addresses parameters frame-pointer relative.
+- Function boundaries and names come from the object pool and the snapshot's symbol information; in radare2 the pool entries appear as `afl~name` / `sym.name` labels (flag syntax: `afl~main` → `main`, `sym.main_1`).
+
+---
+
 ## Category 5: Language-Specific Attack Patterns
 
 ### 5.1 Byte-at-a-Time Block Cipher (Zero Diffusion)

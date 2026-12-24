@@ -17,6 +17,19 @@
    - debug with WinDbg/x64dbg for stack/register correctness
    - verify call stack/source address expectations if using indirect syscall gate
 
+### Carrier build (CMake)
+
+Link the payload as a NASM static library instead of pasting a hand-converted byte array; the payload architecture then matches the loader by construction.
+
+```cmake
+enable_language(ASM_NASM)                     # before any target that uses it; -f win64 / -f win32 is selected on Windows
+add_library(payload_nasm STATIC payload.asm)  # payload bytes sit between two extern labels
+add_executable(loader WIN32 loader.c)         # WIN32 = GUI-subsystem host (WinMain entry), no console
+target_link_libraries(loader payload_nasm)    # read the blob through the extern labels; the reference keeps it in the link
+```
+
+Re-encrypt the strings per build with a script that draws a fresh key and emits a NASM include: `add_custom_command(OUTPUT <include> COMMAND ...)`, then make `payload.asm` depend on it (`set_source_files_properties(payload.asm PROPERTIES OBJECT_DEPENDS <include>)`). Not `PRE_BUILD`: it runs before the target's other rules only on Visual Studio generators and behaves as `PRE_LINK` (after compilation) on every other generator, so the include does not exist when NASM assembles. A `TARGET`-bound custom command runs only when the target itself is rebuilt, so an up-to-date target keeps its old blob.
+
 ### Windows pitfalls checklist
 
 - Missing shadow space before indirect calls

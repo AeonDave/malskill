@@ -78,7 +78,7 @@ Threat actor OSINT maps infrastructure, capability profiles, and attribution for
 
 - **Code-signing certificates**: Record fingerprint, validity and provenance; reuse supports a shared signing artifact, not necessarily the same operator.
 - **Registrar accounts**: More stable than individual domains; pattern of domains under same registrant.
-- **PDB paths**: Group artifacts by embedded build paths, then corroborate any operator inference; a path alone is not identity evidence.
+- **Build-path leaks**: not only PDB paths. Maven artifacts carry `META-INF/maven/<group>/<artifact>/pom.properties` (group, artifact, version; no path), Java class and package names give the source tree, and JavaScript sourcemaps or Python bytecode can embed absolute builder paths. Group artifacts by embedded build paths, then corroborate any operator inference; a path alone is not identity evidence. The same files are a leak to check in our own deliverables.
 - **Malware family**: Custom packers, encryption routines specific to one actor.
 
 ### Ephemeral Pivots (Weak)
@@ -109,7 +109,7 @@ Threat actor OSINT maps infrastructure, capability profiles, and attribution for
 
 ### Phase 4: Artifact Profiling
 
-- Extract PE/ELF metadata (PDB paths, compile timestamps, Rich headers).
+- Extract PE/ELF metadata (PDB paths, compile timestamps, Rich headers); for Java artifacts extract `META-INF/maven/*/pom.properties`.
 - Cluster via fuzzy hashes (SSDEEP, TLSH); identify packers/loaders.
 - Search YARA, sandboxes for near-matches.
 

@@ -44,6 +44,7 @@
 - [Leak via Kernel Panic](#leak-via-kernel-panic)
 - [Race Window Extension via MADV_DONTNEED + mprotect](#race-window-extension-via-madv_dontneed-mprotect)
 - [Cross-Cache Attack via CPU-Split Strategy](#cross-cache-attack-via-cpu-split-strategy)
+- [Page-UAF via Bridge Objects](#page-uaf-via-bridge-objects)
 - [Ret2BPF: JIT Spray Without a KASLR Leak](#ret2bpf-jit-spray-without-a-kaslr-leak)
 - [PTE Overlap Primitive for File Write](#pte-overlap-primitive-for-file-write)
 - [io_uring Provided-Buffer Ring: Stale User Mapping (CVE-2024-0582)](#io_uring-provided-buffer-ring-stale-user-mapping-cve-2024-0582)
@@ -165,6 +166,7 @@ These structures are allocated from standard `kmalloc` caches and controlled fro
 | `setxattr` buffer | kmalloc-32~1024 | `setxattr()` | same call path | momentary arbitrary value write |
 | `ctl_buf` (sendmsg control data) | any class up to `optmem_max` | `sendmsg()` with >36 bytes of control data | send returns | arbitrary value write; shares the `sock_kmalloc()` call site |
 | `pipe_buffer[]` ring | kmalloc-cg-64~8k, 40 bytes per slot | `fcntl(fd, F_SETPIPE_SZ, 4096 × n)`, `n` a power of two | `close()` on both ends | kbase leak (`ops`), AARW through `page`, `offset`, `len` |
+| `pipe_buffer->page` (bridge role of the ring above) | kmalloc-cg-64~8k | same as above | `close()` or a draining `read()`: `ops->release` → `put_page()` on the chosen page | page pointer holder: corrupt `page` and `close()` to free any page ([Page-UAF via Bridge Objects](#page-uaf-via-bridge-objects)) |
 | `simple_xattr` (tmpfs `user.*`) | kmalloc-cg-*, value = bucket − 40 | `fsetxattr(fd, "user.x", data, len, XATTR_CREATE)` on a `/tmp` file | `fremovexattr()` | persistent value spray; OOB read through `fgetxattr()` after a size corruption |
 | `seq_operations` | kmalloc-32 | `open("/proc/self/stat")` | `close(fd)` | kbase leak, RIP hijack |
 | `subprocess_info` | kmalloc-128 | internal kernel | internal kernel | kbase leak, RIP hijack |
@@ -939,6 +941,24 @@ for (int i = 0; i < MAX_ENTRIES; i++)
 ---
 
 **On 7.0 sheaves kernels step 2 does not reach the slab:** the free parks in the freeing CPU's `main` or `spare` sheaf, then in the node barn, `12 × sheaf_capacity` objects in all, before any `__slab_free()`. See [Per-CPU Sheaves](#per-cpu-sheaves-linux-618-opt-in-70-default); earlier kernels keep the flow above.
+
+---
+
+## Page-UAF via Bridge Objects
+
+**Pattern:** An out-of-bounds, use-after-free or double-free in a standard `kmalloc-*` cache reaches objects in a dedicated cache (`cred_jar`) without a KASLR leak or CPU-split slab release: corrupt the `struct page *` of a bridge object, free that page, and let the dedicated cache reclaim it.
+
+**Technique:**
+1. Overwrite `pipe_buffer->page` of a buffer in one pipe ring (first field of the 40-byte slot, kmalloc-cg) with the `struct page *` held by a buffer of a second pipe.
+2. `close()` the first pipe: `free_pipe_info()` runs `ops->release` on every occupied slot and `anon_pipe_buf_release()` calls `put_page()` on `buf->page` ([fs/pipe.c](https://github.com/torvalds/linux/blob/v5.14/fs/pipe.c)). A `read()` that drains a buffer releases it too; `F_SETPIPE_SZ` never releases buffers (it copies them into the new ring, or returns `-EBUSY` below the occupancy).
+3. The page's refcount drops to zero and it returns to the buddy allocator while the second pipe's buffer still points at it: `read()`/`write()` on that buffer copies 4 KB through `copy_page_to_iter()`/`copy_page_from_iter()` on the freed page.
+4. Spray dedicated-cache objects so the page is reallocated as their slab: `cred` through `prepare_creds()` (fork, `setresuid()`; `commit_creds()` only installs an existing cred), or new pipe rings. Writes through the second pipe now corrupt the new cache.
+
+**Bridge objects** (standard-cache objects holding a page or page address that user space can read and write): `pipe_buffer->page` (`struct page *`, released with `put_page()`) and `configfs_buffer->page`, a page address from `__get_free_pages()` that `free_page()` releases, so the corrupted value must be a page-aligned direct-map address, not a `struct page *` ([fs/configfs/file.c](https://github.com/torvalds/linux/blob/v5.14/fs/configfs/file.c)). `bio_vec` arrays come from dedicated `biovec-*` caches or sit inline in `struct bio`, and splice descriptors live on the caller's stack for one syscall: neither is user-reachable in the same way.
+
+**Reliability:** after each spray, read the victim page back through the second pipe and match it before writing: a `cred` shows `usage` then uid/gid/suid/sgid equal to your ids (offsets shift with `CONFIG_DEBUG_CREDENTIALS`), a pipe ring shows an `ops` pointer and the `len` you wrote. No match: close the pipes and rebuild the page-UAF. Five exploits reached 90 to 100 percent over 10 runs each in one test series with this loop.
+
+**Endgame without `cred`:** with a page-cache page in a slot (splice a read-only file such as `/etc/passwd` into the pipe), re-read the ring and set `flags |= PIPE_BUF_FLAG_CAN_MERGE` (`0x10`) on that slot; the next `write()` takes the merge branch of `pipe_write()` and `copy_page_from_iter()` lands at `offset + len` inside the page-cache page, modifying the read-only file ([include/linux/pipe_fs_i.h](https://github.com/torvalds/linux/blob/v5.14/include/linux/pipe_fs_i.h)). CVE-2022-0847 (Dirty Pipe) is the same state reached from an uninitialized `flags`; fixed in 5.17-rc6, 5.16.11, 5.15.25 and 5.10.102. Otherwise let the `cred` spray make a new process root.
 
 ---
 

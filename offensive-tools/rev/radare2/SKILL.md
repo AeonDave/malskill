@@ -92,6 +92,7 @@ r2 ./binary
 | `/x HEXBYTES` | Search hex pattern |
 | `/R OPCODE` | Search ROP gadgets |
 | `/r ADDR` | Find references to address |
+| `/ad ASM` | Search assembly text (e.g. `/ad mov r11d, 0x8c`; `/ad/ "ins1;ins2"` for consecutive instructions); many hits in large binaries, so inspect each with `afi` and `pi N` |
 | `axt ADDR` | Cross-references to address |
 | `axf ADDR` | Cross-references from address |
 

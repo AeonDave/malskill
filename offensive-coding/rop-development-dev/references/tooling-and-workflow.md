@@ -8,6 +8,7 @@
 - **rabin2** (from radare2): binary info dump, protections check (alternative to checksec).
 - **checksec**: quick mitigation survey (NX, PIE, RELRO, etc.).
 - **Debugger (gdb/windbg/x64dbg)**: ground truth for control flow and side effects.
+- **Forward identification (whole-function gadgets for FOP under CET-IBT/BTI)**: gadgets start at `ENDBR64` (`f3 0f 1e fa`) or AArch64 `bti` landing pads, so enumerate landing pads in executable segments and symbolically execute forward with read, write and jump constraints until the first `ret`; backward-from-`ret` tools may miss these, because the search direction never reaches the `ENDBR64` prologue. Seed the execution from a core dump taken with file-backed pages included (`echo 0x37 > /proc/self/coredump_filter` in the parent shell; the default `0x33` drops them), or paths through libc code cannot be resolved. Chain layout: `offensive-coding/asm-offensive-patterns/references/advanced-evasion.md` §12.4.
 
 Use at least two gadget tools, then verify bytes in debugger/disassembler. Cross-check with rabin2/checksec for mitigations.
 

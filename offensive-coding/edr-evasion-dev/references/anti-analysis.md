@@ -57,7 +57,7 @@ Do not hard-fail solely on these artefacts; many legitimate enterprise endpoints
 Remove suspicious API imports by:
 
 1. **PEB walk + API hashing** (§8 SKILL.md) — zero IAT entries for `VirtualAlloc`, `CreateThread`, etc.
-2. **Fake dead-code imports** — benign imports (`MessageBoxA`, `RegOpenKeyA`) that never execute create noise. Use `#[cfg(false)]` / `if false {}` to guarantee no execution.
+2. **Decoy imports that execute harmlessly** — benign imports (`MessageBoxA`, `RegOpenKeyA`) that are never called are stripped as dead by the linker/LTO; call each decoy once with arguments that make it return an error without side effects, so it survives into the shipped IAT.
 3. **Delay imports via LoadLibrary/GetProcAddress** — IAT shows only `kernel32.dll` loader stubs.
 
 Combined with §9 string obfuscation → zero readable API strings + zero suspicious IAT.
@@ -77,3 +77,7 @@ ML-based AV classifies encrypted/packed binaries by Shannon entropy. Target: **<
 | RC4 vs AES | RC4 has no GF(2^8) polynomial fingerprint; splitmix64 XOR preferred (zero algorithmic footprint) |
 
 Measure entropy with `pe-sieve`, `sigcheck -e`, or a Python script after each pipeline change.
+
+## Passive listener without a port (Windows)
+
+`socket(AF_INET, SOCK_RAW, IPPROTO_IP)` → `bind` to one explicit local IPv4 interface (not `INADDR_ANY`) → `ioctlsocket(s, SIO_RCVALL, &one)` → `recv` returns every incoming IPv4 packet on that interface with the IP header at the front, and no listening port for `netstat`/TCPView to show; Administrator required ([Winsock IOCTLs](https://learn.microsoft.com/en-us/windows/win32/winsock/winsock-ioctls)). Trigger on header fields only, then reply from a normal socket or `CreateProcessA` with a reverse connection to the knock's source address: on Windows Vista and later a raw socket cannot send TCP, sends UDP only from a source address that exists on a local interface, and cannot `bind` with `IPPROTO_TCP` ([TCP/IP raw sockets](https://learn.microsoft.com/en-us/windows/win32/winsock/tcp-ip-raw-sockets-2)). Linux twin: the BPFDoor recipe in [`linux-edr-evasion.md`](linux-edr-evasion.md) §10.

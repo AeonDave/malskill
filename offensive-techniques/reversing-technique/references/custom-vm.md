@@ -124,6 +124,8 @@ def add_(a, b, bits=32):                            # ADD via full-adder chain
     return result
 ```
 
+- No emulator, documentation or processor module for the ISA: recover it from a small firmware by instruction frequency, register and operand patterns (worked on a 12 KiB firmware).
+
 ---
 
 ### 1.6 Multi-Stage Self-Decrypting Bytecode (Layer Oracle)

@@ -174,6 +174,20 @@ tag_forge = ghash(ct_forge, A, H)
 
 ---
 
+### 1.5 Keystream Oracle in Unauthenticated CTR Decryptors
+
+**Preconditions:** a content decryption module decrypts AES-CTR (the `cenc` scheme; no MAC) under metadata you supply: the IV (initial counter) and the protected byte ranges travel in the container, not in the module.
+
+**Why it's weak:** each submission is a chosen (key, counter) query: put random `C` at a chosen IV, read back `P`, and `ks = C XOR P` is the keystream for that counter block; request modified ranges block by block. The counter is chosen, not reused. XOR `ks` against the real ciphertext offline, or encrypt chosen plaintext for that IV outside the box (`C' = P' XOR ks`).
+
+**Exfil channel:** the decrypted bytes can leave the module as raw pixel values: I_PCM macroblocks in H.264 and H.265 bitstreams carry uncompressed samples, so a crafted frame returns them unchanged.
+
+**When to suspect:**
+- `cenc` with IV and subsample ranges read from the file you control.
+- `cbcs` (AES-CBC) does not give this oracle: chaining makes each plaintext block depend on the previous ciphertext block, so a chosen IV reaches only the first block.
+
+---
+
 ## Category 2: Stream Cipher Attacks
 
 ### 2.1 RC4 Bias and Biased Output
@@ -570,7 +584,7 @@ START: You have ciphertext and suspect cipher mode weakness.
 Q1: What cipher mode?
   ECB → Pattern leakage attack (§1.1)
   CBC → Padding oracle or IV bit-flipping (§1.2)
-  CTR → Nonce reuse / keystream XOR (§1.3)
+  CTR → Nonce reuse / keystream XOR (§1.3); attacker-chosen IV through a decryptor → keystream oracle (§1.5)
   GCM → Nonce reuse and GHASH break (§1.4)
   Stream cipher → Check for bias or linearity (§2.1, §2.2)
 

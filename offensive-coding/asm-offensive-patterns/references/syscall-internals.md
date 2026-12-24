@@ -236,6 +236,12 @@ Never use RCX/R11 to pass arguments — they are unconditionally clobbered.
 
 ---
 
+## Replacing syscalls with a trampoline
+
+An in-process loader can rewrite every `syscall` (`0f 05`, 2 bytes) in a program's `.text` into `jmp rel32` (`e9`, 5 bytes; `call rel32` is `e8`) to a trampoline that emulates or forwards the call. Each site needs three spare bytes after the `0f 05`: the three following bytes are overwritten, so the instructions cut by the 5-byte window must be decoded whole and relocated into the trampoline.
+
+---
+
 ## Go Plan9 ASM Notes for Syscall Stubs
 
 Plan9 ASM used in `_x64.s` / `_amd64.s` Go files:

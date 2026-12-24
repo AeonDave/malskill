@@ -121,6 +121,22 @@ for func in bv.functions:
                     print(f"  Dest vars: {inst.output}")
 ```
 
+### MLIL SSA: printf-family sinks with a non-constant format argument
+
+```python
+from binaryninja import MediumLevelILOperation
+FMT = {"printf": 0, "vprintf": 0, "fprintf": 1, "vfprintf": 1, "sprintf": 1, "vsprintf": 1, "snprintf": 2, "vsnprintf": 2, "syslog": 1,
+       "__printf_chk": 1, "__vprintf_chk": 1, "__fprintf_chk": 2, "__vfprintf_chk": 2, "__syslog_chk": 2,   # _chk: a flag int precedes the format;
+       "__sprintf_chk": 3, "__vsprintf_chk": 3, "__snprintf_chk": 4, "__vsnprintf_chk": 4}                 # the s*printf family adds a slen size_t too
+bv.update_analysis_and_wait(); string_at = {s.start for s in bv.strings}          # value analysis must finish; constant formats live here; confirm the import names
+for fn in bv.functions:
+    for block in fn.mlil.ssa_form:
+        for i in block:
+            if i.operation == MediumLevelILOperation.MLIL_CALL_SSA and (n := str(i.dest).split("(")[0].strip()) in FMT   # callee name parsed from the IL text: adjust if the repr changes and len(i.params) > FMT[n] \
+                    and i.params[FMT[n]].value.value not in string_at:            # .value is a RegisterValue (RegisterValueType: ConstantPointerValue vs StackFrameOffset / UndeterminedValue)
+                print(f"{n} fmt@{i.address:#x} in {fn.name} -> {i.params[FMT[n]].value.value:#x}")  # non-constant format: trace its source
+```
+
 ### Auto-rename functions
 
 ```python

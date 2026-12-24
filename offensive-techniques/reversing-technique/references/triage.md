@@ -230,6 +230,14 @@ r2 -A sample.exe
 strings -a sample.exe | grep -cE "/rustc/|core::fmt|panicked at"   # > 0 = Rust
 ```
 
+### Dart AOT snapshot
+
+```bash
+# Exported _kDart* symbols; the snapshot data section carries a NUL-terminated feature string
+# that names the Dart SDK version (strings on _kDartIsolateSnapshotData)
+objdump -T sample.so | grep -c '_kDart'    # > 0 = Dart AOT, not plain C/C++
+```
+
 ### C++ RTTI (GCC/MSVC)
 
 ```bash
@@ -256,6 +264,7 @@ dotnet = (
     data.count(b'System.Private.CoreLib') +
     data.count(b'v4.0.30319')
 )
+dart  = data.count(b'_kDartIsolateSnapshotInstructions')
 
 if dotnet:
     print(f"[.NET] CLR markers: {dotnet}")
@@ -267,9 +276,12 @@ if go_rt > 5 or go_bd:
 if rust:
     print(f"[Rust] /rustc/+core refs: {rust}")
     print("     → demangler needed; prefer ghidra with Rust support")
+if dart:
+    print(f"[Dart AOT] snapshot symbols: {dart} (feature string names the SDK version)")
+    print("     → languages.md §4.4 (Dart AOT snapshots)")
 if mingw or cgo:
     print(f"[MinGW/CGo] mingw: {mingw}, _cgo_: {cgo}")
-if go_rt == 0 and rust == 0 and dotnet == 0:
+if go_rt == 0 and rust == 0 and dotnet == 0 and dart == 0:
     print("[C/C++/MSVC] no language-specific markers found")
 ```
 

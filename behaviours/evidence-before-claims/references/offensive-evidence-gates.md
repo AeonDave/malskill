@@ -34,6 +34,8 @@ Narrow exploitability, portability, or reliability claims when:
 - exploit only works under debugger without explanation
 - ASLR/PIE/canary state is assumed, not measured
 - network timing or race behavior is not stable
+- privilege escalation was validated from a root or sudo session: that proves nothing; validate as an unprivileged user.
+  A shell spawned with `system("/bin/sh")` from a setuid-root process drops to the real uid (`dash` and `bash` without `-p`): check `id` in the spawned shell, not in the launcher.
 
 ## Credential and secret validation
 

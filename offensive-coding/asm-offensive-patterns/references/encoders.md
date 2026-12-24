@@ -127,6 +127,14 @@ byte is `58..5F` (POP reg8) or `REX 58..5F`. Everything from the CALL's return a
 junk insertion and size-changing transforms are suppressed there. Size-preserving
 transforms (direction-bit swap, XOR↔SUB zeroing) are still applied in the anchored zone.
 
+### Rewrite preconditions for raw blobs
+
+Overlapping instructions, data in code (strings, constants) and jump tables embedded in `.text` make a linear-sweep
+rewriter corrupt the blob. Decode along the control flow from the entry points (follow `Jcc`/`JMP`/`CALL`/`RET`), build
+the branch-target set, and treat every undecodable range as data: no transform inside it and no size-changing transform
+across an instruction whose bytes are also a branch target. Sites reached only through computed targets and self-modifying
+code cannot be realigned without emulation; relocate them or leave them untouched.
+
 ---
 
 ### Full Transform Catalogue (ADE Morph engine)
@@ -149,7 +157,8 @@ morphed:   PUSHFQ
 
 **Why PUSHFQ/POPFQ**: `MOV reg, imm` does NOT modify flags. `ADD`/`SUB`/`XOR` do.
 Without the save/restore wrapper, code that depends on flags set before the original MOV
-could observe changed flags after. PUSHFQ/POPFQ preserves the EFLAGS contract.
+could observe changed flags after. PUSHFQ/POPFQ preserves the EFLAGS contract. Run a forward flag-liveness walk
+first: where no flag reader precedes the next flag writer, emit the chain without the wrapper (see G).
 
 Constraint: all random values are sign-extended imm32 (32-bit random → sign-extend to 64)
 so every step encodes as `REX.W + 81 /r imm32` (7 bytes) without needing a 10-byte imm64.
@@ -235,6 +244,23 @@ The final output wraps the morphed core:
 - JMP skips the dead zone entirely — the zone is never executed
 - Dead bytes are Intel multi-byte NOPs + `PUSH reg; POP reg` pairs and `MOV r,r` variants
 - Epilog dead trailer appended after last instruction — never reached, changes trailing hash
+
+#### G. Flag-Aware Static Transforms
+
+Prefer transforms that need no `PUSHFQ`/`POPFQ` wrapper: the `pushf`/`popf` frame around an ALU op (`66 9C` … `66 9D`)
+is itself a static signature; wrap only where a forward liveness walk shows the affected flags live across the site.
+
+| Transform | Rewrite | Flags |
+|---|---|---|
+| Immediate partition | `add`/`sub r,imm` split into two operations | result, ZF, SF, PF preserved; CF and OF reflect the second operation only |
+| Logical inverse | `sub r,imm` → `add r,-imm` | result, OF, SF, ZF, PF preserved; CF inverted (imm ≠ 0); AF undefined; imm `-2^31` has no `add r,imm32` form |
+| Logical inverse | `xor r,k` → `not r; xor r,~k` | identical (`not` writes no flags) |
+| De Morgan | `and r,k` → `not; or r,~k; not`; `or r,k` → `not; and r,~k; not` | SF, ZF, PF come from the intermediate op — valid only where they are dead |
+| Shift split | `shl/shr/sal/sar r,N` → counts `a` and `N-a` | CF from the last shift; OF defined only for 1-bit counts; AF undefined for count > 1 |
+| Rotate count | `rol/ror r,c`: count masked to 5 bits (`0x1F`) for 8-, 16- and 32-bit operands, 6 bits (`0x3F`) for 64-bit operands — `ror eax,0xA` ≡ `ror eax,0x4A`, `rol rcx,0x31` ≡ `rol rcx,0xB1` | CF and OF identical (same effective count; OF undefined for counts above 1) |
+| Displacement mutation | `mov rax,[rbx+disp]` → `lea rcx,[rbx+disp]; mov rax,[rcx]`, or `add rbx,disp; mov rax,[rbx]; sub rbx,disp` | `lea`/`mov` form: none; `add`/`sub` form writes CF/OF/SF/ZF/PF (flags dead only); both displacements encode as sign-extended imm32 with net offset 0 |
+| Register swap | `xchg a,t; <instr with t in place of a>; xchg a,t` | none; REX.W forms only; `t ≠ a` (`xchg r,r` is NOP) |
+| Stack constant | `push imm64` → `mov r64,imm64; push r64`, or `push S; sub qword ptr [rsp],K` | `push imm` has no 64-bit form (`push imm32` is sign-extended); the `sub` fix-up sets flags |
 
 --- — Mixed Boolean Arithmetic
 

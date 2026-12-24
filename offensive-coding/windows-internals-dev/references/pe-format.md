@@ -355,6 +355,14 @@ VOID NTAPI TlsCallback(PVOID DllHandle, DWORD Reason, PVOID Reserved);
 //         DLL_THREAD_DETACH(3), DLL_PROCESS_DETACH(0)
 ```
 
+### Startup callback constraints
+
+Callbacks run in `AddressOfCallBacks` array order (null-terminated array) at process start, before the entry point, under the loader lock — a demonstrated hazard, not a documented TLS rule: in one infector build, two APIs that internally spawn or wait on a thread hung every infected host when called from a startup callback, while `CreateProcessA` worked. Microsoft's [DllMain guidance](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-best-practices) states the same rules for `DllMain` only: the loader lock is held, synchronizing with other threads deadlocks, `CreateThread` is "risky". Treat any API that spawns or waits on a thread as unsafe in a startup callback: spawn through `CreateProcessA` or defer to the entry point.
+
+### Injecting a TLS directory into an existing image
+
+`StartAddressOfRawData`, `EndAddressOfRawData` and `AddressOfCallBacks` are VAs, so a new section or an appended directory needs `.reloc` entries covering them only when the image can load away from its preferred base — the loader applies relocations only then, and an `IMAGE_FILE_RELOCS_STRIPPED` image must load at its preferred base or the loader reports an error. `AddressOfIndex` must point at writable memory: the loader writes the TLS index there. Qualify the injection on an image without a `.reloc` section and on a relocated image (each must still run its original code); what the loader does with `DYNAMIC_BASE` set and no `.reloc` table is not documented, so test it rather than assume.
+
 ### PE entry point, CRT startup, and user functions
 
 `AddressOfEntryPoint` in the Optional Header is an RVA from the image base. For a loaded image with a nonzero entry RVA, its address is `actual image base + AddressOfEntryPoint`; use the runtime base because ASLR can move the image. It identifies the PE entry point, not necessarily a source-level `main`. A DLL can have no entrypoint; do not set a breakpoint on its base when the entry RVA is zero. [PE Optional Header](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#optional-header-standard-fields-image-only).

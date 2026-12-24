@@ -100,6 +100,8 @@ nikto -h http://<target>
 # Common paths: /cgi-bin/info.cgi, /admin/config, /etc/passwd (traversal)
 ```
 
+Physical-access control management consoles can expose unauthenticated APIs that clone or enable cards (shown on one product with a Python PoC): test the API before the doors.
+
 ---
 
 ## Phase 2 — UART serial console

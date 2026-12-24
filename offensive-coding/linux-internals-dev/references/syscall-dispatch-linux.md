@@ -99,6 +99,16 @@ Create an anonymous memory-backed file via `memfd_create`, write ELF payload, `f
 
 **Blocked by**: `vm.memfd_noexec` sysctl (6.3+). Value `1` = default to non-executable memfd; value `2` = reject calls without `MFD_NOEXEC_SEAL`. Check `/proc/sys/vm/memfd_noexec` on target. Container runtimes increasingly set this to `2`.
 
+### Mode 7 — syscall remoting
+
+A ptrace-style dispatcher (parent tracer with `PTRACE_SYSCALL`) stops a child shell at every syscall entry, reads `orig_rax` and the argument registers, and either resumes the local call or proxies it over the exploited process's existing socket to an implant that answers four primitives: perform a syscall, call a function, read memory, write memory. No new executable file and no `execve` on the target.
+
+- Suppress the local call: at the entry stop set `orig_rax = -1`; the kernel then leaves `rax = -ENOSYS` (`nr == -1` skips dispatch in [arch/x86/entry/common.c](https://github.com/torvalds/linux/blob/v6.6/arch/x86/entry/common.c)). Only `PTRACE_SYSEMU` suppresses the call without this.
+- Restart with `PTRACE_SYSCALL` and write the remote result into `rax` at the exit stop ([ptrace(2)](https://man7.org/linux/man-pages/man2/ptrace.2.html)). A restart without `PTRACE_SYSCALL` skips the exit stop but lets the syscall run.
+- Multi-OS implants translate on the remote side: Windows `CreateFile2`, `GetFileAttributesExW`, `NtCreateFile` (no `CreateFileEx` exists); macOS x86-64 reports an error with the carry flag set and the positive error in `rax`, the opposite of the negative `-errno` in `rax` on Linux ([bsd/dev/i386/systemcalls.c](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/dev/i386/systemcalls.c)).
+
+**Telemetry profile**: every `ptrace` request is audit- and eBPF-visible (weight 3 in `offensive-coding/edr-evasion-dev/references/linux-edr-evasion.md` §11); the shell issues no `execve` and loads no file.
+
 ---
 
 ## Robust fallback chain design

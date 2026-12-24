@@ -159,6 +159,7 @@ Each deployment must be byte-distinct:
 - Per-build random XOR / stream cipher seed (`SKILL.md` §10 pattern).
 - Per-build randomization of memfd / mutex / named-pipe / mailslot strings.
 - Rotate `TimeDateStamp` (PE) or `BuildID` (ELF) per build.
+- Rotate the import set and order per build as well as the bytes: gate decoy imports with `#ifdef`, since imphash is the MD5 of the ordered, lowercased `dll.function` list and byte-distinct builds that keep one import list share one imphash ([Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/tracking-malware-import-hashing)). Check with `dumpbin /imports build.exe`.
 - Section names stay in the safe list (`SKILL.md` §11) — do not randomize (randomness is itself a signal).
 
 Measure the diversity before shipping a rotation:
@@ -181,6 +182,7 @@ Do not:
 - Never upload production payloads to VirusTotal, any.run, Hybrid Analysis, Joe, Intezer, Triage. All feed vendor telemetry within hours.
 - If a public verdict is truly required, upload a NOOP-payload variant with the same evasion stack — the loader fingerprint leaks but the payload doesn't.
 - Never test from operator IP against target vendor cloud (S1 / Falcon / Elastic / Sysdig backends). Use isolated test infrastructure with fresh netblocks.
+- A resubmitted sample may not be detonated at all: skipping an already-analyzed file is a configurable sandbox option (confirmed for ReversingLabs Spectra Analyze: off by default; Trellix: skipped unless the profile changed or the analysis is more than three days old; public sandboxes undocumented), so test against a fresh sandbox identity and do not read a quiet resubmission as a clean verdict.
 - CI EDR-under-test pipeline (run before every material change):
   1. Snapshot-restore fresh VM (or fresh pod for Falco/Tetragon/Tracee).
   2. Install target EDR at the exact deployed version — not latest.

@@ -899,6 +899,22 @@ Abuse C++ virtual method dispatch: craft fake objects whose vtable points to vic
 Shadow stack is not violated because every function is called via legitimate `CALL`.
 OffSec (Aug 2022) demonstrated calc.exe via COOP with CET + CFG enabled ([Bypassing Intel CET with Counterfeit Objects](https://www.offsec.com/blog/bypassing-intel-cet-with-counterfeit-objects)).
 
+### 12.4 Function-Oriented Programming through `fini_array` (Linux glibc, CET-IBT)
+
+Under CET-IBT an indirect `CALL`/`JMP` may only land on `ENDBR64` (64-bit mode; anything else raises `#CP`), so the
+reusable unit is a whole function from its landing pad to its `ret`: every `CALL`/`RET` pair is balanced, so the shadow
+stack holds and IBT is satisfied. The dispatcher is glibc's `_dl_call_fini` (split out of `_dl_fini` in 2.37): at `exit()`
+it walks `map->l_addr + l_info[DT_FINI_ARRAY]->d_un.d_ptr` backwards (`DT_FINI_ARRAYSZ / 8` entries) and calls each entry
+as `((fini_t) array[sz]) ()` with no arguments (same call text on 2.37-2.42). On x86-64 the compiled loop loads only the
+target and writes `rbx`/`rax` per iteration, so `rdi`, `rsi`, `rdx`, `rcx` are whatever the previous function left and each
+function's side effects set up the next.
+
+Drive a chain by corrupting `link_map->l_addr` or `l_info[DT_FINI_ARRAY]` so the array lives in attacker memory (House of
+Banana, `offensive-coding/heap-exploitation-dev/references/house-family-atlas.md`), fill it with landing-pad function
+addresses and lay out the data the functions read. One pass per map: the loop runs only `if (l->l_init_called)` and the
+flag is cleared on entry. Demonstrated on a self-built glibc 2.37 with `/bin/sh` and `system` chains (x86-64 and AArch64);
+forward gadget identification is in `offensive-coding/rop-development-dev/references/tooling-and-workflow.md`.
+
 ---
 
 ## 13. HookChain — IAT Rewriting + Indirect Syscall (2024)

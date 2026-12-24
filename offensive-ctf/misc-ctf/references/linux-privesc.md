@@ -160,6 +160,8 @@ showmount -e TARGET && mount -t nfs TARGET:/var/backups /mnt
 
 **Key insight:** PostgreSQL backups (`pg_basebackup`) contain `global/1260` which holds `pg_authid` - the table with all password hashes. SCRAM-SHA-256 hashes can be cracked offline, and restoring the full backup in Docker gives access to all database contents including application credentials.
 
+A database role with write access to the data directory but no superuser session has a superuser path, not only a hash source: set `rolsuper` in your `pg_authid` row on disk and evict the cached page before the next login (method: [injection-attacks.md](../../../offensive-techniques/web-exploit-technique/references/injection-attacks.md), "PostgreSQL from a SELECT-only injection").
+
 -
 
 ## SSH Unix Socket Tunneling

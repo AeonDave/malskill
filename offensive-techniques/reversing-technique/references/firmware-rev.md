@@ -105,6 +105,7 @@ Blind emulation first usually turns into yak shaving with serial consoles. Cute 
 - startup scripts invoking shell with untrusted arguments
 - RPC, CGI, Lua, PHP, JS handlers bridging into native helpers
 - unsafe file operations for backup/restore/import/export
+- import and restore surfaces take attacker-authored files (certificates with attacker-chosen name fields, token seed files, configuration archives): craft one per importer and exercise every name field — vendor-issued files only exercise the valid path
 
 ### Update-chain review
 
