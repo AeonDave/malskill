@@ -134,7 +134,7 @@ minicom -D /dev/ttyUSB0 -b 115200
 
 ```
 Watch during boot for:
-  - U-Boot / Barebox prompt ("Hit any key to stop autoboot" — press key immediately)
+  - U-Boot / Barebox prompt ("Hit any key to stop autoboot" — press key immediately; keyed builds ignore any key and need the configured stop string, see references/serial-console-attacks.md)
   - Kernel cmdline showing root filesystem and init path
   - Login prompt (try root with no password, or common defaults)
 
@@ -194,6 +194,21 @@ resume
 
 Use when device boots from external SPI flash and other paths are blocked.
 
+x86 platform firmware posture: before clipping the SPI chip on a board with a running OS, run chipsec from that OS (USB Linux) — unlocked regions, open protected ranges or a missing SMM lock decide whether a clip is needed at all. Module names are identical at chipsec 1.13.8 and 2.1.0.
+
+```bash
+chipsec_util.py spi info                                       # flash map: regions, access permissions, PR0-PR4 protected ranges
+chipsec_main.py -m common.spi_desc                             # descriptor not software-modifiable
+chipsec_main.py -m common.bios_wp                              # PR0-PR4 cover the BIOS region; SMM write protection
+chipsec_main.py -m common.spi_lock                             # HSFS[FLOCKDN] set
+chipsec_main.py -m common.smm                                  # Intel SMRAMC[D_LCK]; AMD: -m common.smm_lock (HWCR SmmLock)
+chipsec_main.py -m common.spd_wd                               # HCFG.SPD_WD set: DIMM SMBus EEPROM write-disabled
+chipsec_main.py -m common.secureboot.variables                 # Secure Boot key variables authenticated (BS+RT+AT)
+chipsec_util.py uefi dbx-check x64 dbx_info_msft_latest.json   # prints the Secure Boot state (2.1.0 only)
+```
+
+`uefi dbx-check` takes `<x64|ia32|aarch64|arm>` and needs the Microsoft `dbx_info_msft_latest.json` downloaded first; without the file it exits before the `Secure Boot is enabled` / `Secure Boot is disabled or its state could not be read` line.
+
 ```bash
 # Identify flash chip (read markings on PCB: Winbond W25Q*, Macronix MX25L*, GigaDevice GD25Q*)
 # In-circuit dump (device powered off, clip on flash IC)
@@ -247,8 +262,11 @@ find / -name "*.conf" -o -name "*.cfg" 2>/dev/null | xargs grep -l "pass\|key\|s
 
 # Persistence locations
 ls /etc/init.d/ /etc/rc.d/ /etc/crontab 2>/dev/null
+# A read-only root (mount shows ro on /, e.g. a squashfs) drops written persistence at reboot:
+mount | grep ' / '     # find the writable overlay or the re-seeding path (image repack, see references/firmware-extraction.md) before leaving a backdoor
 ```
 
+- Cellular modem sub-target — the LTE modem inside a unit is a second Linux host with its own ADB exposure: check `adb shell whoami` through the modem's own interface before leaving the unit; it returned root on one device. Client side: `offensive-tools/rev/adb/`.
 - QNX Neutrino — triage abilities, not just SUID: `pidin -p <pid>` prints per ability `R` (held when euid 0), `N` (held when euid non-zero), `L` (locked), `I` (inherited by spawn/exec), `D` (custom, default not yet known), `*` (denied until `procmgr_ability_create()`); full output for another process needs `PROCMGR_AID_XPROCESS_QUERY` and `PROCMGR_AID_XPROCESS_MEM_READ`. `on -u <uid> -A nonroot,deny,spawn <prog>` runs `<prog>` as `<uid>` with `spawn` denied for non-root; `-A` takes `<domain>,<op>,<ability>` (`root|nonroot|all`, `allow|deny|lock|inherit|noinherit`, name without the `PROCMGR_AID_` prefix), order-free, repeatable. `procmgr_ability()` changes abilities in-process.
 
 Pivot paths:

@@ -13,6 +13,8 @@ Define bug signals that are meaningful, reproducible, and low-noise before scali
 2. **Behavioral/stability oracles**
    - Signals: hang, timeout, OOM, non-termination, service death.
    - Useful for parsers, protocol state machines, and complex allocators.
+   - A hang and a wrap-to-zero value are signals, not noise: a solver value that wraps a size register to zero (a `size <= chunk + constant` check that passes because the sum wrapped, so the chunk offset never advances and the decode loop spins) is the finding; solve for the input yielding `2^32 - constant` on a 32-bit register.
+   - Keep the input of every timeout: a monitor that adds a timeout on a stalled target discards the only sample that reached the bug. Save the last sample before the stall and replay it before adding the timeout.
 
 3. **Differential oracles**
    - Signals: output mismatch between equivalent implementations.

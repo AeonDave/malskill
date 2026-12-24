@@ -125,6 +125,7 @@ Use the simplest family that gives coverage signal and reproducible failures.
 6. **Plateau response**
   - If progress stalls: improve model/seed quality first, then mutate strategy.
   - Enable comparison/value-profile guidance (e.g., CmpLog-class features) before increasing runtime.
+  - On a picked-over parser whose edge coverage has plateaued, switch the guidance signal from edges to input data-flow: trace the instructions that touch memory derived from the input (page guards on the input buffer, narrowed to hardware watchpoints so `memcpy` loops stay native) and seed mutations from the function-boundary expressions (arguments, memory reads, returns) recorded along the flow. Edge feedback cannot show that the bytes that matter never reached the compared argument.
   - Switch to structure-aware mutation when byte-level mutators cannot cross format/protocol gates.
   - For stateful APIs/protocols: unlock producer/handshake reliability before consumer depth.
 
@@ -192,6 +193,7 @@ When using this skill, the agent should output:
 
 - [references/kernel-fuzzing-and-reproduction.md](references/kernel-fuzzing-and-reproduction.md) — Load for Linux kernel targets: syzkaller description coverage, reproduction from a fix commit, trigger tuning without root, and exploitability judgment.
 - [references/android-fuzzing.md](references/android-fuzzing.md) — Load for Android native, JNI, managed-parser, or Binder campaigns: select the execution boundary, validate coverage, and replay with device-specific evidence.
+- [references/macos-iokit-interface-mapping.md](references/macos-iokit-interface-mapping.md) — Load when a macOS driver or kext is the target: map every reachable `IOConnectCallMethod` selector and its argument sizes from the kernel collection and from return codes before fuzzing.
 - [references/harness-writing.md](references/harness-writing.md) — Load when building or repairing deterministic harnesses or request models before scaling a campaign.
 - [references/binary-fuzzing.md](references/binary-fuzzing.md) — Load for binary-only targets, instrumentation choices, and persistent/coverage workflows without source.
 - [references/file-format-fuzzing.md](references/file-format-fuzzing.md) — Load for parser/container targets, structural seeds, dictionaries, and parser-depth tactics.

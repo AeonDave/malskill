@@ -262,6 +262,7 @@ RE implications:
 - A resolver can select CPU-specific code paths or hide custom logic.
 - Ghidra may show unresolved indirect calls until runtime concretizes the target.
 - Resolver code should normally avoid unsafe global/TLS/external dependencies; malware can abuse that unusual execution phase.
+- glibc x86-64 `strcmp`/`memcmp` are IFUNCs resolved to CPU-specific implementations (`__strcmp_avx2`, `__memcmp_avx2_movbe` and siblings; IFUNC_IMPL lists in `sysdeps/x86_64/multiarch/ifunc-impl-list.c`), and the loader resolves them through `R_X86_64_IRELATIVE` relocations before `main`. A breakpoint or patch placed on the generic symbol sits in the resolver and never runs afterwards: step into the call once (or read the resolved GOT entry) and patch the implementation that runs.
 
 Practical resolution:
 

@@ -40,6 +40,8 @@ readelf -dW ./target | grep NEEDED
 
 Use `-strace` for syscall evidence. Use `-g <port>` plus `gdb-multiarch` when register/memory proof is needed.
 
+- On a host whose dynamic binaries no longer run (libraries removed, broken interpreter), a statically linked `qemu-<arch>` started with `-g <port>` is the remaining file-write and code-execution path: it holds the guest at entry until gdb connects, and the gdbstub drives the loader — `target remote <host>:<port>`, `restore <file> binary <address>`, `set $pc`, `continue` — with the guest's `open`/`write`/`chmod` syscalls forwarded to the host kernel. Command set: `offensive-tools/rev/gdb/`.
+
 ## Full-system patterns
 
 ```bash

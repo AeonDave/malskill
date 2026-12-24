@@ -35,7 +35,7 @@ On one ksmbd tree (19,405 lines, 6.15-rc2) with one model, this kept 121 free an
 
 1. **Map sinks and sources.** Sources: HTTP requests, CLI arguments, file reads, database results, IPC. Sinks: `exec`, `system`, query builders, `eval`, deserializers, `UnsafeCell`, memory allocators. Enumerate every sink call site with `rg`, `semgrep`/`opengrep` or the IDE's usage search; load [references/bug-classes.md](references/bug-classes.md) when choosing sink patterns for a language or framework.
 2. **Trace each consequential sink backward** to the origin of its arguments, across files and calls, and decide whether an attacker controls them. Find the validators, sanitizers and middleware on that path and check what they actually reject. With only a binary, run the same sink-backward trace on the decompiler's mid-level IL in SSA form (memory versions for pointer flow); procedure in [vulnerability-hunting.md](../../offensive-techniques/reversing-technique/references/vulnerability-hunting.md).
-3. **Report only a continuous path** from source to sink, with file, line and variable at each step and the conditions an attacker must meet to reach the sink. A dangerous API alone is not a finding. For a sink inside a third-party framework, check how the application calls it.
+3. **Report only a continuous path** from source to sink, with file, line and variable at each step and the conditions an attacker must meet to reach the sink. A dangerous API alone is not a finding. For a sink inside a third-party framework, check how the application calls it; when the application code is sound, open the authentication library's persistence and session lookups (cookie decode, token lookup type) — the defect can sit in the library's defaults.
 
 ## Invariant mode
 

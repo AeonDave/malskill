@@ -1,6 +1,6 @@
 # WASM Binary Exploitation (pwn under wasmtime / Emscripten)
 
-WebAssembly (WASM) challenges run a `.wasm` binary under a host runtime such as `wasmtime`, `wasmer`, or an Emscripten-compiled native loader. The exploit surface is the WASM **linear memory** — a flat byte array that backs all heap and stack allocations for the module.
+WebAssembly (WASM) challenges run a `.wasm` binary under a host runtime such as `wasmtime`, `wasmer`, or an Emscripten-compiled native loader. Under these hosts the exploit surface is the WASM **linear memory** — a flat byte array that backs all heap and stack allocations for the module; under a JavaScript host the import object is part of the surface (see Key Insights).
 
 ## Memory Model
 
@@ -112,3 +112,4 @@ curl https://wasmtime.dev/install.sh -sSf | bash
 - The shadow stack pointer is a `global` (`$__stack_pointer`). Its initial value and per-frame allocation sizes are visible in the WAT output.
 - Mixing i32 and i64 in the WAT can indicate pointer-width issues (32-bit WASM addressing).
 - For leaks: WASM programs often print memory content via `write(1, ptr, len)` syscall wrappers; OOB read on the shadow stack can expose values from adjacent frames.
+- Under a JavaScript host (`WebAssembly.instantiate(module, importObject)` or `new WebAssembly.Instance(module, importObject)` in a browser or Node harness) the host interface is part of the surface: each declared import resolves with `Get(importObject, module)` then `Get(namespace, name)`, which walks the prototype chain, so an `importObject` that has a prototype (an object literal, `{}`) lets a module that looks import-free declare `(import "toString" "constructor" (global $fn externref))` and obtain the host `Function` constructor, then call it with a script string to run host script (`Object.prototype.constructor` is `Object`, not `Function`; the pair `"constructor"`/`"groupBy"` reaches `Object.groupBy`, which calls a supplied callback with `(element, index)`). Test the host this way before hunting a linear-memory bug: `WebAssembly.Module.imports(module)` lists the declared `{module, name, kind}` triplets, and pairs that are `Object.prototype` members mark a module built for this path. Namespaces built with `Object.create(null)` close it (instantiation throws).

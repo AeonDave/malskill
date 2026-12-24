@@ -74,6 +74,8 @@ Mark high-risk parameters before active testing:
 | Rich text/templates | `html`, `template`, `message` | XSS/SSTI/template injection |
 | Bulk arrays | `ids[]`, `items[]` | Partial authorization failures |
 
+- Object references with sequential, decodable identifiers (a short code over a reduced alphabet, possibly scrambled to hide monotonicity; recover the transform from the client): harvest by range instead of sampling — find the floor and ceiling from neighbouring records or a latest-entry listing, enumerate the dense range in the largest batch the endpoint allows, skip empty IDs (deleted, not reused), and count completeness against the expected number. Random sampling on a sparse feed costs months. Random-keyed IDs cannot be swept: harvest them from references inside other objects (creator, record holder, leaderboard) and state the coverage assumption.
+
 ## Prioritized test matrix
 
 Generate tests from inventory, not guesswork:

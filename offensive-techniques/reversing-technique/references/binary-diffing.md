@@ -9,8 +9,8 @@ Load after `triage.md` when comparing two versions of the same binary or recover
 ```
 Two binary versions (same target)?
   └── Yes → Binary diff workflow (§2)
-        ├── IDA available → BinDiff (§2.3)
-        └── No IDA → radiff2 + Ghidra VT (§2.1, §2.2)
+        ├── BinExport export possible (IDA or Ghidra plugin) → BinDiff (§2.3)
+        └── Otherwise → radiff2 + Ghidra VT (§2.1, §2.2)
 
 Stripped binary with unknown symbols?
   └── Known library (libc, OpenSSL, zlib, etc.)?
@@ -74,19 +74,23 @@ Version Tracking correlates functions between two Ghidra projects and scores mat
 - Changed loop termination condition → off-by-one fix
 - New call to sanitize/escape function → injection fix
 
-### 2.3 BinDiff (IDA Pro required)
+### 2.3 BinDiff (open source; IDA or Ghidra via BinExport)
+
+BinDiff compares two BinExport databases; IDA is one exporter, not a requirement.
 
 ```
-1. Analyze both binaries in IDA Pro → export .idb/.i64
-2. BinDiff → Diff Databases → select old.idb and new.idb
-3. Functions view: sorted by similarity score (0.0 = identical, 1.0 = completely different)
+1. Export each binary to BinExport: IDA (BinExport plugin), or Ghidra with the BinExport
+   plugin → File → Export Program → "Binary BinExport (v2) for BinDiff"
+   (GUI exporter; a headless run needs a user-written -postScript that calls it)
+2. BinDiff UI → Diff Databases → select old.BinExport and new.BinExport (or the CLI below)
+3. Functions view: sorted by similarity score (1.0 = identical, 0.0 = completely different)
 4. Drill into functions with similarity 0.3–0.7 (changed but recognizable)
 5. Side-by-side graph diff → colored edges show added/removed basic blocks
 ```
 
 **BinDiff CLI (for automation):**
 ```bash
-bindiff --primary old.idb --secondary new.idb --output_dir ./diff/
+bindiff --primary old.BinExport --secondary new.BinExport --output_dir ./diff/
 # Produces .BinDiff SQLite database
 python3 - << 'EOF'
 import sqlite3, sys
@@ -100,6 +104,8 @@ cur = db.execute('''
 for row in cur: print(row)
 EOF
 ```
+
+For N binaries budget N exports against N² pair diffs: the export (full disassembly and analysis of each binary) is the slow step and runs once per binary, so batch it before any clustering.
 
 ---
 
@@ -252,7 +258,7 @@ Prioritize by historical LPE/RCE density: `ntoskrnl.exe`, `win32k*.sys`/`win32kf
 
 - `radare2` / `radiff2` — CLI binary diffing, graph diff output
 - `ghidra` — Version Tracking, Function ID, BSim; `ghidriff` for headless CLI diff reports (`--json-format` for downstream analysis) — see `offensive-tools/rev/ghidra`
-- `IDA Pro` + BinDiff — high-fidelity function matching (commercial); Diaphora as the free IDA/Ghidra alternative
+- BinDiff — high-fidelity function matching over two BinExport files; open source (github.com/google/bindiff, releases since September 2023) with a command-line `bindiff`. Export from IDA or from Ghidra through the BinExport exporter plugin (github.com/google/binexport); Diaphora as the IDA/Ghidra plugin alternative
 - FLAIR tools (`pelf`, `sigmake`) — build FLIRT sigs from static libs (ships with IDA)
 - `expand.exe` + `delta_patch.py` (`msdelta!ApplyDeltaB`) — Windows Update MSU/CAB extraction and delta reconstruction
 - `strings`, `nm` — quick anchoring before formal diff

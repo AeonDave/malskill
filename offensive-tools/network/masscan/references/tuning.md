@@ -14,12 +14,20 @@ adapter-ip = 192.168.1.100    # source IP
 router-mac = 11:22:33:44:55:66  # gateway MAC (if autodetect fails)
 banners = true
 no-capture = false
-wait = 10                     # seconds to wait after scan completes
+wait = 10                     # seconds to collect replies after the last packet is sent (default 10; "forever" = no limit)
 randomize-hosts = true
 ```
 
 ```bash
 masscan 10.0.0.0/16 -c masscan.conf
+```
+
+## End-of-scan wait
+
+`--wait <seconds>` (config `wait = <seconds>`, or `forever`) is how long masscan collects replies after the last packet is sent; default 10. The status line shows `waiting <n>-secs` and the running `found=` count. On targets with many open ports or slow responses a short wait drops late replies: scale it with the reply rate and compare `found=` across waits before trusting a sweep.
+
+```bash
+masscan <target> -p1-65535 --rate=5000 --wait 30 -oG out.gnmap
 ```
 
 ## Output Formats

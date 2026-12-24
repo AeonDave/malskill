@@ -166,8 +166,10 @@ When `@FastNative` / `@CriticalNative` is honored, the compiled caller inlines a
 
 ```bash
 adb shell cmd package compile -m speed -f com.example.app
-adb shell find /data/misc/apexdata/com.android.art -name '*.odex' | head
-# Pull the .odex and run oatdump from the host NDK/AOSP prebuilts:
+adb shell pm path com.example.app        # /data/app/~~<id>/<pkg>-<id>/base.apk
+# The OAT is <that directory>/oat/<abi>/base.odex (arm64 on a 64-bit device), beside the APK,
+# not under /data/misc/apexdata/com.android.art. Pull it (may need adb root), then run oatdump
+# from the host NDK/AOSP prebuilts:
 oatdump --oat-file=base.odex --method="long com.example.Hasher.hash(byte[], int)"
 ```
 

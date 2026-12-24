@@ -81,8 +81,15 @@ done
 ### U-Boot (most common embedded bootloader)
 
 ```
-During power-on, watch for: "Hit any key to stop autoboot: X"
-→ Press any key immediately to enter U-Boot shell
+During power-on, watch for the autoboot prompt ("Hit any key to stop autoboot: X") and press a key within the delay.
+Keyed autoboot (CONFIG_AUTOBOOT_KEYED): only the configured stop string interrupts it —
+CONFIG_AUTOBOOT_STOP_STR (env bootstopkey), its SHA-256 form CONFIG_AUTOBOOT_STOP_STR_SHA256
+(env bootstopkeysha256), the delay string CONFIG_AUTOBOOT_DELAY_STR (env bootdelaykey), or Ctrl-C
+with CONFIG_AUTOBOOT_KEYED_CTRLC. "Any key" is ignored and boot proceeds; with no CONFIG_AUTOBOOT_PROMPT
+nothing announces the window.
+→ Send the stop string continuously on the UART from the first byte received until the prompt appears
+  (pyserial loop): the window is the CONFIG_BOOTDELAY interval (default 2 s) opening at an unknown time
+  after reset, and CONFIG_AUTOBOOT_FLUSH_STDIN discards input buffered before it opens.
 
 U-Boot commands:
   printenv              — dump all environment variables

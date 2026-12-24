@@ -173,6 +173,8 @@ def response(flow: http.HTTPFlow):
 
 For games that submit scores, currency, or progress to a server.
 
+Console online services terminate TLS on the device, so a port capture yields ciphertext: intercept on the device — route the client through a proxy trusted on the device, hook the TLS write before encryption, or load the certificate extracted from device storage — then recover the token chain (device → account → title → subscription → game server) before replaying; the final tokens expire, so the client re-runs the chain.
+
 ```bash
 # Capture game traffic
 tcpdump -i eth0 -w game_session.pcap port <game_port>
@@ -294,6 +296,8 @@ Understanding anti-cheat mechanisms for bypass research or security audits.
 # - Can the anti-cheat be detected without triggering it?
 # - Does the anti-cheat protect integrity of game binaries (code signing check)?
 ```
+
+Answer the authority question from the capture: list which methods fire on each state transition (start, complete, skip, exit, game over) and what each carries. A transition that sends nothing is client-tracked and no server can enforce rules on it; a value the client only reports can be replayed or forged without a server-side check.
 
 ---
 

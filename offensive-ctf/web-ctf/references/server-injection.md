@@ -187,6 +187,7 @@ Still common in web CTFs:
 
 Rule:
 - test `0`, `[]`, empty strings, arrays, scientific-notation magic values, and type-swapped JSON bodies.
+- database-side variant: a decoded value (JSON cookie or parameter) bound as a number against a string token column — MySQL casts the column to its numeric prefix, so `WHERE code = 5` matches every code starting with `5`; sweep the digits. Canonical block: `offensive-techniques/web-exploit-technique/references/auth-and-session.md` → Session Attacks → Remember-me token with a typed value.
 
 **PHP type-juggling cheatsheet** (loose `==` performs type coercion):
 

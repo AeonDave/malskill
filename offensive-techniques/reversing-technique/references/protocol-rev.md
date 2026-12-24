@@ -61,6 +61,8 @@ Typical fixed header questions:
 
 Use a structure template only after those five are stable. `ImHex`, `010 Editor`, and `Kaitai Struct` are good once the field order is real.
 
+Direction bits: request and response opcodes often differ only in one or two high bits. Mask them off before building the message dictionary, or every method appears twice and request/response correlation breaks.
+
 ### WebSocket
 
 Separate transport framing from application framing. Browser/devtools captures often already deframe WebSocket transport and show only the app payload. Recover message types from opcode/JSON keys/protobuf tags, not from the WebSocket FIN/MASK header unless you are working from raw packets.
@@ -96,6 +98,8 @@ In the client/server binary, find serialization boundaries first:
 - MAC/checksum routines and key-derivation functions
 
 Dynamic rule: if payloads are encrypted, hook **before encrypt** and **after decrypt**. A hook on plaintext beats guessing frame semantics from ciphertext every time.
+
+Payload mapping without disassembling the serializer: change one client-side input at a time (username, profile asset, region) or call the method with one known value, capture again, and record which bytes or stored fields change — the field that changes is that argument. Repeat per input until the fields are named, and capture long enough to see when a method fires at all; one method can be both the first identifying request and the later update path.
 
 ## Minimal output contract
 

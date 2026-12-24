@@ -31,6 +31,7 @@
   - **SQLAlchemy**: `text(f"...{x}...")`, `connection.execute(f"...")`, `.filter(text(...))`, `.order_by(text(userInput))`.
   - **Django ORM**: `Model.objects.raw(`, `.extra(where=[..], select={..})`, `RawSQL(`.
   - **MongoDB**: `$where: userInput`, `mapReduce({ scope: userInput })`, `db.eval(` (legacy).
+- **Type coercion through a parameterized lookup** (not injection): `where('token_col', $value)` bound with an int on a string column makes MySQL compare the column as a number (its numeric prefix), so `WHERE code = 5` matches every row whose string starts with `5`; grep auth lookups whose bound value comes from `json_decode()` or an untyped parameter.
 
 ## 5. Server-Side Request Forgery (SSRF)
 - **Keywords**: `curl(`, `requests.get(`, `HttpURLConnection`, `fetch(`, `axios.get(`, `got(`, `undici.request(`, `urllib.request.urlopen(`, `http.NewRequest(`, `WebClient.DownloadString(`, `HttpClient.GetAsync(`.
@@ -46,6 +47,7 @@
 
 ## 7. PHP Specific Sources and Sinks
 - **Sources**: `$_GET`, `$_POST`, `$_REQUEST`, `$_SERVER`, `php://input`
+- **Typed sources**: `json_decode()` of a cookie or parameter returns the literal's PHP type (bare number → `int`, `[]` → array, `false` → bool), and ORM bindings, `switch` and loose `==` act on that type — trace the type, not only the value.
 - **Sinks**: `echo`, `print`, `system(`, `exec(`, `passthru(`, `eval(`, `unserialize(`
 
 ## 8. Prototype Pollution (Node.js)
@@ -53,6 +55,7 @@
 - **Direct assignment**: `obj[userKey] = value`, `Object.assign({}, req.body)`, `Object.setPrototypeOf(`, `Reflect.set(`.
 - **Tainted keys to grep**: `__proto__`, `constructor`, `prototype`.
 - **Impact bridges**: EJS/Pug/Handlebars options, `child_process.spawn` `env`/`shell` options, Express `res.render` locals, `mongoose` schema options — a polluted `Object.prototype` reaches these to gain RCE / auth bypass.
+- **WASM import object**: a `.wasm` loader is not a sandbox when its `importObject` (or a namespace in it) has a prototype — `WebAssembly.instantiate(` and `new WebAssembly.Instance(` resolve imports by property lookup, so a module imports `Object.prototype` members (`toString`, `constructor`); check `WebAssembly.Module.imports(new WebAssembly.Module(bytes))` for those names before `instantiate()` and pass `Object.create(null)` namespaces.
 
 ## 9. Java Reachability / Native-Image Metadata Abuse
 - **Config files** (GraalVM `native-image`): `reflect-config.json`, `serialization-config.json`, `resource-config.json`, `jni-config.json`, `proxy-config.json`, `predefined-classes-config.json` (also unified `reachability-metadata.json`).

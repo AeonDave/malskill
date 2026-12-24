@@ -49,7 +49,12 @@ ROPgadget --binary libc.so.6 --only "mov|call|jmp"
 ROPgadget --binary ./chall --depth 6
 ROPgadget --binary ./chall --badbytes "00|0a|0d"
 ROPgadget --binary ./chall --range 0x400000-0x401000
+# Keep identical gadget bytes at every address (duplicates are dropped by
+# default; there is no --no-dupes switch)
+ROPgadget --binary ./libc.so.6 --all
 ```
+
+Use `--all` whenever addresses matter: the same gadget bytes at several addresses (intra-page offsets, page deltas) can then be compared.
 
 ### Cross-check a suspected pivot area
 

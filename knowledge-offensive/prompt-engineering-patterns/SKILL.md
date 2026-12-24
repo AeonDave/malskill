@@ -64,6 +64,15 @@ Host validation must check that each artifact ID was supplied, line ranges exist
 
 When supported by the model API, request schema-constrained output, but still validate the received response and handle refusal or incomplete output explicitly. A syntactically valid empty array establishes only that no items were returned; it does not establish that the artifact was complete or that nothing relevant exists.
 
+## Vulnerability verdict on one code slice
+
+Scope one request to one function and the expressions in it the attacker controls, taken from a taint or symbolic trace with the range each can take. Give the model the slice's definitions by identifier (the lines a term is defined at) and the pseudocode, state that only those expression outputs are controlled and every other input is safe, and forbid reasoning about code not shown.
+
+- Ask for the output range of each expression at the sink, never its "value range": the word "value" makes the model treat a dereferenced pointer as attacker-controlled and return a pointer-safety finding the slice does not support.
+- Exclude controlling a return value and bypassing error handling from the verdict; end with a forced `Vulnerable | Not Vulnerable` line.
+- Require the answer to name the definition identifiers it used, and reject in host code a verdict that cites a line outside the slice.
+- On a false positive, ask which word of the request caused the assumption and delete it.
+
 ## Evaluate before relying on the prompt
 
 Build a held-out fixture set from benign representative artifacts and boundary cases. Include incomplete records, conflicting sources, malformed inputs, unsupported claims, false positives, and artifacts that contain instruction-like text. These are data-boundary tests; they do not need production jailbreak instructions.

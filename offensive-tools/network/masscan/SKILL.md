@@ -88,6 +88,7 @@ masscan 10.0.0.0/8 -p- --rate=50000 --resume paused.conf
 | Stealth | 100–500 |
 
 - Start at `--rate=1000` and increase; watch for packet loss
+- `--wait <s>` (default 10): seconds to collect replies after the last packet is sent; raise it when late replies may be dropped (details in `references/tuning.md`)
 - Set `--adapter-ip` if multiple interfaces exist
 - Use `--router-mac` if default gateway detection fails
 
@@ -95,4 +96,4 @@ masscan 10.0.0.0/8 -p- --rate=50000 --resume paused.conf
 
 | File | When to load |
 |------|--------------|
-| `references/tuning.md` | Config file options, adapter settings, exclude lists |
+| `references/tuning.md` | Config file options, adapter settings, exclude lists, end-of-scan `--wait` |

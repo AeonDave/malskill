@@ -17,6 +17,8 @@ Use when UART is unavailable, or a full firmware extraction/patching loop is req
 
 **Rule**: Read at least twice, and ensure hashes match before proceeding. Variance indicates bad clip contact or SoC contention.
 
+Do not clip a powered x86 board: read the flash from the running OS first (`chipsec_util.py spi dump rom.bin`) or power off; the chipsec posture check in `offensive-techniques/hardware-technique/SKILL.md` (x86 platform firmware posture) says whether the clip is needed at all.
+
 ```bash
 # Read attempt 1
 flashrom -p ch341a_spi -r fw_dump1.bin
@@ -43,6 +45,8 @@ Use `binwalk` to verify the read was successful and contains expected headers (n
 ```bash
 binwalk fw_dump1.bin
 # Expect: U-Boot header, Squashfs, JFFS2, TRX, or CramFS
+# An x86 image starts with the Intel firmware descriptor, not a U-Boot header: classify the platform before looking for a bootloader
+chipsec_util.py spidesc fw_dump1.bin      # parses the Intel descriptor and its regions; "not found" means not an x86 image
 ```
 
 ## References

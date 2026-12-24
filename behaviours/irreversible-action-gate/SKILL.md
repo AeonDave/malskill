@@ -18,6 +18,8 @@ Post-work verification catches mistakes; for irreversible operations the only pr
 - It changes shared or production systems beyond the task's own artifacts (auth config, DNS, firewall, fleet-wide changes)
 - On an engagement target: actions that alter target state or availability (crashing a service, corrupting data, locking accounts, persistent modifications)
 - The scope of effect is uncertain (wildcards, recursive flags, "all"-style options, variable-expanded paths)
+- The session fans out to several hosts (tmux `synchronize-panes`, cluster SSH): every typed line runs on each host at once, so a stray keystroke there is a multi-host action
+  - Check `tmux show -w synchronize-panes` and leave fan-out mode (`tmux set -w synchronize-panes off`) before any line that is not read-only
 
 ## The one-line brief
 

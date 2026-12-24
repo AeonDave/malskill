@@ -10,6 +10,7 @@ Reference for obtaining and analyzing firmware from embedded devices.
 |------|-------------|----------|-------------|
 | Vendor download | None | Model + firmware version | Always try first |
 | UART / U-Boot dump | Low | Serial access, U-Boot shell | UART accessible |
+| Boot-menu shell repack | Low | Boot-menu shell, removable media | Firmware boot menu offers a shell |
 | JTAG dump | Medium | Debug probe, pin access | UART blocked |
 | SPI in-circuit dump | Medium-High | Clip + programmer | Device powered off |
 | Chip-off (NAND/NOR) | High | Rework station, BGA skills | All else blocked |
@@ -29,6 +30,20 @@ Reference for obtaining and analyzing firmware from embedded devices.
 # Extract once downloaded
 binwalk -e <firmware.bin>
 ```
+
+---
+
+## Boot-menu shell repack
+
+When the firmware's boot menu offers a shell, copy the root filesystem image to removable media, edit it on a Linux box and put it back — no clip:
+
+```bash
+unsquashfs -s rootfs                        # Compression and Block size to reproduce
+unsquashfs -d squashfs-root rootfs          # unpack, edit, then rebuild with the same two values
+mksquashfs squashfs-root rootfs.new -comp <same> -b <same> -noappend
+```
+
+A mismatched `-comp` or `-b` bricks the boot. Check which image the unit actually boots: on one unit the rescue image, not the live one, had to be edited.
 
 ---
 
@@ -147,6 +162,7 @@ qemu-arm-static -L squashfs-root squashfs-root/usr/sbin/httpd
 | Build artifacts | Debug symbols, hardcoded IPs, internal hostnames |
 
 - Crash-counting recovery path: a device whose watchdog or service supervisor counts crashes and then rolls back to the alternate firmware bank or drops a login shell is not reached by a crash flood — CPU saturation makes each run last at least the dwell time, resetting the counter. When the service sets its clock on start from a plain-HTTP `Date` header, answer that request with a time before process start: elapsed time goes negative and one crash trips the counter (shown on one DVR).
+- EEPROM-seeded credentials: credentials may not live only in `/etc/shadow`. When an init script copies hashes from an SMBus EEPROM into `/etc/shadow` at boot (shown on one device), a password reset that edits the file does not survive a reboot, and hashes a filesystem scan never shows sit in the EEPROM — read it over I2C (Bus Pirate) and write the replacement there.
 
 ---
 
@@ -156,7 +172,7 @@ qemu-arm-static -L squashfs-root squashfs-root/usr/sbin/httpd
 |------|---------|
 | `binwalk` | Firmware identification, extraction, entropy analysis |
 | `flashrom` | SPI/NOR flash read/write via programmer |
-| `unsquashfs` | Manual SquashFS extraction |
+| `unsquashfs`, `mksquashfs` | SquashFS extraction (`-s` prints the superblock) and rebuild |
 | `ubi-utils` | UBIFS / UBI volume reconstruction |
 | `strings` | Printable string extraction from binaries |
 | `file` | Binary type/architecture identification |
