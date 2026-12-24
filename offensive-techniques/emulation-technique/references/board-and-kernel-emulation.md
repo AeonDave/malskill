@@ -74,6 +74,20 @@ Do not claim a kernel version or architecture is covered until that exact caller
 - UEFI: use OVMF/QEMU for DXE/app experiments; preserve NVRAM vars and Secure Boot state if relevant.
 - MBR/boot sectors: QEMU with `-S -gdb` and GDB `set architecture i8086`; validate disk reads and control transfer.
 
+### AArch64 hypervisor blobs: a minimal EL3 stage before EL2/EL1
+
+A stripped EL2 blob (vendor hypervisor or protector) needs a small EL3 stage of its own. On QEMU 4.1 `virt`, an AArch64 ELF passed with `-kernel` is entered at EL3 when `secure=on,virtualization=on` (a Linux-boot image would be forced to EL2h), so the stage can be that ELF:
+
+```bash
+qemu-system-aarch64 -machine virt,secure=on,virtualization=on -cpu cortex-a57 \
+  -kernel el3.elf -m <RAM covering the blob's hardcoded physical addresses> -nographic -S -s
+```
+
+Before `eret` the stage sets `SCR_EL3`: NS (bit 0) = 1, HCE (bit 8) = 1 (`hvc` enabled at EL2), RW (bit 10) = 1 (AArch64 lower ELs); `SPSR_EL3` = `0x3C9` for EL2h or `0x3C5` for EL1h (M[4:0] `0b1001` / `0b0101`, DAIF masked); `ELR_EL3` = entry. [`eret`](https://developer.arm.com/documentation/ddi0602/2026-09/Base-Instructions/ERET--Exception-return-) always restores PSTATE from SPSR and branches to ELR: an SPSR whose execution state or target EL is inconsistent with `SCR_EL3.RW`/NS/HCE (or `HCR_EL2.RW` for an EL1 return) is an illegal exception return, not a silent stay at EL3 — a boot that "does nothing" is a wrong register, not a no-op.
+
+- **Addresses from the vendor kernel**: a vendor kernel may log the hypervisor's load address, size and entry at boot (its hypervisor-init procfs entry or printk dump); read that instead of guessing physical addresses, and size RAM so those addresses exist.
+- **Stage-2 permissions**: once the vendor EL2 enables stage 2, the EL1 image must sit in a region the S2 tables map executable and accessible: `XN[54:53]` (`00` executes at both ELs, `01` never at EL1, `10` never at either, `11` never at EL0; the two-bit form needs FEAT_XNX, otherwise bit 54 alone is XN and bit 53 is RES0) and `S2AP[7:6]` for data access.
+
 ## Board parity language
 
 - **Instruction execution**: CPU stepped through code. Useful but weak.

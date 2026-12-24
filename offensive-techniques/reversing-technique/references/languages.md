@@ -372,7 +372,7 @@ Use `dotnet-rev.md` for the main `.NET` reversing workflow. This section keeps o
 
 **Recognition:** Module has a `.cctor` (module static constructor) that decrypts strings/resources at load time. dnSpy shows extremely short methods or empty-looking methods.
 
-**Useful pivot:** Let the module constructor complete, save the decrypted in-memory assembly, then continue in `dotnet-rev.md` for config/resource extraction and stage loading.
+**Useful pivot:** Let the module constructor complete, save the decrypted in-memory assembly, then continue in `dotnet-rev.md` for config/resource extraction and stage loading. A dump taken earlier is still encrypted and reads as a native packer — that is the wrong conclusion, not a reason to switch to a native debugger. When methods stay encrypted even after the constructor ran, read `CORINFO_METHOD_INFO.ILCode`/`ILCodeSize` per compilation through the JIT-boundary hook in `dotnet-rev.md` (Instrument at the JIT boundary).
 
 ---
 

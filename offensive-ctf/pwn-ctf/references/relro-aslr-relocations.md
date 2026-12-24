@@ -111,6 +111,8 @@ Exploit implication: if a pointer slot originally contains `B + old_addend` and 
 
 If the two pointers are in different mappings, a partial overwrite is usually not invariant unless those mappings share the preserved high bytes by accident. Treat that as brute force, not proof.
 
+For a low-dword (4 of 8 bytes) overwrite the check is concrete: it retargets the pointer only when the pointer's current value and the target address share the upper 32 bits (`old >> 32 == target >> 32`). The brk heap shares the image's high dword, so a heap pointer reaches an mmap-region target only when the image itself was loaded in the mmap region (two QEMU processes: image `7f18bc01c000`, heap `7f18bd328000`, guest RAM `7f1828000000` works; image `55e5e3fdd000`, heap `55e5e6156000`, RAM `7fb80c000000` fails). Compare both high dwords in `/proc/<pid>/maps` before relying on it; across the boundary the low half is replaced but the high half stays, so the pointer is corrupted, not retargeted.
+
 ## ASLR-invariant partial overwrite gate
 
 For an `n`-byte overwrite of an existing 64-bit pointer:

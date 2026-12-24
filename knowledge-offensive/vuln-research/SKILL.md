@@ -38,7 +38,7 @@ If execution is unavailable, continue useful static analysis and identify the mi
 
 ## Establish cause and challenge the conclusion
 
-Trace the result back to the first violated condition. Check whether input control and reachability survive wrappers, validation, privilege changes, parsing, state transitions, and build-specific behavior. Check the strongest counterexample with the same care as the positive case; do not invent an unseen guard or assume one is absent.
+Trace the result back to the first violated condition. Check whether input control and reachability survive wrappers, validation, privilege changes, parsing, state transitions, and build-specific behavior. Validation runs in stages with different coverage: a value a broker rejects at session setup can still reach the driver when a later unit carries it (one hardware decoder took a per-frame parameter it had refused at setup). For each brokered path, list the fields checked at setup and those copied per unit, and probe each parameter at each stage. Check the strongest counterexample with the same care as the positive case; do not invent an unseen guard or assume one is absent.
 
 Minimize the input or operation sequence while retaining the relevant effect. Deduplicate by supported root cause; stack signatures and similar output are provisional groupings. Crash totals do not measure distinct vulnerabilities ([Klees et al., §7](https://obj.umiacs.umd.edu/acm_ccs18/Fuzz_testing_CCS18.pdf)).
 

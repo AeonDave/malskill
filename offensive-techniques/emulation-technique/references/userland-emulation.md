@@ -31,6 +31,7 @@ Failure pivots:
 - glibc symbol-version errors mean wrong sysroot, not wrong executable.
 - `SIGILL` suggests CPU extension mismatch or wrong ARM/Thumb state.
 - Missing `/proc`, `/dev`, `/tmp`, config, or NVRAM paths may need bind mounts or scratch files.
+- A hang at an instruction the target runs natively is an emulator defect until a fidelity probe (the same instruction run natively) shows otherwise: rerun natively or hook the instruction before labelling it anti-analysis.
 
 ## Qiling when OS behavior must be shaped
 

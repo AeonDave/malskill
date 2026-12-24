@@ -117,21 +117,23 @@ def meet_in_the_middle(encrypt_fn, decrypt_fn, plaintext, ciphertext, keyspace):
 **Key insight:** `CRC32(msg || secret)` is not a secure MAC. Given any signed response `(msg, sig)`, compute 4 suffix bytes that force `CRC32(forged_msg || suffix || secret) == target_sig`. The linearity of CRC32 means the suffix computation is deterministic and instant.
 
 ```python
-import struct, binascii
-
-def crc32_forge(data, target_crc):
-    """Append 4 bytes to data so CRC32(data + suffix) == target_crc"""
-    current = binascii.crc32(data) & 0xFFFFFFFF
-    # CRC32 polynomial table lookup to find suffix bytes
-    # that transform current CRC into target_crc
-    suffix = b''
-    crc = target_crc ^ 0xFFFFFFFF
-    for _ in range(4):
-        byte = (crc & 0xFF)
-        crc = (crc >> 8)
-        suffix = bytes([byte]) + suffix
-    return data + suffix  # Simplified — full implementation requires polynomial division
+import binascii
+T = []
+for i in range(256):
+    c = i
+    for _ in range(8): c = (c >> 1) ^ (0xEDB88320 if c & 1 else 0)
+    T.append(c)                                   # reflected table, T[1] == 0x77073096
+def crc_patch(current, target):
+    """4 bytes p with crc32(prefix + p) == target, given current == crc32(prefix)."""
+    ws = bytearray((current ^ 0xFFFFFFFF).to_bytes(4, 'little') + (target ^ 0xFFFFFFFF).to_bytes(4, 'little'))
+    for i in range(4):
+        j = next(j for j in range(256) if T[j] >> 24 == ws[7 - i])
+        w = int.from_bytes(ws[4 - i:8 - i], 'little') ^ T[j]
+        ws[4 - i:8 - i] = w.to_bytes(4, 'little'); ws[3 - i] ^= j
+    return bytes(ws[:4])
 ```
+
+Feed it zlib-style values: `crc_patch(binascii.crc32(prefix), target)`; self-check: prefix `cafecafe` → patch `b8b7daea` → `binascii.crc32(prefix + patch) == 0xdeadbeef` (checked on 500 random prefix/target pairs).
 
 **When to use:** Any protocol using CRC32 as a message authentication code (MAC). CRC32 is a checksum, not a cryptographic hash — it provides no integrity guarantees against adversarial modification.
 

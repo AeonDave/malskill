@@ -254,6 +254,19 @@ Prioritize by historical LPE/RCE density: `ntoskrnl.exe`, `win32k*.sys`/`win32kf
 
 ---
 
+## Category 6: Apple open-source release acquisition (source diff per OS version)
+
+Apple advisories name the CVE, component and impact but not the fix. When the component ships as open source (`Security`, `WebKit`, `xnu`, `dyld`), diff source instead of binaries: `github.com/apple-oss-distributions/<project>` carries one tag per shipped build, and the advisory's version boundary picks the pair.
+
+```bash
+git clone https://github.com/apple-oss-distributions/Security && cd Security
+git diff Security-57337.20.44 Security-57337.40.85 -- OSX/libsecurity_asn1/lib/   # pair whose diff carries the CVE-2016-1950 fix
+```
+
+Read the decoder and allocator hunks first (changed `Length`, `len`, `size` or `Memcpy` lines), then build the old tag standalone with allocator logging and drive the decoder with crafted inputs to reproduce the object layout. Found this way in `secasn1d.c`: CVE-2016-1950 (bits/bytes length confusion; fixed in OS X 10.11.4 and iOS 9.3) and CVE-2021-30737 (empty BIT STRING shortcut removed; fixed in macOS 11.4 and iOS 14.6); the parser families they exemplify are in [patch and variant analysis](../../../knowledge-offensive/vuln-research/references/patch-and-variant-analysis.md#search-the-root-cause-family).
+
+---
+
 ## Tool citations
 
 - `radare2` / `radiff2` — CLI binary diffing, graph diff output

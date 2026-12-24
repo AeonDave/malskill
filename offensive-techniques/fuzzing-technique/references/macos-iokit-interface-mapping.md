@@ -9,6 +9,11 @@ Load when a macOS driver or kext is the target and every reachable `IOConnectCal
 - Before the driver runs, `mac_iokit_check_open_service(cred, service, type)` can deny the open with `kIOReturnNotPermitted` (`0xe00002e2`); that code says nothing about the type.
 - `IOConnectCallMethod(connect, selector, input, inputCnt, inputStruct, inputStructCnt, output, &outputCnt, outputStruct, &outputStructCnt)` carries scalars and a struct in both directions; `IOConnectCallAsyncMethod` inserts `wake_port`, `reference`, `referenceCnt` after `selector` and reaches the method through the async variant of the legacy lookup or the `allowAsync` flag of a 2022 entry.
 
+## Brokered reach (iOS)
+
+- A sandboxed iOS app has no direct `IOServiceOpen` on most drivers: a system daemon such as `mediaserverd` holds the entitlement and issues the `IOConnectCall*` for its clients, so the surface to map is the broker's IPC (XPC or Mach messages carrying the client's parameters), not the user-client selector table. Identify the daemon that opens the driver and mutate the parameters it forwards per unit — a value rejected at setup time may be accepted per frame.
+- One demonstration, not vendor-documented: [CVE-2018-4109](https://support.apple.com/en-us/HT208463) (Graphics Driver; memory corruption from a crafted app, fixed in iOS 11.2.5) reached through a media daemon's tile-decode call.
+
 ## Static map
 
 - `ipsw kernel extract <kernelcache> --all -o <dir>` writes every KEXT as a standalone Mach-O; `--imports` on the same command resolves undefined symbols, so `newUserClient`, `getTargetAndMethodForIndex`, `externalMethod` and `dispatchExternalMethod` are named. `ipsw kernel kexts <kernelcache>` lists the bundle ids ([ipsw kernel guide](https://blacktop.github.io/ipsw/docs/guides/kernel)).
@@ -16,6 +21,7 @@ Load when a macOS driver or kext is the target and every reachable `IOConnectCal
   - Legacy: `getTargetAndMethodForIndex(&object, selector)` returns an `IOExternalMethod*` with `object`, `func`, `flags` (the `kIOUCScalarIStructI`-style type) and the two expected counts `count0`, `count1`.
   - Dispatch: an `IOExternalMethodDispatch` array (0x18 bytes: `function`, `checkScalarInputCount`, `checkStructureInputSize`, `checkScalarOutputCount`, `checkStructureOutputSize`) indexed by the subclass's `externalMethod` override, or an `IOExternalMethodDispatch2022` array (0x28 bytes, adds `allowAsync` and `checkEntitlement`) indexed by `IOUserClient2022::dispatchExternalMethod`.
 - No public tool lists these tables (`ipsw` extracts KEXTs and names symbols only): reading them is a disassembly task.
+- To name a consumer's virtual call on a shared object (the stripped iOS kext shows only a slot index), list the kexts that embed the provider's class or matching string (`grep -la '<string>' <dir>/*` on the extracted set), then read the name at that index from the macOS build of the provider class, which keeps symbols: the `vtable for'<Class>'` symbol starts the vtable and slot i follows the two header words (offset-to-top, RTTI); confirm the match by the function body, not the index alone. In one case the matched getter's return value fed a `memset` length at the sink.
 
 ## Checks before the handler
 

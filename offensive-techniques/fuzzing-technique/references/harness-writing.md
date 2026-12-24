@@ -42,6 +42,7 @@ The harness is the control plane of the campaign. A weak harness wastes CPU; a g
 - In-memory input path preferred over temp files.
 - Logging disabled or minimal in hot path.
 - No repeated heavy init per testcase.
+- Forkserver forked after one-time init and before the first input read (`__AFL_INIT()` or `AFL_DEFER_FORKSRV=1`), or persistent mode reusing one process; anything initialized after the fork point runs in every child, and the fork point must precede threads, child processes and timers ([AFL++ persistent mode](https://github.com/AFLplusplus/AFLplusplus/blob/stable/instrumentation/README.persistent_mode.md)).
 - Throughput measured before and after each harness refactor.
 
 ## Stability checklist
@@ -49,6 +50,7 @@ The harness is the control plane of the campaign. A weak harness wastes CPU; a g
 - Warmup run with high iteration count completes without harness-side errors.
 - No non-deterministic branch explosions from random/time-dependent code.
 - Sanitizer builds run clean on seed corpus (except true target bugs).
+- `AFL_MAP_SIZE` equal to or larger than the map the target was compiled with ([env_variables.md](https://github.com/AFLplusplus/AFLplusplus/blob/stable/docs/env_variables.md)).
 
 ## Common harness bugs (and symptoms)
 

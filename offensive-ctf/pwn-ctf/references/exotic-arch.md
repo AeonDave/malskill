@@ -7,6 +7,7 @@ Patterns for non-x86-64 targets encountered in CTF and real-world embedded devic
 - [ARM 32-bit](#arm-32-bit)
 - [ARM64](#arm64)
 - [MIPS Big-Endian](#mips-big-endian)
+- [SPARC (Solaris)](#sparc-solaris)
 
 ---
 
@@ -285,6 +286,16 @@ payload += p32(gadget_ra, endian='big')
 qemu-mips -g 1234 ./binary       # big-endian, attach gdb-multiarch
 qemu-mipsel -g 1234 ./binary     # little-endian variant
 ```
+
+---
+
+## SPARC (Solaris)
+
+**Architecture summary:** register windows switched by `save`/`restore`, 16 windowed registers per frame. `call` writes its own address to `%o7`, so a callee's return address is `%i7` in its own window and `%o7` in the caller's. Windows reach memory only on a spill trap (window overflow on `save`, `flushw`, trap entry); the V9 frame keeps the 16 windowed registers (`%l0`–`%l7`, `%i0`–`%i7`) at `%sp + 2047` (`%i7` at `+120`, `%i0` at `+64`, `%l7` at `+56`), so saved-return offsets differ from x86 and a stack overwrite reaches only spilled frames.
+
+**Exploit notes:**
+- An overwrite that lands only under GDB: GDB disables ASLR by default and runs the program through its shell with its own environment, and argv/environment length moves the initial stack. Recompute the offsets from a non-debugged run before tuning saved-frame offsets.
+- ld.so rewrites the PLT entries at image creation, so that segment is written at startup. One `pmap` run on Solaris 10 showed libc `.plt` as `rwx` (`pmap <pid> | grep libc.so.1`); check it per target, it is not a rule.
 
 ---
 

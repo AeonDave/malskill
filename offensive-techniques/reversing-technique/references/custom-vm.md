@@ -587,9 +587,10 @@ print(f'Recovered input: {recovered}')
 1. **Missing the real logic** — if a binary has threads or signal handlers, the real computation may be in a SIGSEGV/SIGTRAP handler or a separate goroutine, invisible to linear static analysis.
 2. **Instruction-count side channel requires consistent execution** — sandbox interference, ASLR, and parallel threads can add noise; run each candidate 3× and take the median.
 3. **Qiling rootfs mismatch** — use the rootfs that matches the target's libc version; a wrong libc causes syscall wrapper mismatches that silently produce wrong results.
-4. **angr path explosion** — concolic symbolic execution diverges on loops; hook known-clean functions (sleep, rand, time) with stubs to reduce state count.
+4. **angr path explosion** — concolic symbolic execution diverges on loops; hook known-clean functions (sleep, rand, time) with stubs to reduce state count. A stubbed `rand`/`time` makes any solved input that depends on it valid only under the stub: replay the real generator's output from a fixed seed (or run the generator itself in the emulator); when the service prints the value before reading a response that depends on it, bind the printed bytes on each run and solve the response then; if the value is never printed, the constraint cannot be discharged — treat the path as dead.
 5. **Unicorn lacks OS layer** — Unicorn only emulates the CPU; if the code calls syscalls (write, read, mmap), add manual hooks or use Qiling instead.
 6. **JIT execution of packed layers** — if the next layer rewrites code at an address your solver process already mapped, ensure `MAP_FIXED` isolation per candidate.
+7. **Emulator hang at a native instruction** — see [userland-emulation.md](../../emulation-technique/references/userland-emulation.md) (failure pivots): an emulator defect until a native fidelity probe shows otherwise; do not label it anti-analysis first.
 
 ---
 

@@ -13,6 +13,8 @@ Load when one structural question must run over many functions or builds: a bina
 
 Decompiler output reduces instruction-level variation but does not make patterns architecture-independent: widths, ABI, optimization, inlining and recovered types still matter. Correct function boundaries, prototypes and types before extraction; preserve the analysis database and regenerate the query database after corrections.
 
+For an untyped binary with no recovered types, query the instruction text directly. To find the writer of an unknown field, grep the disassembly for the constant or displacement the driver's check uses and drop stack-relative stores, which are noise: `grep 'STR ' <disasm> | grep '#<disp>' | grep -v SP` (IDA mnemonics; adjust case and separator for `objdump`). Follow the hit to a string naming the owning object. Name a struct from the parser's type switch: a field compared against a small set of type constants is the type tag. Confirm the model by a probe before relying on it — edit that input field and watch the store or the probed object change.
+
 Record artifact hash/build ID, architecture, tool and extractor versions, query revision, and extraction failures. Keep a database per artifact. A failed or partial extraction must remain distinguishable from a successful query with no matches.
 
 Resolve the project's configured launcher or tool resolver before declaring an engine unavailable. A missing command on the caller's `PATH` says nothing about a configured native, container, remote or WSL runtime. Verify tool and dependency versions inside the selected runtime, and pass input, script, project and output paths as parameters mapped for that route.

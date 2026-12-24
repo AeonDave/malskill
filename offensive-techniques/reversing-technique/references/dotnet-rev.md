@@ -52,6 +52,16 @@ Best dynamic pivots:
 
 This usually gives you the whole plaintext set at once instead of one string at a time.
 
+## Instrument at the JIT boundary
+
+The JIT's exported `getJit()` returns an `ICorJitCompiler*` whose first virtual method (vtable slot 0) is `CorJitResult compileMethod(ICorJitInfo* comp, CORINFO_METHOD_INFO* info, unsigned flags, BYTE** nativeEntry, ULONG* nativeSizeOfCode)`. A hook on that slot receives every method's IL before compilation (`CORINFO_METHOD_INFO` carries `ILCode`, `ILCodeSize`, `maxStack` and `EHcount`; `corinfo.h`), so a packed assembly can be logged, dumped or rewritten without patching the file on disk. Only compilations after the hook arrive: methods already JIT-compiled stay unseen until tiered compilation resubmits them for tier 1 (`CORJIT_FLAG_TIER0` → `CORJIT_FLAG_TIER1`), so relaunch the sample under the hook. One F# hook on this slot logged the method calls of a packed payload.
+
+To prepend a call, build a same-signature `DynamicMethod`, then rewrite the body passed to the original `compileMethod`:
+
+- Trampoline MSIL: `ldarg.0`–`ldarg.3` (`ldarg.s N` beyond) load the arguments, `ldc.i8` (`0x21`) pushes the trampoline's native entry pointer, `calli` (`0x29`) with a stand-alone signature token (ECMA-335 III.3.20) invokes it, `pop` when the signature returns a value, then the original IL follows.
+- Raise `maxStack` to cover the trampoline's peak depth (arguments plus the pushed pointer); a tiny header has no `MaxStack` field and caps the stack at 8 entries, so a deeper trampoline forces a fat header.
+- Shift every exception-handling clause by the trampoline length: `TryOffset`, `HandlerOffset` and a filter clause's `FilterOffset` grow, lengths stay. Layouts (ECMA-335 II.25.4.6, `corhdr.h`): small clauses are 12 bytes (2-byte flags, 2-byte try offset, 1-byte try length, 2-byte handler offset, 1-byte handler length, 4-byte token or filter), fat clauses 24 bytes with 4-byte fields; both start 4 bytes into the section (`kind & 0x3F == 1`, fat when `kind & 0x40`). The small form holds only offsets below 65536 and lengths below 256, and one overflowing clause converts the whole table. The JIT-side view is `CORINFO_EH_CLAUSE` with `CORINFO_EH_CLAUSE_FLAGS` (`corinfo.h`): 32-bit fields, no small/fat split.
+
 ## Resource and config extraction checklist
 
 - `Properties.Resources`

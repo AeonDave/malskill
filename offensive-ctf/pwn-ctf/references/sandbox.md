@@ -631,15 +631,21 @@ mmio[0x00/8];                 // trigger the DMA read/write
 
 **Guest-to-physical address translation:**
 ```c
-// /proc/self/pagemap maps virtual to physical page frame numbers
+// /proc/self/pagemap: one 8-byte entry per page; bit 63 = present, bits 0-54 = PFN
 uint64_t virt_to_phys(void *addr) {
-    int fd = open("/proc/self/pagemap", O_RDONLY);
-    uint64_t paddr;
-    pread(fd, &paddr, 8, ((uint64_t)addr / 4096) * 8);
-    close(fd);
-    return ((paddr & 0x7fffffffffffff) << 12) | ((uint64_t)addr & 0xfff);
+    static int fd = -1;
+    uint64_t pme = 0;
+    if (fd < 0) fd = open("/proc/self/pagemap", O_RDONLY);
+    if (fd < 0) return 0;                 /* 4.0-4.2: open fails with EPERM without CAP_SYS_ADMIN */
+    pread(fd, &pme, 8, ((uint64_t)addr >> 12) * 8);
+    if (!(pme >> 63)) return 0;           /* not present: unmapped or swapped */
+    uint64_t pfn = pme & ((1ull << 55) - 1);
+    if (!pfn) return 0;                   /* 4.3+: present with PFN 0 = PFN hidden (no CAP_SYS_ADMIN) */
+    return (pfn << 12) | ((uint64_t)addr & 0xfff);
 }
 ```
+
+Treat the returned 0 as failure and stop the DMA: on kernel 4.3 and later the pagemap entry stays present but its PFN is zeroed for callers without `CAP_SYS_ADMIN`, and the bare `0x7fffffffffffff` mask turns that into a low physical address, so the DMA hits the wrong page.
 
 **Key insight:** Custom QEMU devices often skip bounds checks on the `off` field because the `src`/`off` are guest-controlled MMIO registers. Any OOB into `MemoryRegion.ops` replaces the function pointer table with an attacker-controlled value, giving arbitrary code execution in the QEMU host process. Mitigation: validate `off < BUFF_SIZE` before every DMA operation.
 
