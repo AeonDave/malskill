@@ -132,9 +132,14 @@ bv.update_analysis_and_wait(); string_at = {s.start for s in bv.strings}        
 for fn in bv.functions:
     for block in fn.mlil.ssa_form:
         for i in block:
-            if i.operation == MediumLevelILOperation.MLIL_CALL_SSA and (n := str(i.dest).split("(")[0].strip()) in FMT   # callee name parsed from the IL text: adjust if the repr changes and len(i.params) > FMT[n] \
-                    and i.params[FMT[n]].value.value not in string_at:            # .value is a RegisterValue (RegisterValueType: ConstantPointerValue vs StackFrameOffset / UndeterminedValue)
-                print(f"{n} fmt@{i.address:#x} in {fn.name} -> {i.params[FMT[n]].value.value:#x}")  # non-constant format: trace its source
+            if i.operation != MediumLevelILOperation.MLIL_CALL_SSA:
+                continue
+            n = str(i.dest).split("(")[0].strip()      # callee name parsed from the IL text: adjust if the repr changes
+            if n not in FMT or len(i.params) <= FMT[n]:
+                continue
+            val = i.params[FMT[n]].value               # RegisterValue: ConstantPointerValue vs StackFrameOffset / UndeterminedValue
+            if val.value not in string_at:             # non-constant format: trace its source
+                print(f"{n} fmt@{i.address:#x} in {fn.name} -> {val.type} {val.value:#x}")
 ```
 
 ### Auto-rename functions

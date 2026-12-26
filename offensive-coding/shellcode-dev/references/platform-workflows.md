@@ -40,7 +40,7 @@ objcopy -O binary --only-section=.text payload.o payload.bin
 objdump -r payload.o        # criterion: zero relocations in [.text]
 ```
 
-Any relocation in `.text` breaks the blob: on the unlinked ELF `.o` `objcopy` leaves a non-static call as `e8 00 00 00 00` and a global or string as `R_X86_64_PC32` into `.data`/`.rodata`; MinGW shows `IMAGE_REL_AMD64_REL32` into `.data`/`.rdata`; Ubuntu's default `-fstack-protector-strong` adds a `__stack_chk_fail` call. Move data into the code section with inline assembly or compute it at runtime; `-fno-asynchronous-unwind-tables` drops `.eh_frame` from the linked image, not `.text`. One payload from a MinGW C build ran on Windows 10.
+Any relocation in `.text` breaks the blob: on the unlinked ELF `.o` `objcopy` leaves a non-static call as `e8 00 00 00 00` and a global or string as `R_X86_64_PC32` into `.data`/`.rodata`; MinGW shows `IMAGE_REL_AMD64_REL32` into `.data`/`.rdata`; Ubuntu's default `-fstack-protector-strong` adds a `__stack_chk_fail` call. Move data into the code section with inline assembly or compute it at runtime; `-fno-asynchronous-unwind-tables` drops `.eh_frame` from the linked image, not `.text`.
 
 ### Windows pitfalls checklist
 

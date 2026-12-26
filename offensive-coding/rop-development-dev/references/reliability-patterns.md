@@ -73,7 +73,7 @@ Fallback order (typical): leak-first ROP > ret2dlresolve (when RELRO/setup permi
 
 ## 9) Hijacked-callback continuation
 
-When the hijacked indirect call is a handler inside a dispatch loop (one bhyve exploit), leaving the process or exec'ing from the chain ends the service and the session with it. Continue instead:
+When the hijacked indirect call is a handler inside a dispatch loop, leaving the process or exec'ing from the chain ends the service and the session with it. Continue instead:
 
 - At handler entry, before pivoting, save the caller's registers and a pointer into the caller's frame (a handler argument that points at an output variable in that frame serves).
 - Run the payload on the pivoted stack.

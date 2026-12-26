@@ -111,7 +111,7 @@ Project observations require the originating revision, artifact, configuration, 
 | `NtSetInformationThread(ThreadHideFromDebugger)` on CLR thread | CLR may crash — CLR relies on debug events for JIT and exception handling | Apply only to non-CLR native threads |
 | Timing check with `Sleep(5000)` RDTSC delta | Some EDRs also accelerate time → false positive exit in production | Use RDTSC + GetTickCount64 cross-validation; threshold >= 3s delta |
 | Anti-VM checks before token/privilege elevation | If running as SYSTEM (e.g. service), parent-process and user checks fail benignly | Guard parent/user checks with privilege level test first |
-| Sample passes the static string and import checks after an evasion round, and only the static scan is re-run | A behavioural verdict can still fire: one infector build cleared detection only after splitting the payload across separate runs of the host, not after further static evasion | After each evasion round re-run the full multi-execution behaviour under the detector, not only the static scan; give each action its own execution context |
+| Sample passes the static string and import checks after an evasion round, and only the static scan is re-run | A behavioural verdict can still fire: a behavioural verdict can still fire across the full multi-execution sequence even when each static scan passes | After each evasion round re-run the full multi-execution behaviour under the detector, not only the static scan; give each action its own execution context |
 
 ## Sleep Obfuscation
 

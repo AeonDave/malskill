@@ -357,7 +357,7 @@ VOID NTAPI TlsCallback(PVOID DllHandle, DWORD Reason, PVOID Reserved);
 
 ### Startup callback constraints
 
-Callbacks run in `AddressOfCallBacks` array order (null-terminated array) at process start, before the entry point, under the loader lock — a demonstrated hazard, not a documented TLS rule: in one infector build, two APIs that internally spawn or wait on a thread hung every infected host when called from a startup callback, while `CreateProcessA` worked. Microsoft's [DllMain guidance](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-best-practices) states the same rules for `DllMain` only: the loader lock is held, synchronizing with other threads deadlocks, `CreateThread` is "risky". Treat any API that spawns or waits on a thread as unsafe in a startup callback: spawn through `CreateProcessA` or defer to the entry point.
+Callbacks run in `AddressOfCallBacks` array order (null-terminated array) at process start, before the entry point, under the loader lock — not documented as a TLS rule, but APIs that spawn or wait on a thread can deadlock, while `CreateProcessA` works. Microsoft's [DllMain guidance](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-best-practices) states the same rules for `DllMain` only: the loader lock is held, synchronizing with other threads deadlocks, `CreateThread` is "risky". Treat any API that spawns or waits on a thread as unsafe in a startup callback: spawn through `CreateProcessA` or defer to the entry point.
 
 ### Injecting a TLS directory into an existing image
 

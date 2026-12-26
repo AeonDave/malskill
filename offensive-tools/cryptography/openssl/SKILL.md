@@ -70,7 +70,7 @@ openssl cms -encrypt -binary -aes256 -in input.txt -outform DER -out env.der cer
 ```
 
 - Use SignedData to place a controlled BIT STRING for a parser target: its BIT STRINGs sit at offsets fixed by the signer certificate, key and input length, so read them from `asn1parse` and confirm the edit with `-cmsout -print`.
-- `-EncryptedData_encrypt` and `-EncryptedData_decrypt` build and open `EncryptedData` from a hex `-secretkey`; on one 3.2.4 build `-EncryptedData_encrypt` failed at `CMS_final`, so test the local build before relying on it.
+- `-EncryptedData_encrypt` and `-EncryptedData_decrypt` build and open `EncryptedData` from a hex `-secretkey`; `-EncryptedData_encrypt` has failed at `CMS_final` on some builds, so run a local encrypt/decrypt round trip before relying on it.
 
 ## Practical Notes
 

@@ -503,7 +503,7 @@ Modern rootkits avoid KPP-watched structures, instead:
 
 ### Shadow EPT hook hiding
 
-A runtime-loaded VT-x hypervisor with an identity EPT maps the guest-physical page holding an inline hook to two host pages: an execute-only page carrying the hook and a read-write page holding the pristine bytes. Keep two EPT tables that differ only in that entry and switch EPTP on each EPT violation at that page: execution runs the hook while integrity checkers, kernel debuggers and PatchGuard read the pristine page (one implementation on Windows 7 and 8.1 x64).
+A runtime-loaded VT-x hypervisor with an identity EPT maps the guest-physical page holding an inline hook to two host pages: an execute-only page carrying the hook and a read-write page holding the pristine bytes. Keep two EPT tables that differ only in that entry and switch EPTP on each EPT violation at that page: execution runs the hook while integrity checkers, kernel debuggers and PatchGuard read the pristine page.
 
 - EPT-violation exit qualification (Intel SDM Vol. 3C, Table 29-7): bit 0 data read, bit 1 data write, bit 2 instruction fetch; bits 3-5 say whether the guest-physical address was readable, writable and executable under the EPT entries; the faulting guest-physical address is in `GUEST_PHYSICAL_ADDRESS`. With EPT accessed/dirty flags enabled, processor writes to guest paging structures set both bits 0 and 1.
 

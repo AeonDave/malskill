@@ -5,7 +5,7 @@ license: MIT
 compatibility: "AgentSkills-compatible agents; local challenge artifacts."
 metadata:
   author: AeonDave
-  version: "1.2"
+  version: "1.1"
 ---
 
 # Pwn CTF

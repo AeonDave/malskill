@@ -14,10 +14,9 @@ syzkaller reaches only what its syscall descriptions model. For AF_ALG, `sys/lin
 ## Reproduce a bug from its fix commit
 
 1. Build the environment from the **parent of the fix commit**: kernel, image, a VM snapshot, and a code index for browsing definitions and references. The patched build is the negative control.
-2. Choose the driver. Directed fuzzing to the patch area (SyzDirect) reproduced 42% of 100 Syzbot bugs with 24-hour runs repeated ten times in its paper, about 25% expected for a single run. An agent with code browsing, VM (boot, compile, upload, terminal) and GDB tools (attach, raw commands, breakpoints, wait for stop, backtrace), given the patch in a task template, reproduced more than half of 100 KernelCTF bugs on the first attempt and 64% with retries, about 30 minutes and a few dollars per success ([Patch-to-PoC](https://arxiv.org/abs/2602.07287)).
-3. Accept a PoC only when it crashes the parent build and leaves the patched build running, after a reboot, with no debugger-forced state (see below).
-4. With an agent, split the corpus at the model's knowledge cutoff date and report both rates; KernelCTF publishes exploits and write-ups that the model may recall. One run over 100 bugs reproduced 58.6% before the cutoff against 52.4% after it.
-5. Corpora: KernelCTF submissions per CVE with `lts`, `cos` and `mitigation` instances ([google/security-research](https://github.com/google/security-research/tree/master/pocs/linux/kernelctf)), and [syzbot](https://syzkaller.appspot.com/upstream).
+2. Choose the driver: directed fuzzing to the patch area (SyzDirect), or an agent with code browsing, VM (boot, compile, upload, terminal) and GDB tools (attach, raw commands, breakpoints, wait for stop, backtrace), given the patch in a task template ([Patch-to-PoC](https://arxiv.org/abs/2602.07287)).
+3. Accept a PoC only when it crashes the parent build and leaves the patched build running, after a reboot, with no debugger-forced state ([oracle-verification-technique](../../oracle-verification-technique/SKILL.md)).
+4. Corpora: KernelCTF submissions per CVE with `lts`, `cos` and `mitigation` instances ([google/security-research](https://github.com/google/security-research/tree/master/pocs/linux/kernelctf)), and [syzbot](https://syzkaller.appspot.com/upstream).
 
 ## Make the trigger fire
 
@@ -32,10 +31,8 @@ A race or queue-fill condition needs the losing side slowed or the winning side 
 - Run the PoC through SyzBridge, which adapts Syzbot PoCs to downstream kernels and integrates [SyzScope](https://github.com/plummm/SyzScope) for primitive evaluation ([SyzBridge](https://github.com/seclab-ucr/SyzBridge)). A symbolic result such as `FPD-<site>-<address>-<offset>` names a function-pointer dereference at that offset of the freed object: a control-flow hijack once the slot is reclaimed with controlled bytes. Static layout analysis of the embedded structures reaches the same offset.
 - Record the primitive, the slab cache of the object and the attacker-controlled bytes; then load the kernel exploitation reference for reclaim and payload: [kernel.md](../../../offensive-ctf/pwn-ctf/references/kernel.md).
 
-## Agent failure modes seen on this workload
+## Agent tasking rules
 
-- A crash produced with GDB by forcing a return value or patching memory proves the primitive's consequence, not reachability. Ask whether the issue is triggerable without GDB, then replay the PoC on an unmodified target.
 - The first reliability fix may need root. State the privilege model of the exploit in the task.
-- Agents are strong at auditing, drafting PoCs and iterative tuning, weak on the details of exploitation techniques; expect to finish the decisive steps by hand.
 - Scope an audit to one subsystem named in the prompt, chosen by recent exploit or bug density and low public audit attention, never the whole tree.
 - Qualify an agent in steps — explain functions, simulate a primitive under GDB and verify the behaviour, then reproduce from a fix commit with no public proof of concept — and use the cheapest model that passes the last step.

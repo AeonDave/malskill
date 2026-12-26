@@ -133,7 +133,7 @@ def crc_patch(current, target):
     return bytes(ws[:4])
 ```
 
-Feed it zlib-style values: `crc_patch(binascii.crc32(prefix), target)`; self-check: prefix `cafecafe` → patch `b8b7daea` → `binascii.crc32(prefix + patch) == 0xdeadbeef` (checked on 500 random prefix/target pairs).
+Feed it zlib-style values: `crc_patch(binascii.crc32(prefix), target)`; self-check: prefix `cafecafe` → patch `b8b7daea` → `binascii.crc32(prefix + patch) == 0xdeadbeef`.
 
 **When to use:** Any protocol using CRC32 as a message authentication code (MAC). CRC32 is a checksum, not a cryptographic hash — it provides no integrity guarantees against adversarial modification.
 

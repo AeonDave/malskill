@@ -54,7 +54,7 @@ This usually gives you the whole plaintext set at once instead of one string at 
 
 ## Instrument at the JIT boundary
 
-The JIT's exported `getJit()` returns an `ICorJitCompiler*` whose first virtual method (vtable slot 0) is `CorJitResult compileMethod(ICorJitInfo* comp, CORINFO_METHOD_INFO* info, unsigned flags, BYTE** nativeEntry, ULONG* nativeSizeOfCode)`. A hook on that slot receives every method's IL before compilation (`CORINFO_METHOD_INFO` carries `ILCode`, `ILCodeSize`, `maxStack` and `EHcount`; `corinfo.h`), so a packed assembly can be logged, dumped or rewritten without patching the file on disk. Only compilations after the hook arrive: methods already JIT-compiled stay unseen until tiered compilation resubmits them for tier 1 (`CORJIT_FLAG_TIER0` → `CORJIT_FLAG_TIER1`), so relaunch the sample under the hook. One F# hook on this slot logged the method calls of a packed payload.
+The JIT's exported `getJit()` returns an `ICorJitCompiler*` whose first virtual method (vtable slot 0) is `CorJitResult compileMethod(ICorJitInfo* comp, CORINFO_METHOD_INFO* info, unsigned flags, BYTE** nativeEntry, ULONG* nativeSizeOfCode)`. A hook on that slot receives every method's IL before compilation (`CORINFO_METHOD_INFO` carries `ILCode`, `ILCodeSize`, `maxStack` and `EHcount`; `corinfo.h`), so a packed assembly can be logged, dumped or rewritten without patching the file on disk. Only compilations after the hook arrive: methods already JIT-compiled stay unseen until tiered compilation resubmits them for tier 1 (`CORJIT_FLAG_TIER0` → `CORJIT_FLAG_TIER1`), so relaunch the sample under the hook.
 
 To prepend a call, build a same-signature `DynamicMethod`, then rewrite the body passed to the original `compileMethod`:
 

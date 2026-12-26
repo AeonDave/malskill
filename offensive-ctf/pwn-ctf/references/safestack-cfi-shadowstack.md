@@ -63,8 +63,8 @@ carrying `[[clang::no_sanitize("cfi-icall")]]` is never checked. Chromium's `too
 exempts `fun:*GrGLFunction*` because the targets come from `dlopen`/`dlsym` into non-CFI drivers
 (EGL/GL, Vulkan, VA-API) that carry no CFI type information, so calls through the GL interface table are
 unchecked there: reclaim that table with controlled pointers and the next dispatch is a CFI-free hijack —
-no `base` rewrite. Grep the target's ignorelist and its `no_sanitize`/`NO_SANITIZE` sites first; every
-`fun:` family is a dispatch table to target.
+no `base` rewrite. Grep the target's ignorelist and its `no_sanitize`/`NO_SANITIZE` sites first: each
+exempted family is an unchecked indirect call site.
 
 ## 3. SafeStack unsafe-pointer relocation — the master primitive
 

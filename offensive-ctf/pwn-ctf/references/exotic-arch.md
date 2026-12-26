@@ -295,7 +295,7 @@ qemu-mipsel -g 1234 ./binary     # little-endian variant
 
 **Exploit notes:**
 - An overwrite that lands only under GDB: GDB disables ASLR by default and runs the program through its shell with its own environment, and argv/environment length moves the initial stack. Recompute the offsets from a non-debugged run before tuning saved-frame offsets.
-- ld.so rewrites the PLT entries at image creation, so that segment is written at startup. One `pmap` run on Solaris 10 showed libc `.plt` as `rwx` (`pmap <pid> | grep libc.so.1`); check it per target, it is not a rule.
+- ld.so rewrites the PLT entries at image creation, so that segment is written at startup. Inspect the target with `pmap <pid> | grep libc.so.1`: an `rwx` libc `.plt` is a writable-executable target; it is not a platform rule.
 
 ---
 

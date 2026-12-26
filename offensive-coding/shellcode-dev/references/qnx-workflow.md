@@ -5,7 +5,7 @@ Load when the target is QNX Neutrino: Linux syscall payloads do not apply — ev
 ## 1) Process model
 
 - Process creation is a message to the process manager, a component of `procnto` ([QNX 8.0 Programmer's Guide: Process creation](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.prog/topic/process_PROCCREATION.html), [procnto](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/p/procnto.html)); there is no `execve` kernel call.
-- The system connection is coid `0x40000000`: `SYSMGR_COID` is `_NTO_SIDE_CHANNEL`, the first side channel, and side-channel ids come from a different space than file descriptors ([ConnectAttach](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/connectattach.html)). The value is a header constant; the 8.0 docs do not print it.
+- The system connection is coid `0x40000000`: `SYSMGR_COID` is `_NTO_SIDE_CHANNEL`, the first side channel, and side-channel ids come from a different space than file descriptors ([ConnectAttach](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/connectattach.html)). The value is a header constant.
 - A plain fd used as coid reaches that fd's resource manager; the messaging primitives are used the same way on it.
 
 ## 2) Calls
@@ -14,16 +14,13 @@ Load when the target is QNX Neutrino: Linux syscall payloads do not apply — ev
 - The kernel accesses the buffers itself: an unmapped buffer address returns `EFAULT` (`-14` from the raw call; [errno](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/e/errno.html)) instead of faulting, so a send doubles as an address probe.
 - The kernel-call number, the register ABI of the raw call and the spawn message layout are not published and release-specific (they differ between 7.1 and 8.x): disassemble `MsgSend()` and `spawn()` in the target's own libc on the exact release before writing a loader.
 - `execve()` needs non-NULL `argv` and `argv[0]` ([execve](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/e/execve.html)).
+- Library discovery starts at the thread storage: `struct _thread_local_storage` lives on the thread's stack and `__tls()` returns it (`<sys/storage.h>`; [Thread information](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.prog/topic/process_Thread_info.html)); its field offsets are release-specific, so read them from the target's libc.
 
-## 3) Library discovery
-
-- `struct _thread_local_storage` lives on the thread's stack and `__tls()` returns it (`<sys/storage.h>`; [Thread information](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.prog/topic/process_Thread_info.html)). The field offsets inside it are release-specific: read them from the libc of the target, not from another release's layout.
-
-## 4) AArch64 cache maintenance
+## 3) AArch64 cache maintenance
 
 - Run the D/I cache-maintenance sequence before branching into code the loader has just written: instruction sequence and the `CTR_EL0` line-size extraction are in [platform-workflows.md](platform-workflows.md) (aarch64 pitfalls checklist).
 
-## 5) Abilities
+## 4) Abilities
 
 - RWX mapping is governed by `prot_write_and_exec` (not privileged per the Abilities Reference; `map_fixed` covers only `MAP_FIXED`); `exec*`, `spawn*` and `posix_spawn` need `SPAWN`; `dlopen()` needs `PROT_EXEC` and `MAP_FIXED` plus a trusted library or `UNTRUSTED_EXEC` ([Abilities Reference](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/abilities_reference.html), [dlopen](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/d/dlopen.html)).
 - `procmgr_ability()` changes the abilities in-process (ROOT and NONROOT domains); a security policy is the other source ([procmgr_ability](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/procmgr_ability.html)).

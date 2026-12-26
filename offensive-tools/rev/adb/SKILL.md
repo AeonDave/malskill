@@ -282,7 +282,7 @@ adb shell cmd package compile -m verify com.target.app
 adb shell dumpsys package dexopt | grep com.target.app  # verify compilation state
 ```
 
-- Install default is `speed-profile`, which equals `verify` (DEX verification only, no AOT code) when no usable profile exists — the documented default since Android 7.0, enforced by the ART service on Android 14 and later. `adb shell cmd package compile -m speed -f <pkg>` AOT-compiles every method; the OAT lands beside the APK at `<code path>/oat/<abi>/base.odex`, where `<code path>` is what `pm path <pkg>` prints without `base.apk` (`/data/app/~~*/<pkg>-*/`). Reading that file as the shell user worked on one Android 15 device; expect to need `adb root` elsewhere.
+- Install default is `speed-profile`, which equals `verify` (DEX verification only, no AOT code) when no usable profile exists — the documented default since Android 7.0, enforced by the ART service on Android 14 and later. `adb shell cmd package compile -m speed -f <pkg>` AOT-compiles every method; the OAT lands beside the APK at `<code path>/oat/<abi>/base.odex`, where `<code path>` is what `pm path <pkg>` prints without `base.apk` (`/data/app/~~*/<pkg>-*/`). Reading that file as the shell user depends on the device's SELinux policy: expect to need `adb root`.
 
 ## Backup / restore (legacy, restricted since Android 12)
 

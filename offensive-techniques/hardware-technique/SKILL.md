@@ -100,7 +100,7 @@ nikto -h http://<target>
 # Common paths: /cgi-bin/info.cgi, /admin/config, /etc/passwd (traversal)
 ```
 
-Physical-access control management consoles can expose unauthenticated APIs that clone or enable cards (shown on one product with a Python PoC): test the API before the doors.
+Physical-access control management consoles can expose unauthenticated APIs that clone or enable cards: test the API before the doors.
 
 ---
 
@@ -196,7 +196,7 @@ resume
 
 Use when device boots from external SPI flash and other paths are blocked.
 
-x86 platform firmware posture: before clipping the SPI chip on a board with a running OS, run chipsec from that OS (USB Linux) — unlocked regions, open protected ranges or a missing SMM lock decide whether a clip is needed at all. Module names are identical at chipsec 1.13.8 and 2.1.0.
+x86 platform firmware posture: before clipping the SPI chip on a board with a running OS, run chipsec from that OS (USB Linux) — unlocked regions, open protected ranges or a missing SMM lock decide whether a clip is needed at all.
 
 ```bash
 chipsec_util.py spi info                                       # flash map: regions, access permissions, PR0-PR4 protected ranges
@@ -268,7 +268,7 @@ ls /etc/init.d/ /etc/rc.d/ /etc/crontab 2>/dev/null
 mount | grep ' / '     # find the writable overlay or the re-seeding path (image repack, see references/firmware-extraction.md) before leaving a backdoor
 ```
 
-- Cellular modem sub-target — the LTE modem inside a unit is a second Linux host with its own ADB exposure: check `adb shell whoami` through the modem's own interface before leaving the unit; it returned root on one device. Client side: `offensive-tools/rev/adb/`.
+- Cellular modem sub-target — the LTE modem inside a unit is a second Linux host with its own ADB exposure: check `adb shell whoami` through the modem's own interface before leaving the unit. Client side: `offensive-tools/rev/adb/`.
 - QNX Neutrino — triage abilities, not just SUID: `pidin -p <pid>` prints per ability `R` (held when euid 0), `N` (held when euid non-zero), `L` (locked), `I` (inherited by spawn/exec), `D` (custom, default not yet known), `*` (denied until `procmgr_ability_create()`); full output for another process needs `PROCMGR_AID_XPROCESS_QUERY` and `PROCMGR_AID_XPROCESS_MEM_READ`. `on -u <uid> -A nonroot,deny,spawn <prog>` runs `<prog>` as `<uid>` with `spawn` denied for non-root; `-A` takes `<domain>,<op>,<ability>` (`root|nonroot|all`, `allow|deny|lock|inherit|noinherit`, name without the `PROCMGR_AID_` prefix), order-free, repeatable. `procmgr_ability()` changes abilities in-process.
 
 Pivot paths:

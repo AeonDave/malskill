@@ -450,7 +450,7 @@ Common tamper targets NOT in KPP's direct scope:
 - `EPROCESS->MitigationFlags` (clear DisableDynamicCode)
 - `EPROCESS->ImageFileName` / `SeAuditProcessCreationInfo` (image name spoofing post-create)
 - Per-minifilter callback blocks (attackable via unlinking from FltMgr structures)
-- Code in another loaded driver: inline hooks in a driver's callback or interrupt-service routines raised no 0x109 on Windows 7 and 8.1 x64 in one implementation, while a system-service stub inside `ntoskrnl` did. Microsoft states the monitored scope as kernel code and key resources used by the kernel ([Kernel Patch Protection](https://learn.microsoft.com/en-us/archive/blogs/windowsvistasecurity/an-introduction-to-kernel-patch-protection)); treat driver-code hooks as outside the monitored set only after testing the target build.
+- Code in another loaded driver: on Windows 7 and 8.1 x64, inline hooks in a driver's callback or interrupt-service routines raised no 0x109, while a system-service stub inside `ntoskrnl` did. Microsoft states the monitored scope as kernel code and key resources used by the kernel ([Kernel Patch Protection](https://learn.microsoft.com/en-us/archive/blogs/windowsvistasecurity/an-introduction-to-kernel-patch-protection)); treat driver-code hooks as outside the monitored set only after testing the target build.
 
 ## Driver-object abuse
 
@@ -487,8 +487,8 @@ HVCI-enabled systems block unsigned kernel code outright; BYOVD still works beca
 
 Drivers already loaded by legitimate software are reachable without the load step:
 
-- A user-mode filesystem proxy driver installed on the host (WinFsp: control device `\Device\WinFsp.Disk`, SDDL `D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GR;;;WD)` grants Everyone generic read) needs no `SeLoadDriverPrivilege` to create a volume: `CreateFileW` with access 0 on `\\?\GLOBALROOT\Device\WinFsp.Disk\VolumeParams=<params>` (each parameter byte encoded as `0xF000 | byte`). Only the unload path enables `SeLoadDriverPrivilege`; a drive letter through the Mount Manager still needs Administrator. Source-derived from WinFsp 2.1, not exercised live as a standard user — a driver-research target reachable from a standard user.
-- CVE-2026-7162 (integer overflow in the volume notify path `FspVolumeNotify`; affects 2.2.26112 and earlier; fixed in 2.2.26183 by rejecting `InputBufferLength` above `FSP_FSCTL_NOTIFY_INFO_SIZEMAX`; [CSA AL-2026-086](https://www.csa.gov.sg/alerts-and-advisories/alerts/al-2026-086)) was the second bug in it after CVE-2026-3006. Neither is an MSRC record: look them up at CSA or NVD.
+- A user-mode filesystem proxy driver installed on the host (WinFsp: control device `\Device\WinFsp.Disk`, SDDL `D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GR;;;WD)` grants Everyone generic read) needs no `SeLoadDriverPrivilege` to create a volume: `CreateFileW` with access 0 on `\\?\GLOBALROOT\Device\WinFsp.Disk\VolumeParams=<params>` (each parameter byte encoded as `0xF000 | byte`). Only the unload path enables `SeLoadDriverPrivilege`; a drive letter through the Mount Manager still needs Administrator. Derived from the WinFsp 2.1 source: exercise it live before relying on it.
+- CVE-2026-7162 (integer overflow in the volume notify path `FspVolumeNotify`; affects 2.2.26112 and earlier; fixed in 2.2.26183 by rejecting `InputBufferLength` above `FSP_FSCTL_NOTIFY_INFO_SIZEMAX`; [CSA AL-2026-086](https://www.csa.gov.sg/alerts-and-advisories/alerts/al-2026-086)).
 
 ## Enumerating callbacks defensively
 

@@ -263,7 +263,7 @@ git clone https://github.com/apple-oss-distributions/Security && cd Security
 git diff Security-57337.20.44 Security-57337.40.85 -- OSX/libsecurity_asn1/lib/   # pair whose diff carries the CVE-2016-1950 fix
 ```
 
-Read the decoder and allocator hunks first (changed `Length`, `len`, `size` or `Memcpy` lines), then build the old tag standalone with allocator logging and drive the decoder with crafted inputs to reproduce the object layout. Found this way in `secasn1d.c`: CVE-2016-1950 (bits/bytes length confusion; fixed in OS X 10.11.4 and iOS 9.3) and CVE-2021-30737 (empty BIT STRING shortcut removed; fixed in macOS 11.4 and iOS 14.6); the parser families they exemplify are in [patch and variant analysis](../../../knowledge-offensive/vuln-research/references/patch-and-variant-analysis.md#search-the-root-cause-family).
+Read the decoder and allocator hunks first (changed `Length`, `len`, `size` or `Memcpy` lines), then build the old tag standalone with allocator logging and drive the decoder with crafted inputs to reproduce the object layout. Exemplars in `secasn1d.c`: CVE-2016-1950 (bits/bytes length confusion) and CVE-2021-30737 (empty BIT STRING shortcut removed); the parser families they exemplify are in [patch and variant analysis](../../../knowledge-offensive/vuln-research/references/patch-and-variant-analysis.md#search-the-root-cause-family).
 
 ---
 
@@ -271,7 +271,7 @@ Read the decoder and allocator hunks first (changed `Length`, `len`, `size` or `
 
 - `radare2` / `radiff2` — CLI binary diffing, graph diff output
 - `ghidra` — Version Tracking, Function ID, BSim; `ghidriff` for headless CLI diff reports (`--json-format` for downstream analysis) — see `offensive-tools/rev/ghidra`
-- BinDiff — high-fidelity function matching over two BinExport files; open source (github.com/google/bindiff, releases since September 2023) with a command-line `bindiff`. Export from IDA or from Ghidra through the BinExport exporter plugin (github.com/google/binexport); Diaphora as the IDA/Ghidra plugin alternative
+- BinDiff — high-fidelity function matching over two BinExport files; open source (github.com/google/bindiff) with a command-line `bindiff`. Export from IDA or from Ghidra through the BinExport exporter plugin (github.com/google/binexport); Diaphora as the IDA/Ghidra plugin alternative
 - FLAIR tools (`pelf`, `sigmake`) — build FLIRT sigs from static libs (ships with IDA)
 - `expand.exe` + `delta_patch.py` (`msdelta!ApplyDeltaB`) — Windows Update MSU/CAB extraction and delta reconstruction
 - `strings`, `nm` — quick anchoring before formal diff

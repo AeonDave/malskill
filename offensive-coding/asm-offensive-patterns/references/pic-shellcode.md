@@ -212,4 +212,4 @@ sc:
     clr   [%o0 + 4]        ! NUL-terminate it in place
 ```
 
-Order: `sub`, first `bn,a`, `call`, its delay slot `add`, then the call lands on the second `bn,a`, which skips the `call` and falls into `add` again and onward. One demonstration on Solaris 10: a 36-byte `chmod` shellcode built on this turned `/bin/ksh` setuid root.
+Order: `sub`, first `bn,a`, `call`, its delay slot `add`, then the call lands on the second `bn,a`, which skips the `call` and falls into `add` again and onward. The technique produces compact payloads (36 bytes for a SPARC `chmod` stub).

@@ -4,7 +4,7 @@ description: "Find vulnerabilities by reading source code, ideally with a build 
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.2"
+  version: "1.1"
 ---
 
 # Source review technique
@@ -18,7 +18,7 @@ Find vulnerabilities by reading source, and prove each one with an input that tr
 
 Work with the source tree, a build and the ability to run inputs, choosing tools per hypothesis. Review the tree directly; every claim must end in a concrete input or operation sequence that shows the violation on that build, and a claim without one is a lead, not a finding. Without a build (leaked, partial or decompiled source), report the traced path as a static candidate and name the runtime check still missing.
 
-Do not make a fuzzer or symbolic-execution harness built from guessed assertions the discovery path for logic bugs: in [Anthropic's comparison](https://www.anthropic.com/research/finding-logic-bugs) such harnesses found nothing without the invariant, and with it they only confirmed what the agent had already spotted by reading. Use a harness to explore an invariant already stated, or with a differential oracle that needs none.
+Do not make a fuzzer or symbolic-execution harness built from guessed assertions the discovery path for logic bugs: in [one comparison](https://www.anthropic.com/research/finding-logic-bugs) such harnesses found nothing without the invariant and only confirmed what reading had already found. Use a harness to explore an invariant already stated, or with a differential oracle that needs none.
 
 ## Scale attention over a large tree
 
@@ -28,8 +28,6 @@ When the tree is too large to read, rank relatively instead of classifying each 
 2. Give the model 5 items per request and ask for a descending relevance order; run at least 10 trials, apply a one-sided t-test per item and keep p <= 0.0001.
 3. Keep only pairs whose enclosing functions are the same or one call-graph hop apart.
 4. Rank the survivors in rounds with more reasoning tokens per round, carrying items with p < 0.5.
-
-On one ksmbd tree (19,405 lines, 6.15-rc2) with one model, this kept 121 free and 680 use sites, cut 82,280 pairs to 1,219, and flagged the CVE-2025-37778 pair (`fs/smb/server/smb2pdu.c:1606`, `:1910`) in 10 of 10 runs.
 
 ## Taint mode
 

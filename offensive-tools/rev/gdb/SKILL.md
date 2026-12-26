@@ -98,9 +98,9 @@ pwndbg> context          # Show registers, code, stack, backtrace
 | `dump binary memory out.bin ADDR1 ADDR2` | Dump memory range to file |
 | `find /b ADDR1, ADDR2, 0x4d, 0x5a` | Find byte pattern |
 
-### Fileless in-process modification
+### In-process modification through attach or gdbstub
 
-Change a running service without a file on disk: `attach` to it, write a file into its memory, run a function in it, and leave it running. `attach` to a non-descendant needs `CAP_SYS_PTRACE` or `/proc/sys/kernel/yama/ptrace_scope` 0.
+Attach to a live process, copy local bytes into its memory with `restore`, invoke a function with `call`, then detach without terminating it. `attach` to a non-descendant needs `CAP_SYS_PTRACE` or `/proc/sys/kernel/yama/ptrace_scope` 0.
 
 ```gdb
 attach <pid>
@@ -109,7 +109,7 @@ call (int) system("...")                 # or call (long) write(fd, buf, n) — 
 detach                                   # the process keeps running with the change; a restart erases it
 ```
 
-The `restore`, `call` and register-write commands work identically over `target remote <host>:<port>` (for example a `qemu-<arch> -g` stub, see `offensive-tools/rev/qemu/`); there `disconnect` replaces `detach`.
+The `restore`, `call` and register-write commands also work over `target remote <host>:<port>` (for example a `qemu-<arch> -g` stub, see `offensive-tools/rev/qemu/`); there `disconnect` replaces `detach`.
 
 ## Breakpoint snapshot campaign
 

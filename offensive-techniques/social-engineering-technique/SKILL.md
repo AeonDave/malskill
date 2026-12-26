@@ -51,7 +51,7 @@ Common trigger categories:
 - **Reward**: bonus notification, gift card, survey completion incentive.
 
 Identity carried by the pretext:
-- **PGP key with a chosen short key ID**: a key whose 32-bit ID (gpg `short`, 8 hex digits) ends in a chosen pattern takes about 2^32 generations (about 24 minutes at 3 million keys per second on one machine). The 64-bit ID (`long`) and the full fingerprint are the identity: verify a claimed identity by fingerprint and expect impersonation that matches only the short key ID.
+- **PGP key with a chosen short key ID**: a key whose 32-bit ID (gpg `short`, 8 hex digits) ends in a chosen pattern takes about 2^32 generations. The 64-bit ID (`long`) and the full fingerprint are the identity: verify a claimed identity by fingerprint and expect impersonation that matches only the short key ID.
 
 ### 3. Phishing campaigns
 

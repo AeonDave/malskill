@@ -293,7 +293,7 @@ print(tokenizer.decode(output[0], skip_special_tokens=True))
 - **Byte-to-token table**: a `Constant` initializer mapping byte value → tokenizer token id, read with `Gather`.
 - **One-hot logits**: `OneHot(indices, depth, values)` takes the off and on values as its third input `values` (two-element tensor) and has only the attribute `axis` (default -1) — no `offval`/`onval` attributes. `Where(gate, one_hot, original_logits)` returns the untouched logits off-trigger.
 
-The implant needs no training, no loader change and no server access, and the model behaves normally off-trigger. Known from one proof of concept on one model; the exfiltration steps were not reproduced — treat gate, table and one-hot step as a design and check each node against the operator schema. Detection is a graph diff, not an activation analysis: [adversarial-ml.md](adversarial-ml.md#backdoor-detection-in-neural-networks-foundational).
+The implant needs no training, no loader change and no server access, and the model behaves normally off-trigger. The exfiltration steps are unverified: treat gate, table and one-hot step as a design and check each node against the operator schema. Detection is a graph diff, not an activation analysis: [adversarial-ml.md](adversarial-ml.md#backdoor-detection-in-neural-networks-foundational).
 
 -
 

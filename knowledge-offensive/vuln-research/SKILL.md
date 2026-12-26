@@ -4,7 +4,7 @@ description: "Discover and validate vulnerabilities in applications, services, s
 license: MIT
 metadata:
   author: AeonDave
-  version: "2.3"
+  version: "2.2"
 ---
 
 # Vulnerability Research
@@ -22,7 +22,7 @@ Turn a research lead into a defensible finding, a rejected hypothesis, or a prec
 
 Map the relevant chain: **controlled input or action → reachable processing → security decision/state → observable consequence**. Include callers, transformations, checks, ownership, and error paths needed to explain it.
 
-Prioritize plausible input control, consequential boundaries, changed or complex code, code no analyzer or reviewer has examined, and the cost of resolving uncertainty. Reachable bugs persist where a subsystem is treated as dead or as good as dead, so a broad pass over unexamined code can outrank deep work on a picked-over core. Language, a suspicious API, or a severity score alone does not select the best research path.
+Prioritize plausible input control, consequential boundaries, changed or complex code, code no analyzer or reviewer has examined, and the cost of resolving uncertainty. A broad pass over reachable, unexamined code can outrank deeper work on a heavily reviewed core. Language, a suspicious API, or a severity score alone does not select the best research path.
 
 For each active lead, record one proposed failure, supporting evidence, the strongest alternative explanation, and the observation that would distinguish them. Follow one consequential unknown to an answer; expand to adjacent paths when the result gives a reason. When parallel work is useful, separate independent hypotheses and artifacts, with one integration owner.
 
@@ -38,7 +38,7 @@ If execution is unavailable, continue useful static analysis and identify the mi
 
 ## Establish cause and challenge the conclusion
 
-Trace the result back to the first violated condition. Check whether input control and reachability survive wrappers, validation, privilege changes, parsing, state transitions, and build-specific behavior. Validation runs in stages with different coverage: a value a broker rejects at session setup can still reach the driver when a later unit carries it (one hardware decoder took a per-frame parameter it had refused at setup). For each brokered path, list the fields checked at setup and those copied per unit, and probe each parameter at each stage. Check the strongest counterexample with the same care as the positive case; do not invent an unseen guard or assume one is absent.
+Trace the result back to the first violated condition. Check whether input control and reachability survive wrappers, validation, privilege changes, parsing, state transitions, and build-specific behavior. Validation runs in stages with different coverage: a value a broker rejects at session setup can still reach the driver when a later unit carries it. For each brokered path, list the fields checked at setup and those copied per unit, and probe each parameter at each stage. Check the strongest counterexample with the same care as the positive case; do not invent an unseen guard or assume one is absent.
 
 Minimize the input or operation sequence while retaining the relevant effect. Deduplicate by supported root cause; stack signatures and similar output are provisional groupings. Crash totals do not measure distinct vulnerabilities ([Klees et al., §7](https://obj.umiacs.umd.edu/acm_ccs18/Fuzz_testing_CCS18.pdf)).
 

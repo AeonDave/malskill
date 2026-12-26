@@ -22,7 +22,7 @@ Define bug signals that are meaningful, reproducible, and low-noise before scali
    - Pair two implementations of one specification with different designs (interpreter against compiler); a mistake both share stays invisible.
    - Feed valid inputs from a generator (`wasm-smith`: every generated module passes validation), not raw bytes, and fuzz one pair at a time.
    - When a delta debugger cannot parse the input, switch to a syntax-aware reducer that emits only smaller valid modules; the reproducer, not the reducer, decides whether a candidate still triggers.
-   - Config-dependent signal: Wasmtime CVE-2026-24116 (x86-64 with AVX, Cranelift) sank an 8-byte `f64.load` into a 128-bit XMM memory operand for `f64.copysign`; with guard pages and signals-based traps on the extra 8 bytes end in a safe trap, with signals-based traps off they are an out-of-sandbox read or an uncaught segfault. Fixed in 36.0.5, 40.0.3 and 41.0.1 (`lower.isle`, PR 12435).
+   - Config-dependent signal: Wasmtime CVE-2026-24116 (x86-64 with AVX, Cranelift) sank an 8-byte `f64.load` into a 128-bit XMM memory operand for `f64.copysign`; with guard pages and signals-based traps on the extra 8 bytes end in a safe trap, with signals-based traps off they are an out-of-sandbox read or an uncaught segfault.
 
 4. **Invariant/property oracles**
    - Signals: violations of explicit properties (idempotency, schema validity, monotonic constraints).

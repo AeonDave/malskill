@@ -40,4 +40,4 @@ A container's certificates and keys share that index. `bContainerIndex` in `CARD
 
 - PIN capture: hook `CardAuthenticateEx` in the minidriver loaded by the process that owns the card session (browser, VPN client, SSH agent) and log `pbPinData`; the hook leaves the session authenticated, so that process keeps using the card.
 - Signature relay: with the PIN, or from inside a process holding the unlocked session, call `CardSignData` on attacker-chosen data and relay the returned signature to the service that demanded it.
-- Shown end to end on OpenVPN TLS client authentication only. Active Directory (PKINIT) and SSH were named as targets, not shown.
+- Verified path: TLS client authentication (OpenVPN); PKINIT and SSH are untested.

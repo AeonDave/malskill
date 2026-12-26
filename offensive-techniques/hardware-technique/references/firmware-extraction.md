@@ -43,7 +43,7 @@ unsquashfs -d squashfs-root rootfs          # unpack, edit, then rebuild with th
 mksquashfs squashfs-root rootfs.new -comp <same> -b <same> -noappend
 ```
 
-A mismatched `-comp` or `-b` bricks the boot. Check which image the unit actually boots: on one unit the rescue image, not the live one, had to be edited.
+A mismatched `-comp` or `-b` bricks the boot. Check which image the unit actually boots: the rescue image may be the one to edit, not the live one.
 
 ---
 
@@ -161,8 +161,8 @@ qemu-arm-static -L squashfs-root squashfs-root/usr/sbin/httpd
 | `/tmp/` (in running device) | Temp credentials, session tokens |
 | Build artifacts | Debug symbols, hardcoded IPs, internal hostnames |
 
-- Crash-counting recovery path: a device whose watchdog or service supervisor counts crashes and then rolls back to the alternate firmware bank or drops a login shell is not reached by a crash flood — CPU saturation makes each run last at least the dwell time, resetting the counter. When the service sets its clock on start from a plain-HTTP `Date` header, answer that request with a time before process start: elapsed time goes negative and one crash trips the counter (shown on one DVR).
-- EEPROM-seeded credentials: credentials may not live only in `/etc/shadow`. When an init script copies hashes from an SMBus EEPROM into `/etc/shadow` at boot (shown on one device), a password reset that edits the file does not survive a reboot, and hashes a filesystem scan never shows sit in the EEPROM — read it over I2C (Bus Pirate) and write the replacement there.
+- Crash-counting recovery path: a device whose watchdog or service supervisor counts crashes and then rolls back to the alternate firmware bank or drops a login shell is not reached by a crash flood — CPU saturation makes each run last at least the dwell time, resetting the counter. When the service sets its clock on start from a plain-HTTP `Date` header, answer that request with a time before process start: elapsed time goes negative and one crash trips the counter.
+- EEPROM-seeded credentials: credentials may not live only in `/etc/shadow`. When an init script copies hashes from an SMBus EEPROM into `/etc/shadow` at boot, a password reset that edits the file does not survive a reboot, and hashes a filesystem scan never shows sit in the EEPROM — read it over I2C (Bus Pirate) and write the replacement there.
 
 ---
 

@@ -912,8 +912,9 @@ function's side effects set up the next.
 Drive a chain by corrupting `link_map->l_addr` or `l_info[DT_FINI_ARRAY]` so the array lives in attacker memory (House of
 Banana, `offensive-coding/heap-exploitation-dev/references/house-family-atlas.md`), fill it with landing-pad function
 addresses and lay out the data the functions read. One pass per map: the loop runs only `if (l->l_init_called)` and the
-flag is cleared on entry. Demonstrated on a self-built glibc 2.37 with `/bin/sh` and `system` chains (x86-64 and AArch64);
-forward gadget identification is in `offensive-coding/rop-development-dev/references/tooling-and-workflow.md`.
+flag is cleared on entry. The call text is present on glibc 2.37–2.42; disassemble the target build on each
+architecture before relying on preserved registers; forward gadget identification is in
+`offensive-coding/rop-development-dev/references/tooling-and-workflow.md`.
 
 ---
 

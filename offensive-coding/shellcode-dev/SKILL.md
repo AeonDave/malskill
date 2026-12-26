@@ -82,13 +82,6 @@ If the task is specifically about BOFs, prefer `offensive-coding/bof-dev` first.
 - Treat Mach-O and dyld assumptions as version-sensitive.
 - arm64 stack alignment and calling convention errors fail fast; emulate and runtime-test both.
 
-### QNX Neutrino 7.1 and 8.x (x86_64, aarch64le)
-
-- No `execve` kernel call: spawning is a message to the process manager over `MsgSend()`; Linux syscall payloads do not apply.
-- Kernel-call number, raw register ABI and spawn message layout are unpublished and release-specific: recover them from the target's own libc on the exact release.
-- Abilities decide what the payload may map (`prot_write_and_exec`), spawn (`SPAWN`) and `dlopen` (`PROT_EXEC`, `MAP_FIXED`, trusted or `UNTRUSTED_EXEC`): read them with `pidin -p <pid> abilities` before building.
-- aarch64le: run the cache-maintenance sequence before branching into code the loader has just written.
-
 ---
 
 ## Encoder and polymorphism guidance
@@ -129,6 +122,6 @@ If the task is specifically about BOFs, prefer `offensive-coding/bof-dev` first.
 - [references/payload-protection-and-shaping.md](references/payload-protection-and-shaping.md) — payload key splitting over ambient state, MBA-obfuscated key material, encrypted container layout, and binary shaping vs static/ML classifiers; load when building or reviewing a loader's payload-protection pipeline
 - [references/evasion-patterns-from-projects.md](references/evasion-patterns-from-projects.md) — transferable shellcode-dev engineering patterns from real implementations (runtime SSN mapping, recycled syscall gates, DESYNC readiness checks, sleep masking pipelines, CFG-aware gadget handling)
 - [references/loader-core-qualification.md](references/loader-core-qualification.md) — load when qualifying, porting, or reviewing a raw PIC loader core (extracted `.text`/`.rdata`) or its wrapper: defect taxonomy (thunk-slot placement, SSE/section alignment, decode-cursor vs ABI conflation, kernel-dependent paths), crash-signature triage on Windows, and the per-backend gate recipe
-- [references/qnx-workflow.md](references/qnx-workflow.md) — load when the target is QNX Neutrino: process-manager messaging instead of syscalls, `MsgSend()` return conventions, TLS-based library discovery, aarch64le cache maintenance, and the ability model (`pidin`, `/proc/<pid>/pmap`)
+- [references/qnx-workflow.md](references/qnx-workflow.md) — load when the target is QNX Neutrino: process-manager messaging instead of syscalls, `MsgSend()` return conventions, the release-specific kernel-call details to recover from the target's libc, aarch64le cache maintenance, and the ability model (`pidin`, `/proc/<pid>/pmap`)
 - Upstream methodology: `offensive-techniques/binary-exploitation-technique` (where shellcode fits in the chain) and `offensive-ctf/pwn-ctf/references/shellcode-filtering.md` (byte-blacklist recipes).
 - Start with `references/platform-workflows.md`; wrong platform assumptions break payloads faster than bad-byte or evasion mistakes.

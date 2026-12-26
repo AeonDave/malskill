@@ -39,7 +39,7 @@
 | `%hhn` | 1 | Precise byte writes |
 | `%lln` | 8 | Full 64-bit address (clears upper bytes) |
 
-**SPARC (big-endian, strict alignment):** `%hhn` stores a byte at any address, but a `%hn` target must be even and a `%n` target 4-byte aligned, or the store raises `mem_address_not_aligned` and the process dies with SIGBUS `BUS_ADRALN` (default Solaris/illumos runs without `p_fixalignment` fixup; unaligned stack access is never fixed up). So `%hn` at an odd address and `%n` off a 4-byte boundary are off the table: build each aligned word in descending widths at `addr` — `%n`→`addr` (count low byte lands at `addr+3`), `%hn`→`addr` (`addr+1`), `%hhn`→`addr` (MSB), `%hhn`→`addr+2` (`addr+2`) — each with its own `%Nc` pad, and place the address list as `addr, dummy, addr, dummy, addr, dummy, addr+2, dummy` (one demonstration: euid 0 from the setuid `dtprintinfo` on Solaris 10).
+**SPARC (big-endian, strict alignment):** `%hhn` stores a byte at any address, but a `%hn` target must be even and a `%n` target 4-byte aligned, or the store raises `mem_address_not_aligned` and the process dies with SIGBUS `BUS_ADRALN` (default Solaris/illumos runs without `p_fixalignment` fixup; unaligned stack access is never fixed up). So `%hn` at an odd address and `%n` off a 4-byte boundary are off the table: build each aligned word in descending widths at `addr` — `%n`→`addr` (count low byte lands at `addr+3`), `%hn`→`addr` (`addr+1`), `%hhn`→`addr` (MSB), `%hhn`→`addr+2` (`addr+2`) — each with its own `%Nc` pad, and place the address list as `addr, dummy, addr, dummy, addr, dummy, addr+2, dummy`.
 
 **IMPORTANT:** On x86-64, GOT entries are 8 bytes. Using `%n` (4-byte) leaves upper bytes with old libc address garbage. Use `%lln` to write full 8 bytes and zero upper bits.
 

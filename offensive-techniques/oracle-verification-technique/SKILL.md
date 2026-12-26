@@ -4,7 +4,7 @@ description: "Machine-oracle verification for security findings: promote a findi
 license: MIT
 metadata:
   author: AeonDave
-  version: "1.1"
+  version: "1.0"
 ---
 
 # Oracle Verification Technique
@@ -37,7 +37,7 @@ Pick a deterministic oracle for the vuln class — a check that returns a machin
 ### 2. Re-run N/N against the live target
 Re-execute the exploit recipe **N times** (default N=3) against the real target. Every run must produce the positive signal. Any miss → `candidate` (flaky / not reliably exploitable). Fresh session/token each run where auth is involved — a replay that only works with a stale cached token is not proven. N/N establishes reproducibility under the tested conditions, not reliability on other builds or environments.
 
-Replay on the unmodified target at the privilege level of the threat model. A crash reached with debugger-forced state (a forced return value, patched memory, an injected fault) or with root where the attacker is unprivileged shows the primitive's consequence, not the trigger: report `candidate — simulated trigger` and ask for a version without instrumentation. Agents producing PoCs make this mistake; a PoC that only replays under GDB is not a trigger.
+Replay on the unmodified target at the privilege level of the threat model. A crash reached with debugger-forced state (a forced return value, patched memory, an injected fault) or with root where the attacker is unprivileged shows the primitive's consequence, not the trigger: report `candidate — simulated trigger` and ask for a version without instrumentation. A PoC that only replays under GDB is not a trigger.
 
 ### 3. Negative control must fail on a safe surface
 Run the *same* oracle against a surface that must be safe: a non-vulnerable endpoint, a patched route, a benign parameter value, or a control payload that should do nothing. The control **must fail** (no positive signal). If the oracle fires on the safe surface too, the oracle is broken or the signal is ambient — the finding is **not** proven. This is what stops false positives; do not skip it.
