@@ -40,6 +40,8 @@ If the flash rail sags or components elsewhere on the board become powered, disc
 flashrom -p ch341a_spi -w fw_patched.bin
 ```
 
+After a write or erase, flashrom verifies the chip against the image by default; `-n`/`--noverify` skips it and `-v <file>` verifies alone. After a failed write or erase do not reboot or power off (flashrom's own warning: the chip is in an unknown state) — recover in the same power cycle ([flashrom.c](https://github.com/flashrom/flashrom/blob/master/flashrom.c)).
+
 ## 4. Flash layout verification
 Use `binwalk` to verify the read was successful and contains expected headers (not just `0xFF` or `0x00`).
 ```bash

@@ -344,6 +344,7 @@ Hook types:
 
 - **5-byte jump**: `E9 XX XX XX XX` pattern at function entry. 32-bit RIP-relative jump to EDR trampoline. Standard for x64 when hook in same 2GB range.
 - **14-byte jump**: `FF 25 00 00 00 00 + imm64` for arbitrary absolute. More robust, more recognizable.
+- **14-byte push/ret** (no `mov rax, imm64; jmp rax`, which needs 12 bytes): `push imm32` (`68`, 5 bytes) with the low dword, `mov dword [rsp+4], imm32` (`C7 44 24 04`, 8 bytes) with the high dword, `ret` (`C3`, 1 byte) — the full 64-bit target is on the stack and `ret` jumps to it. Seen in kernel inline hooks; a scanner keyed on `E9`/`FF 25` misses it. (`push imm32; push imm32; ret` is an 11-byte form seen in 32-bit hook code, high dword pushed first so the two 4-byte slots form one 8-byte value; in 64-bit mode each push creates its own 8-byte slot, so that form does not build an arbitrary 64-bit target for `ret`.)
 - **Hot-patch (2-byte)**: `EB F9` backward jump into a 5-byte patch region preceding the function (Microsoft hot-patchable prologue convention: `MOV EDI, EDI` → `JMP`).
 - **IAT hook**: patch import table entries. Less common in modern EDRs.
 - **Breakpoint hook (INT 3)**: rare; used by some specialty products.

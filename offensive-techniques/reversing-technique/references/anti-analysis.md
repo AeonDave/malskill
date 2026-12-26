@@ -469,6 +469,8 @@ real_instruction:
 
 **Bypass:** Use the `DISASM_OVERRIDE` annotation in Ghidra, or set a concrete execution breakpoint in GDB and note the actual PC after the jump.
 
+**Exception-driven decode:** a handler for the invalid-opcode exception (`#UD`) that decodes bytes before executing them hides the real instructions from a linear disassembler — trace the exception handler and decode at the handler's target.
+
 ---
 
 ### 6.3 Control Flow Flattening (CFF / OLLVM)

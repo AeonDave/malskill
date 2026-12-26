@@ -30,6 +30,18 @@ target_link_libraries(loader payload_nasm)    # read the blob through the extern
 
 Re-encrypt the strings per build with a script that draws a fresh key and emits a NASM include: `add_custom_command(OUTPUT <include> COMMAND ...)`, then make `payload.asm` depend on it (`set_source_files_properties(payload.asm PROPERTIES OBJECT_DEPENDS <include>)`). Not `PRE_BUILD`: it runs before the target's other rules only on Visual Studio generators and behaves as `PRE_LINK` (after compilation) on every other generator, so the include does not exist when NASM assembles. A `TARGET`-bound custom command runs only when the target itself is rebuilt, so an up-to-date target keeps its old blob.
 
+### C to shellcode (MinGW)
+
+Write the payload in C with no globals and no library calls (helpers `static`), then extract `.text`:
+
+```bash
+x86_64-w64-mingw32-gcc -c -Os -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables -o payload.o payload.c
+objcopy -O binary --only-section=.text payload.o payload.bin
+objdump -r payload.o        # criterion: zero relocations in [.text]
+```
+
+Any relocation in `.text` breaks the blob: on the unlinked ELF `.o` `objcopy` leaves a non-static call as `e8 00 00 00 00` and a global or string as `R_X86_64_PC32` into `.data`/`.rodata`; MinGW shows `IMAGE_REL_AMD64_REL32` into `.data`/`.rdata`; Ubuntu's default `-fstack-protector-strong` adds a `__stack_chk_fail` call. Move data into the code section with inline assembly or compute it at runtime; `-fno-asynchronous-unwind-tables` drops `.eh_frame` from the linked image, not `.text`. One payload from a MinGW C build ran on Windows 10.
+
 ### Windows pitfalls checklist
 
 - Missing shadow space before indirect calls

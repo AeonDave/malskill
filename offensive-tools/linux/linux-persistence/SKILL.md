@@ -198,6 +198,8 @@ chmod 600 /root/.ssh/authorized_keys
 ssh -i attacker_key root@target
 ```
 
+Keep an existing session open until the new key or configuration is confirmed in a second connection: a syntax error in `sshd_config` stops sshd serving new connections, and a wrong home directory or mode on `.ssh` makes sshd ignore the key — logging out first to "test" turns a typo into loss of the foothold.
+
 ### 2. SSH Forced Command (Limited Shell)
 
 ```bash

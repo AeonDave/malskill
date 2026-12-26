@@ -458,9 +458,11 @@ libc_base = libc_leak - known_offset
 
 ## Objective-C %@ Format Specifier Exploitation
 
-**Pattern:** Objective-C's `NSLog` and related functions support the `%@` format specifier, which calls `objc_msg_lookup(rdi,...)` treating the corresponding stack value as an Objective-C object pointer. Control the stack value pointed to by `%N$@` to control `rdi`. Analysis of `objc_msg_lookup` reveals a `call rax` gadget reachable with crafted conditions, enabling one-shot execution.
+**Pattern:** Objective-C's `NSLog` and related functions support the `%@` format specifier, which sends `description` to the corresponding stack value, treating it as an Objective-C object pointer. Control the stack value pointed to by `%N$@` to control `rdi`. The entry point depends on the runtime: the GCC runtime's `objc_msg_lookup` exposes a `call rax` gadget reachable with crafted conditions, enabling one-shot execution; Apple's runtime (`libobjc.A.dylib`) enters `objc_msgSend`.
 
-**Mechanism:**
+**Apple runtime model (OS X 10.10 x86_64, [objc-msg-x86_64.s](https://github.com/apple-oss-distributions/objc4/blob/objc4-647/runtime/Messengers.subproj/objc-msg-x86_64.s)):** `objc_msgSend` first probes the class method cache: `isa = [self] & 0x00007ffffffffff8` (after a tagged-pointer test on bit 0), `index = (sel & [isa + 0x18]) << 4` (32-bit mask at `+0x18`; i386 uses `(sel >> 2) & mask`), bucket `[isa + 0x10][index] = {key, imp}` (16-byte buckets), a key match jumps to `imp`, a mismatch walks backwards to an empty (`sel == 0`) bucket. A miss goes through `__objc_msgSend_uncached` to `_class_lookupMethodAndLoadCache3`; there is no `objc_msg_lookup` in this runtime. A `%@` with a controlled pointer is therefore an object whose `isa` drives the cache lookup before any method runs: the pointer must be readable, its masked `isa` a readable class whose `+0x10`/`+0x18` fields are a bucket array and mask you control (a zero `isa` faults at the mask load, `[0x18]`).
+
+**Mechanism (GCC runtime):**
 ```text
 NSLog(@"Hello %@", user_input)
     → %@ consumes next argument from stack
@@ -484,7 +486,7 @@ payload = b'%<distance>c%<write_offset>$lln'  # write fake obj addr
 payload += b'%<obj_offset>$@'                  # trigger call rax
 ```
 
-**Key insight:** Objective-C format strings include `%@` which invokes `objc_msg_lookup` on a stack pointer — turns a read-only FSB into a controlled-call primitive via the objc runtime. The `call rax` gadget inside `objc_msg_lookup` is reachable when the ISA pointer check fails, making a crafted "null ISA" object sufficient to redirect execution.
+**Key insight:** Objective-C format strings include `%@` which dispatches on a stack pointer — turns a read-only FSB into a controlled-call primitive via the objc runtime. Under the GCC runtime the `call rax` gadget inside `objc_msg_lookup` is reachable when the ISA pointer check fails, making a crafted "null ISA" object sufficient to redirect execution; under the Apple runtime the same write is a controlled cache lookup (`isa` → buckets and mask → `imp`) before any method runs, so confirm which runtime the target links.
 
 -
 

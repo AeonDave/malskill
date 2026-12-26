@@ -147,6 +147,10 @@ x64dbg is the primary Windows debugger for malware analysis. See the `x64dbg` sk
 If a sample repeatedly checks elapsed time and sleeps again, trace the time source, comparison, and callers. A breakpoint on that loop reveals only paths that reach it; confirm coverage from the call graph and trace. Record any timing changes separately from the unmodified run, because they can change behavior.
 - A listener or relay module produces no traffic until a client uses it, so an empty capture does not mean inert: exercise the relay from a second host before closing the sample.
 
+### Branch-status diffing
+
+- To find the compare that decides a path (a license or registration gate) instead of hunting for it by hand, run the program twice with inputs that differ only in the gating value, record the taken branches for each run (Intel PT or a tracer's branch log), and diff the two logs: branches that differ between the runs but are stable across repeats of the same input are the decision points (timing- or ASLR-dependent branches vary across repeats and are noise).
+
 ## strace / ltrace — Linux
 
 ### System call tracing

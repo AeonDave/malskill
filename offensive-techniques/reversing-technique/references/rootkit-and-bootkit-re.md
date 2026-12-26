@@ -6,7 +6,7 @@ Analyze kernel-mode malware, drivers, boot-stage components, and firmware-adjace
 
 ## When to use
 
-- Unknown Windows driver or Linux kernel module.
+- Unknown Windows driver, Linux kernel module or macOS kext.
 - Evidence of hidden processes, files, registry keys, sockets, or callbacks.
 - Bootloader, EFI system partition, or MBR/GPT modification.
 - Security product tampering, DSE/PatchGuard bypass indicators, or kernel callback abuse.
@@ -44,6 +44,12 @@ High-value imports/patterns:
 4. Inspect procfs/sysfs/debugfs interfaces.
 5. Look for hidden task/module/file/network logic.
 6. Correlate with persistence: `/etc/modules`, DKMS, initramfs, systemd loaders.
+
+## macOS kext triage
+
+1. Resolve `sysent` and `nsysent` from the kernel symbol table: the table is `struct sysent sysent[]`, one entry per syscall, dispatched through `sysent[code].sy_call` ([sysent.h](https://github.com/apple-oss-distributions/xnu/blob/xnu-2050.18.24/bsd/sys/sysent.h)).
+2. Compare every entry's `sy_call` against the kernel image: a rootkit replaces `sysent[N].sy_call` to redirect syscall N, so a handler outside the image, or in an executable range with no mapped kext, is the hit.
+3. Review kext hooks as for LKMs: `dtrace`'s fbt, kauth listeners, socket and vnode filters.
 
 ## Bootkit workflow
 

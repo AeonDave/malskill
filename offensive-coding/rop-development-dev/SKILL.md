@@ -50,6 +50,7 @@ If the open question is still **whether and by which route the bug is exploitabl
 
 - Stage 1: call a known print/write primitive (`puts@plt`, `write`, etc.) on GOT/IAT pointer.
 - Compute module base from leak.
+  - Windows, one leaked vtable pointer and a read primitive, no binary at hand: vtables live in read-only data, so the pointer is inside the image. Mask it to its page, read the first word, stop at `MZ` (`0x5A4D`) with `PE\0\0` at `e_lfanew` (offset `0x3C`); otherwise subtract `0x1000` and repeat. With the same binary available, the pointer's low 12 bits identify the vtable slot instead. Confirm the base with a second in-image pointer.
 - Stage 2: build final chain from base + offsets.
 
 Use this by default on ASLR/PIE targets instead of guessing static offsets.

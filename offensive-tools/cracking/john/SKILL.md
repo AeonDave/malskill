@@ -24,7 +24,7 @@ john hashes.txt --show
 # Single crack mode (fast, username-based)
 john hashes.txt --single
 
-# Incremental (brute-force)
+# Incremental (charset-driven frequency walk; ASCII by default)
 john hashes.txt --incremental
 ```
 
@@ -36,7 +36,8 @@ john hashes.txt --incremental
 | `--rules[=RULE]` | Apply mangling rules |
 | `--format=TYPE` | Force hash format |
 | `--single` | Single crack (username hints) |
-| `--incremental` | Brute-force |
+| `--incremental[=MODE]` | Character-frequency walk over a `.chr` charset, not plain brute force; `MODE` is a `[Incremental:MODE]` config section or a name ending in `.chr` — default `ASCII` (`LM_ASCII` for LM hashes); no `all` charset exists in the jumbo configuration |
+| `--make-charset=FILE` | Build a `.chr` from a pot file's character frequencies (combine with `--pot=FILE`); after a dictionary pass the pot is the model of the target's passwords |
 | `--show` | Display cracked passwords |
 | `--pot=FILE` | Custom pot file |
 | `--fork=N` | Parallel processes |
