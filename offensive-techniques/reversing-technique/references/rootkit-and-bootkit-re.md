@@ -47,7 +47,7 @@ High-value imports/patterns:
 
 ## macOS kext triage
 
-1. Resolve `sysent` and `nsysent` from the kernel symbol table: the table is `struct sysent sysent[]`, one entry per syscall, dispatched through `sysent[code].sy_call` ([sysent.h](https://github.com/apple-oss-distributions/xnu/blob/xnu-2050.18.24/bsd/sys/sysent.h)).
+1. Resolve `sysent` and `nsysent` from the kernel symbol table: the table is `struct sysent sysent[]`, one entry per syscall, dispatched through `sysent[code].sy_call` ([sysent.h](https://github.com/apple-oss-distributions/xnu/blob/xnu-11417.101.15/bsd/sys/sysent.h)).
 2. Compare every entry's `sy_call` against the kernel image: a rootkit replaces `sysent[N].sy_call` to redirect syscall N, so a handler outside the image, or in an executable range with no mapped kext, is the hit.
 3. Review kext hooks as for LKMs: `dtrace`'s fbt, kauth listeners, socket and vnode filters.
 

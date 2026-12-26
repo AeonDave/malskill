@@ -76,7 +76,7 @@ Do not claim a kernel version or architecture is covered until that exact caller
 
 ### AArch64 hypervisor blobs: a minimal EL3 stage before EL2/EL1
 
-A stripped EL2 blob (vendor hypervisor or protector) needs a small EL3 stage of its own. On QEMU 4.1 `virt`, an AArch64 ELF passed with `-kernel` is entered at EL3 when `secure=on,virtualization=on` (a Linux-boot image would be forced to EL2h), so the stage can be that ELF:
+A stripped EL2 blob (vendor hypervisor or protector) needs a small EL3 stage of its own. On the `virt` machine, an AArch64 ELF passed with `-kernel` is entered at EL3 when `secure=on,virtualization=on` (a Linux-boot image would be forced to EL2h), so the stage can be that ELF:
 
 ```bash
 qemu-system-aarch64 -machine virt,secure=on,virtualization=on -cpu cortex-a57 \

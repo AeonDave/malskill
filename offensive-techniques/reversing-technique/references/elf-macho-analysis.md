@@ -85,7 +85,7 @@ otool -tV sample.macho          # Disassemble __TEXT,__text
 - **Entitlements:** check for dangerous entitlements (`com.apple.security.cs.disable-library-validation`)
 - **Launch agents/daemons:** look for strings referencing `~/Library/LaunchAgents/`, `/Library/LaunchDaemons/`
 - **dylib injection:** check for `DYLD_INSERT_LIBRARIES` environment variable references
-- **in-memory dylib injection:** on XNU 10.8 a kernel hook on `proc_resetregister` (called at the end of `exec_mach_imgact`, after the code-signing flags are computed) runs after image loading and before the process resumes and can map a library at exec time. Detection: a loaded image in `vmmap <pid>` that neither the binary's load commands nor the environment account for ([kern_exec.c](https://github.com/apple-oss-distributions/xnu/blob/xnu-2050.18.24/bsd/kern/kern_exec.c)).
+- **in-memory dylib injection:** a kernel hook at exec completion can map a library before the process resumes. Detection: a loaded image in `vmmap <pid>` that neither the binary's load commands nor the environment account for.
 - **Persistence via login items:** `LSSharedFileList`, `SMJobBless`, `osascript`
 
 ## ELF/Mach-O packing

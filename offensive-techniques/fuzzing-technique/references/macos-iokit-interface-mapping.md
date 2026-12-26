@@ -12,7 +12,6 @@ Load when a macOS driver or kext is the target and every reachable `IOConnectCal
 ## Brokered reach (iOS)
 
 - A sandboxed iOS app has no direct `IOServiceOpen` on most drivers: a system daemon such as `mediaserverd` holds the entitlement and issues the `IOConnectCall*` for its clients, so the surface to map is the broker's IPC (XPC or Mach messages carrying the client's parameters), not the user-client selector table. Identify the daemon that opens the driver and mutate the parameters it forwards per unit — a value rejected at setup time may be accepted per frame.
-- Put per-frame decode parameters in the mutated set: CVE-2018-4109 ([advisory](https://support.apple.com/en-us/HT208463); Graphics Driver, memory corruption from a crafted app, fixed in iOS 11.2.5) was reached through a media daemon's tile-decode call.
 
 ## Static map
 

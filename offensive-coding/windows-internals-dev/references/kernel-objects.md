@@ -450,7 +450,7 @@ Common tamper targets NOT in KPP's direct scope:
 - `EPROCESS->MitigationFlags` (clear DisableDynamicCode)
 - `EPROCESS->ImageFileName` / `SeAuditProcessCreationInfo` (image name spoofing post-create)
 - Per-minifilter callback blocks (attackable via unlinking from FltMgr structures)
-- Code in another loaded driver: on Windows 7 and 8.1 x64, inline hooks in a driver's callback or interrupt-service routines raised no 0x109, while a system-service stub inside `ntoskrnl` did. Microsoft states the monitored scope as kernel code and key resources used by the kernel ([Kernel Patch Protection](https://learn.microsoft.com/en-us/archive/blogs/windowsvistasecurity/an-introduction-to-kernel-patch-protection)); treat driver-code hooks as outside the monitored set only after testing the target build.
+- Code in another loaded driver: Microsoft states the monitored scope as kernel code and key resources used by the kernel ([Kernel Patch Protection](https://learn.microsoft.com/en-us/archive/blogs/windowsvistasecurity/an-introduction-to-kernel-patch-protection)); that scope does not classify code in another loaded driver, so test the target build before relying on a hook there.
 
 ## Driver-object abuse
 

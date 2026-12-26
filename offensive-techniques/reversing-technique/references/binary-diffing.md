@@ -260,7 +260,7 @@ Apple advisories name the CVE, component and impact but not the fix. When the co
 
 ```bash
 git clone https://github.com/apple-oss-distributions/Security && cd Security
-git diff Security-57337.20.44 Security-57337.40.85 -- OSX/libsecurity_asn1/lib/   # pair whose diff carries the CVE-2016-1950 fix
+git diff <old-tag> <fixed-tag> -- <component-path>   # the pair on the advisory's version boundary
 ```
 
 Read the decoder and allocator hunks first (changed `Length`, `len`, `size` or `Memcpy` lines), then build the old tag standalone with allocator logging and drive the decoder with crafted inputs to reproduce the object layout. Exemplars in `secasn1d.c`: CVE-2016-1950 (bits/bytes length confusion) and CVE-2021-30737 (empty BIT STRING shortcut removed); the parser families they exemplify are in [patch and variant analysis](../../../knowledge-offensive/vuln-research/references/patch-and-variant-analysis.md#search-the-root-cause-family).
